@@ -7,6 +7,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game.
 - T183 (book icon): `Options` doesn't expose the setting (Sean's Thor reading, Dec 26), so not in 0.8.0. The probe is out of main (T185).
 - Left as is: Christmas names are English only; a mid-session language change could keep the English ones in the banner (the game has no language setting).
+## Next goal margin (Dec 26)
+- T186 (f4f91bc): the block starts right of the bottom-left doodle, unlock icons moved left. `check.sh app` 39 passed, App workflow passed; not in a test build, not run on the Thor. Some Japanese and one Chinese tapped names may overrun (estimated widths).
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
 - T178 (fe50d9b; art fee9c2f): two item rows for a transformed brother; side arrows page My Stuff! (by the names for Jacob and Esau); one player with a panel open keeps up and down arrows. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../paging-2026-12-26/built/`.
 - T176 (3d29ef3; art df7dc4d): new transformation shelf and Items page layout, from Sean's picks. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../transformations-g-variants-2026-12-25/built/`.
