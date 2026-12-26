@@ -32,7 +32,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). The final mod upload is **0.8.0** (Sean); its code and CHANGELOG block are ready (T185), upload on Sean's say-so.
 - Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
-- **Before the 0.8.0 release:** T172, T173 (R Key restart, replaces Select + X) and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 have no restart control.
+- **Before the 0.8.0 release:** T173 (R Key restart, replaces Select + X) passed on the Thor (Dec 26). T172 and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 have no restart control.
 - T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. Korean, Japanese and Chinese banners drop characters, so T172 sends English for them.
 - Sean looks over the not-drawn states, before release. New README pictures are not drawn.
 - Sean: re-tick the mod (0.7.24) in GameNative, then the tests in `thor-queue.md`.
