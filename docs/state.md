@@ -5,7 +5,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Mod: 0.7.24 uploaded to the Workshop Dec 26 (public, 8705388), with the T183 `descProbe` still in. New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## HOHOHO update support (Dec 26)
 - T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game.
-- T183 (book icon) needs evidence: probe `passives.descProbe` is in (a6929ef), sent in every state, and is in the uploaded 0.7.24. CHANGELOG "Needs mod" now says 0.7.24.
+- T183 (book icon): `Options` doesn't expose the setting (Sean's Thor reading, Dec 26), so not in 0.8.0. Remove `passives.descProbe` (a6929ef, also in the uploaded 0.7.24) with the final mod upload.
 - Left as is: Christmas names are English only; a mid-session language change could keep the English ones in the banner (the game has no language setting).
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
 - T178 (fe50d9b; art fee9c2f): two item rows for a transformed brother; side arrows page My Stuff! (by the names for Jacob and Esau); one player with a panel open keeps up and down arrows. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../paging-2026-12-26/built/`.
@@ -28,7 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket). README now describes 0.8.0 (not yet released; checked against the changelog, not the code) with T173's restart line. ROADMAP lists the new menus.
 ## Next
-- **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). At release: remove `passives.descProbe` from the mod unless he has read it first (T183 can wait); removing it means another mod upload. That final mod upload is versioned **0.8.0** (Sean), so CHANGELOG gets "Needs the Schoolbag mod 0.8.0" and a `### Mod 0.8.0` block.
+- **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). At release: remove `passives.descProbe` from the mod (read, T183). That final mod upload is versioned **0.8.0** (Sean), so CHANGELOG gets "Needs the Schoolbag mod 0.8.0" and a `### Mod 0.8.0` block.
 - Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **Before the 0.8.0 release:** T172, T173 (R Key restart, replaces Select + X) and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 have no restart control.
