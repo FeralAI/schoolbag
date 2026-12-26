@@ -96,7 +96,7 @@ Never recorded:
 
 ### 2.4 App (`core/TabMap.java`, `rooms()`)
 
-**Marks for a room**, in the game's own order (T145, T146, Dec 24): hearts, items (blind uses `c_question`, one the app has no picture for the game's star `ic-item-0`; `known: false` still shows the picture), trinkets, chests, runes, cards, pills, keys, bombs, poops, coins, batteries, beggars, slots, ladder, portal. One mark a group, its icon from `left.icons` (docs/protocol.md has the table); counts are not drawn. Without `icons` (mod 0.7.15 and older) the counts are used, with frame 1 for hearts, 4 for chests, 2 for machines and 0 for the rest.
+**Marks for a room**, in the game's own order (T145, T146, Dec 24): hearts, items (blind uses `c_question`, one the app has no picture for the game's star `ic-item-0`; `known: false` still shows the picture), trinkets, chests, runes, cards, pills, keys, bombs, poops, coins, batteries, beggars, slots, ladder, portal, then (T182) present and tree. One mark a group, its icon from `left.icons` (docs/protocol.md has the table); counts are not drawn. Without `icons` (mod 0.7.15 and older) the counts are used, with frame 1 for hearts, 4 for chests, 2 for machines and 0 for the rest.
 
 **Rooms** are the game's expanded-map art (`mr-*`, cut by `tools/artbundle/cut_maprooms.py`; docs/map-zoom.md). Insides, in game pixels from the box's top-left, ends exclusive, x then y: shape 1: 1-17, 1-15; 2: 1-17, 3-13; 3: 3-15, 1-15; 4: 1-17, 1-30; 5: 3-15, 1-30; 6: 1-34, 1-15; 7: 1-34, 3-13; 8: 1-34, 1-30. An L's cell (cx, cy): 17cx+1 to 17cx+17, 15cy+1 to 15cy+15.
 
@@ -109,7 +109,7 @@ Never recorded:
 - **Two or more in an L:** the corner cell first, then the legs in reading order, one a cell, in 80% of it.
 - What doesn't fit (past four, or past three in an L) isn't drawn. There is no "+".
 
-**Icons:** all 55 frames of the game's leftover animations, `ic-<name>-<frame>`, cut by `tools/artbundle/cut_mapicons.py`. On a room with a type icon there is no badge when all it holds is a donation, restock or dressing-table machine (`slots` 1, 6 or 0, with nothing else in `icons`, `items` or the counts).
+**Icons:** all 57 frames of the game's leftover animations, `ic-<name>-<frame>`, cut by `tools/artbundle/cut_mapicons.py`. On a room with a type icon there is no badge when all it holds is a donation, restock or dressing-table machine (`slots` 1, 6 or 0, with nothing else in `icons`, `items` or the counts).
 
 Unchanged: Room tab, strip, twins layout (it uses the same `rooms()`), mirror flip. No legend and no tap (taps go through the focus hand-back, so they aren't cheap).
 

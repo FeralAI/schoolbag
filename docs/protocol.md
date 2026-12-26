@@ -366,7 +366,7 @@ Not sent, because the game's Lua API offers no way to read them: `daily` and `de
 | `items[].known` | `false` when the item isn't in the save's collection yet, as `pedestals[].known`. Worked out when the map is built, so it goes away once the collection knows the item. Left out otherwise. |
 | `items[].group` | "Choose one" group (`OptionsPickupIndex`), only when not 0. |
 | `machines`, `chests`, `trinkets`, `cards`, `pills`, `hearts`, `batteries`, `keys`, `bombs`, `coins` | How many of that kind are left, 1 to 99 (a kind with none is left out). Counts only; never what a card, pill or trinket is. `machines` are slot machines and beggars that haven't been paid off yet (they break or leave, and then stop counting); donation, restock and greed donation machines don't count. `beggars` (mod 0.7.16; left out when 0) is how many of those `machines` are beggars, the shell and hell games included; `machines` still counts them. `chests` are closed chests and grab bags; `bombs` leave out troll bombs. Other pickups with a price (shop stock, devil deals) and ones being picked up are never counted. |
-| `icons` | (mod 0.7.16; left out when empty) `{ group: frame }`: for each group that has something left, the frame of the game's minimap icon (`minimap_icons.anm2`) for its best one. **The best is always the highest frame.** The same pickups and slots count as for the counts (priced, taken, dead and husks never), with three additions that have no count: poop pickups, the machines that never pay off (in `slots` only, never in `machines`) and a room's crawlspace and portal. A room with only `icons` still has `left`. |
+| `icons` | (mod 0.7.16; left out when empty) `{ group: frame }`: for each group that has something left, the frame of the game's minimap icon (`minimap_icons.anm2`) for its best one. **The best is always the highest frame.** The same pickups and slots count as for the counts (priced, taken, dead and husks never), with additions that have no count: poop pickups, the machines that never pay off (in `slots` only, never in `machines`), a room's crawlspace and portal and (T182) its Christmas present and tree. A room with only `icons` still has `left`. |
 
 The groups, in the order the app draws them:
 
@@ -387,6 +387,8 @@ The groups, in the order the app draws them:
 | `slots` | IconSlot | slot variant 12 = 0; 8, 11 = 1; 1 = 2; 2 = 3; 3 = 4; 16 = 5; 10 = 6; 17 = 7; 19 = 8. A donation machine (8, 11) playing `CoinJam`, `CoinJam2`, `CoinJam3` or `CoinJam4` is a husk. |
 | `ladder` | IconLadder | 0: a crawlspace (grid entity 18, `GRID_STAIRS`) |
 | `portal` | IconPortal | 0: effect 1000.161, SubType 980 |
+| `present` | IconPresent | 0: the Christmas present, entity 894, any variant (T182, mod 0.7.24; no count) |
+| `tree` | IconChristmasTree | 0: the Christmas tree, entity 960 variant 10 (T182, mod 0.7.24; no count) |
 
 A mimic chest (variant 54) counts as frame 4 (a plain chest) while the player is in its room and as frame 0 once they have left, as the game's map only learns a room's contents then. The crawlspace and portal are looked for on entering a room and then every 30 updates.
 

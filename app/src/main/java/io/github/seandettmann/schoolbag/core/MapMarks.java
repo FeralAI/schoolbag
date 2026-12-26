@@ -27,13 +27,13 @@ final class MapMarks {
      * hearts). Each is the key in `left.icons`; its icons are the bundle's ic-<anim>-<frame>.
      */
     static final String[] GROUPS = {"hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops",
-            "coins", "batteries", "beggars", "slots", "ladder", "portal"};
+            "coins", "batteries", "beggars", "slots", "ladder", "portal", "present", "tree"};
     static final String[] ANIMS = {"heart", "trinket", "chest", "rune", "card", "pill", "key", "bomb", "poop",
-            "coin", "battery", "beggar", "slot", "ladder", "portal"};
+            "coin", "battery", "beggar", "slot", "ladder", "portal", "present", "christmastree"};
     /** Without `left.icons` (mod 0.7.15 and older): the count each group goes by (null: none), and the frame drawn for it. */
     static final String[] COUNTS = {"hearts", "trinkets", "chests", null, "cards", "pills", "keys", "bombs", null,
-            "coins", "batteries", "beggars", "machines", null, null};
-    static final int[] FRAMES = {1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0};
+            "coins", "batteries", "beggars", "machines", null, null, null, null};
+    static final int[] FRAMES = {1, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0};
 
     /** Plain marks drawn in code in the ink colour ('#' is a pixel), for a bundle without the icons. */
     private static final String[] HEART = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."},
@@ -47,7 +47,7 @@ final class MapMarks {
             BATTERY = {".##.", "####", "####", "####", "####", "####"},
             MACHINE = {"######", "#....#", "#.##.#", "#....#", "#....#", "#.##.#", "######"}; // a coin slot and a tray
     static final String[][] GLYPHS = {HEART, TRINKET, CHEST, CARD, CARD, PILL, KEY, BOMB, COIN, COIN, BATTERY,
-            MACHINE, MACHINE, TRINKET, TRINKET};
+            MACHINE, MACHINE, TRINKET, TRINKET, TRINKET, TRINKET};
 
     /** What a mark is drawn from: a bundle region, an item's picture, or a plain glyph. */
     static final class Mark {

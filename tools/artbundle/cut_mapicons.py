@@ -6,7 +6,7 @@ Adds to the bundle (replacing what an earlier run added):
     sheets/mapicons.png   every frame of minimap_icons.anm2's leftover animations,
                           cut by the frames' own rectangles, 16 to a row
     regions.json          ic-<animation without Icon, in lower case>-<frame>,
-                          as ic-heart-0..9 and ic-slot-0..8: 55 in all
+                          as ic-heart-0..9 and ic-slot-0..8: 57 in all
 
 The i-* names the bundle already has stay as they are. Game art: the output goes
 in the private art repo, never here.
@@ -18,7 +18,8 @@ from PIL import Image
 # the animations, and how many frames each has
 ANIMS = {'IconHeart': 10, 'IconTrinket': 1, 'IconChest': 10, 'IconRune': 1, 'IconCard': 1, 'IconPill': 2,
          'IconKey': 3, 'IconBomb': 2, 'IconPoop': 1, 'IconCoin': 4, 'IconBattery': 2, 'IconBeggar': 6,
-         'IconSlot': 9, 'IconLadder': 1, 'IconPortal': 1, 'IconItem': 1}
+         'IconSlot': 9, 'IconLadder': 1, 'IconPortal': 1, 'IconItem': 1,
+         'IconPresent': 1, 'IconChristmasTree': 1}   # 1.9.7.22 (T182), last so the others keep their places
 
 
 def find(folder, name):

@@ -1861,9 +1861,11 @@ end
   -- Which of the game's minimap icons stands for what is left (map.rooms[].left.icons):
   -- { group = frame } of the icon's animation, the best thing's being the highest frame.
   local GROUPS = { "hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins",
-    "batteries", "beggars", "slots", "ladder", "portal" }
+    "batteries", "beggars", "slots", "ladder", "portal", "present", "tree" }
   local TOP = { hearts = 9, trinkets = 0, chests = 9, runes = 0, cards = 0, pills = 1, keys = 2, bombs = 1,
-    poops = 0, coins = 3, batteries = 1, beggars = 5, slots = 8, ladder = 0, portal = 0 }
+    poops = 0, coins = 3, batteries = 1, beggars = 5, slots = 8, ladder = 0, portal = 0, present = 0, tree = 0 }
+  -- T182: the Christmas event's present (entity 894, any variant) and tree (960, variant 10): icon only, no count
+  local XMAS = { { "present", 894, -1 }, { "tree", 960, 10 } }
   local POOP = enum(PickupVariant, "PICKUP_POOP", 42)
   local MIMIC, PLAIN_CHEST = 54, 4
   -- by pickup SubType; a subtype not listed takes the group's `other`
@@ -2117,6 +2119,14 @@ end
         if BEGGAR_FRAME[v] then best(icons, "beggars", BEGGAR_FRAME[v]) end
         if SLOT_FRAME[v] then best(icons, "slots", SLOT_FRAME[v]) end
         any = true
+      end
+    end
+    for _, x in ipairs(XMAS) do
+      for _, e in ipairs(Isaac.FindByType(x[2], x[3], -1, false, false)) do
+        if not taken(e) then
+          icons[x[1]], any = 0, true
+          break
+        end
       end
     end
     if L.ladder then icons.ladder, any = 0, true end
@@ -3178,7 +3188,7 @@ function lines(s) {
     ["machines", "beggars", "chests", "trinkets", "cards", "pills", "hearts", "batteries", "keys", "bombs", "coins"].forEach(function (k) {
       if (l[k]) t.push(k + l[k]);
     });
-    var icons = ["hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins", "batteries", "beggars", "slots", "ladder", "portal"]
+    var icons = ["hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins", "batteries", "beggars", "slots", "ladder", "portal", "present", "tree"]
       .filter(function (k) { return l.icons && l.icons[k] != null; }).map(function (k) { return k + "=" + l.icons[k]; });
     if (icons.length) t.push("icons " + icons.join(","));
     return x.index + ": " + t.join(" ");

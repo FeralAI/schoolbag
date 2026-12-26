@@ -10,7 +10,8 @@ LEFT_COUNTS = ("machines", "chests", "trinkets", "cards", "pills", "hearts", "ba
 
 # left.icons (mod 0.7.16): group -> the highest frame its icon has
 ICON_TOP = {"hearts": 9, "trinkets": 0, "chests": 9, "runes": 0, "cards": 0, "pills": 1, "keys": 2, "bombs": 1,
-            "poops": 0, "coins": 3, "batteries": 1, "beggars": 5, "slots": 8, "ladder": 0, "portal": 0}
+            "poops": 0, "coins": 3, "batteries": 1, "beggars": 5, "slots": 8, "ladder": 0, "portal": 0,
+            "present": 0, "tree": 0}
 
 
 def _check_left(left):

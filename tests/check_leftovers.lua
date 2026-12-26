@@ -373,6 +373,29 @@ check(left(45) == nil, "NEW_LEVEL with a new stamp clears them")
 W.stage = 2
 enter(45, {})
 
+print("the Christmas present and tree (T182)")
+local function xmas(list)
+  clear()
+  W.xmas = list
+  enter(45, {})
+  return left(45)
+end
+check(show(xmas({ { type = 894, variant = 0 } })) == '{"icons":{"present":0}}', "only a present: " .. show(left(45)))
+check(show(xmas({ { type = 894, variant = 2 } })) == '{"icons":{"present":0}}', "any variant of the present")
+check(show(xmas({ { type = 960, variant = 10 } })) == '{"icons":{"tree":0}}', "only the tree: " .. show(left(45)))
+check(xmas({ { type = 960, variant = 3 } }) == nil, "another prop (a couch) isn't a tree")
+xmas({ { type = 894, variant = 0 }, { type = 960, variant = 10 } })
+check(show(left(45)) == '{"icons":{"present":0,"tree":0}}', "both: " .. show(left(45)))
+fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+update()
+check(show(left(45)) == '{"icons":{"present":0,"tree":0}}', "continuing keeps them: " .. show(left(45)))
+W.xmas[1].removed = true
+update()
+check(show(left(45)) == '{"icons":{"tree":0}}', "a present that's gone stops counting: " .. show(left(45)))
+W.xmas = nil
+clear()
+
 print("the /watch line")
 local function expectLine(rooms)
   local parts = {}
@@ -384,7 +407,7 @@ local function expectLine(rooms)
       for _, k in ipairs(order) do if r.left[k] then t[#t + 1] = k .. r.left[k] end end
       local icons = {}
       for _, k in ipairs({ "hearts", "trinkets", "chests", "runes", "cards", "pills", "keys", "bombs", "poops", "coins",
-        "batteries", "beggars", "slots", "ladder", "portal" }) do
+        "batteries", "beggars", "slots", "ladder", "portal", "present", "tree" }) do
         if r.left.icons and r.left.icons[k] then icons[#icons + 1] = k .. "=" .. r.left.icons[k] end
       end
       if #icons > 0 then t[#t + 1] = "icons " .. table.concat(icons, ",") end

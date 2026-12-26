@@ -42,7 +42,7 @@ public final class MapMarksCheck {
         final List<String> calls = new ArrayList<>();
         final Set<String> pickupIcons = new HashSet<>(Arrays.asList(
                 "ic-heart-1", "ic-trinket-0", "ic-chest-4", "ic-rune-0", "ic-card-0", "ic-pill-0", "ic-key-0", "ic-bomb-0", "ic-poop-0",
-                "ic-coin-0", "ic-battery-0", "ic-beggar-0", "ic-slot-2", "ic-ladder-0", "ic-portal-0"));
+                "ic-coin-0", "ic-battery-0", "ic-beggar-0", "ic-slot-2", "ic-ladder-0", "ic-portal-0", "ic-present-0", "ic-christmastree-0"));
 
         int[] typeBounds; // bounds of the room-type icons i-boss, i-shop and i-treasureroom, when set
 
@@ -391,8 +391,8 @@ public final class MapMarksCheck {
 
     static String anim(String group) { return MapMarks.ANIMS[Arrays.asList(MapMarks.GROUPS).indexOf(group)]; }
 
-    /** The 55 icons' highest frame, by group (docs/protocol.md). */
-    static final int[] TOP = {9, 0, 9, 0, 0, 1, 2, 1, 0, 3, 1, 5, 8, 0, 0};
+    /** The 57 icons' highest frame, by group (docs/protocol.md). */
+    static final int[] TOP = {9, 0, 9, 0, 0, 1, 2, 1, 0, 3, 1, 5, 8, 0, 0, 0, 0};
 
     /** Every icon the mod can name (T146): left.icons over the counts, the item without a picture, the shop's badge. */
     static void newIcons() {
@@ -406,7 +406,8 @@ public final class MapMarksCheck {
                 expect(MapMarks.GROUPS[g] + " frame " + f, m.size() == 1 ? m.get(0).region : String.valueOf(m.size()), "ic-" + MapMarks.ANIMS[g] + "-" + f);
                 reached++;
             }
-        expect("icons of the groups, and the star makes 55", reached, 54);
+        expect("icons of the groups, and the star makes 57", reached, 56);
+        expect("the Christmas present and tree come last (T182)", String.valueOf(MapMarks.marks(all, Json.parse("{\"icons\":{\"tree\":0,\"present\":0,\"portal\":0}}")).stream().map(m -> m.region).collect(java.util.stream.Collectors.toList())), "[ic-portal-0, ic-present-0, ic-christmastree-0]");
         expect("an item without a picture is the game's star", MapMarks.marks(all, Json.parse("{\"items\":[{\"id\":9999}]}")).get(0).region, "ic-item-0");
         expect("  a blind one keeps the question mark", MapMarks.marks(all, Json.parse("{\"items\":[{\"blind\":true}]}")).get(0).region, "c_question");
         List<String> names = new ArrayList<>();
@@ -438,7 +439,7 @@ public final class MapMarksCheck {
     }
 
     /**
-     * With the art bundle: all 55 regions are there and, where the game's extracted files are beside the bundle,
+     * With the art bundle: all 57 regions are there and, where the game's extracted files are beside the bundle,
      * hold the very pixels of minimap_icons.anm2's frames.
      */
     static void icons55(java.io.File dir) throws Exception {
@@ -461,7 +462,7 @@ public final class MapMarksCheck {
             seen += n;
             if (src == null) continue;
             java.util.regex.Matcher block = java.util.regex.Pattern.compile("<Animation Name=\"Icon" + Character.toUpperCase(a.charAt(0)) + a.substring(1)
-                    + "\"[\\s\\S]*?</Animation>").matcher(anm);
+                    + "\"[\\s\\S]*?</Animation>", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(anm);
             if (!block.find()) { expect("the game's animation for ic-" + a, "missing", "there"); continue; }
             java.util.regex.Matcher f = java.util.regex.Pattern.compile("XCrop=\"(\\d+)\" YCrop=\"(\\d+)\" Width=\"(\\d+)\" Height=\"(\\d+)\"").matcher(block.group());
             for (int i = 0; i < n && f.find(); i++) {
@@ -478,8 +479,8 @@ public final class MapMarksCheck {
                 compared++;
             }
         }
-        expect("icons in the bundle", seen, 55);
-        if (src != null) expect("icons compared with the game's", compared, 55);
+        expect("icons in the bundle", seen, 57);
+        if (src != null) expect("icons compared with the game's", compared, 57);
     }
 
     /** Leftovers never shrink or move a type icon: icon and badge, for every shape, zoom and mirror. */

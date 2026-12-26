@@ -28,6 +28,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 - Everything Jar, Flip, Mama Mega and the Necronomicon now change their picture as they do in the game.
 - Stompy and Necromancer now have their own figures on My Stuff!.
 - With the Christmas seed, the six renamed items show their Christmas pictures and, in English, their Christmas names.
+- The Map marks rooms with a Christmas present or tree, using the game’s own icons.
 
 #### Changed
 
@@ -59,6 +60,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 #### Added
 
 - With the Christmas seed, the banner and app use the six items’ Christmas names and pictures.
+- The app now learns which rooms hold a Christmas present or tree.
 
 #### Fixed
 

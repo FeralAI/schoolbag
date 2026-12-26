@@ -883,7 +883,7 @@ Evidence: art repo `schoolbag-art/extraction/` (Dec 26). `items.xml` gained no e
 - Trophy: 1.9.7.22 made the Christmas seed disable achievements. Without REPENTOGON, `achievementsOff` is true when the effect is on.
 - **Acceptance:** `tools/check.sh all` passes with checks for the flag, the swap and the trophy; `Render` still (`heartsOnTop` true) of Items with all six and the flag on, and unchanged with it off. CHANGELOG under `## 0.8.0` (App and Mod 0.7.24, not uploaded yet). `docs/thor-queue.md`: start a run with H0H0 H0H0.
 
-### T182 App and mod: tree and present icons on the Map `todo` (builder, Sonnet medium; then verifier with T181; mod, app, tools/artbundle, art repo, tests, app/dev, docs)
+### T182 App and mod: tree and present icons on the Map `built` (builder, Sonnet medium; then verifier with T181; mod, app, tools/artbundle, art repo, tests, app/dev, docs)
 - The game added `IconPresent` and `IconChristmasTree` to `minimap_icons.anm2`. Cut both in `cut_mapicons.py` (names as its others).
 - Mod: the leftovers record marks rooms holding the XMas Present (entity 894, any variant) and the XMas Tree (entity 960, variant 10), by the existing leftovers rules (what was last seen there; a gone present stops counting). Sent in `left.icons` as additive groups; old app and old save data must still work.
 - **Acceptance:** `tools/check.sh all` passes with a check for both; `Render` still of a map with each, alone and among other leftovers. CHANGELOG, `docs/leftovers.md`, `docs/thor-queue.md`.

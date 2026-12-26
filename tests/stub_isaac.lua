@@ -421,6 +421,12 @@ Isaac = {
   GetItemConfig = function() return itemConfig end,
   FindByType = function(t, v, sub)
     local out = {}
+    if t == 894 or t == 960 then -- the Christmas present and tree (W.xmas: { type, variant }), T182
+      for _, e in ipairs(W.xmas or {}) do
+        if e.type == t and (v == nil or v == -1 or e.variant == v) then out[#out + 1] = setmetatable(e, ENTITY_MT) end
+      end
+      return out
+    end
     if t == 1000 then -- ENTITY_EFFECT
       if W.portal and v == 161 and sub == 980 then out[1] = { Variant = 161, SubType = 980 } end
       return out
