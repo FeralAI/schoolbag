@@ -59,7 +59,7 @@ Needs the Schoolbag mod 0.7.21 (Workshop).
 
 #### Added
 
-- With the Christmas seed, the banner and app use the six items’ Christmas names and pictures.
+- With the Christmas seed, the six renamed items show their Christmas names in English, in the banner and app.
 - The app now learns which rooms hold a Christmas present or tree.
 
 #### Fixed
