@@ -1,10 +1,10 @@
 # State (Dec 26 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.178 (de170f5, Dec 26) has the HUD work, the new menus and T176 to T178.
+- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.184 (8b298f1, Dec 26) has everything on main, HOHOHO included.
 - Mod: 0.7.24 uploaded to the Workshop Dec 26 (public, 8705388), with the T183 `descProbe` still in. New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## HOHOHO update support (Dec 26)
-- T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game; no test build or mod upload.
+- T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game.
 - T183 (book icon) needs evidence: probe `passives.descProbe` is in (a6929ef), sent in every state, and is in the uploaded 0.7.24. CHANGELOG "Needs mod" now says 0.7.24.
 - Left as is: Christmas names are English only; a mid-session language change could keep the English ones in the banner (the game has no language setting).
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
@@ -28,7 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket). README now describes 0.8.0 (not yet released; checked against the changelog, not the code) with T173's restart line. ROADMAP lists the new menus.
 ## Next
-- **Sean (Dec 26, pm):** one more item in another chat, then release app and mod as 0.8.0 tonight. At release: remove `passives.descProbe` (unless he has read it first; T183 can wait), set CHANGELOG "Needs mod" to 0.7.24. test.178 predates the HOHOHO work.
+- **Sean (Dec 26, pm):** one more item in another chat, then release app and mod as 0.8.0 tonight. At release: remove `passives.descProbe` (unless he has read it first; T183 can wait), set CHANGELOG "Needs mod" to 0.7.24.
 - Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
 - **Before the 0.8.0 release:** T172 (new Settings, no language setting) and T173 (R Key restart, mod 0.7.24; replaces Select + X) are built and pushed, and T179 (bigger, stacked Settings, Sean's pick D). T173's verifier found no defects. No test build yet (the R Key works with mod 0.7.23). Upload mod 0.7.24 with the 0.8.0 release: its change note names the key, which app 0.7.7 lacks. Nothing is uploaded or released until Sean says.

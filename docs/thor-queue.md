@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.7.23 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.8.0-test.178 or later.
+Before testing: mod 0.7.24 loaded (untick and re-tick it in GameNative's Manage Workshop) and app v0.8.0-test.184 or later.
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
