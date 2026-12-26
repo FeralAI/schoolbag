@@ -897,3 +897,10 @@ Evidence: art repo `schoolbag-art/extraction/` (Dec 26). `items.xml` gained no e
 ### T184 Mod: the item descriptions ON/OFF banner is lost with the HUD hidden `needs decision` (after 0.8.0)
 - Holding L3 or Left Shift for 1 second toggles item descriptions; the game's ON/OFF banner is part of its HUD, so it doesn't show while Schoolbag hides it (Sean on the Thor, Dec 26). Sean chose to ship 0.8.0 with it listed as a known issue in the README.
 - **Options for later:** A, show the game's HUD from the hold until the banner is gone (real ON/OFF; needs a Thor probe that the mod can detect the L3 hold). B, the mod's own "Item descriptions toggled" banner (can't say ON or OFF, T183).
+
+### T185 Mod 0.8.0: remove the item descriptions and Ascent probes `open` (Sean, Dec 26; builder, Sonnet medium; mod, tests, docs)
+- **Remove:** `fast.descProbe` / `passives.descProbe` (T183) and `fast.ascentProbe` / `floor.ascentProbe` (T101), each with its `/watch` line, protocol row, test cases and stubs, and any use in `tools/mock_server.py` or `tests/schema.py`.
+- **Keep:** `floor.ascent` (the app's Ascent brightness) and every check of it, `/watch` itself, `pauseGap`, `perf`, `problems`.
+- **Version:** mod 0.8.0 (`main.lua`, `metadata.xml`). CHANGELOG: a `### Mod 0.8.0` block above `### Mod 0.7.24` under `## 0.8.0`, and "Needs the Schoolbag mod 0.8.0"; follow CLAUDE.md "Release notes" (the block needs a player-facing bullet for the Workshop change note; nothing a player sees changes, so keep it honest and short, or show that the checks and `tools/workshop_vdf.py` don't need one). Don't change CLAUDE.md's uploaded-version line: nothing is uploaded here.
+- **Docs:** T129's text (only the live view is left), T183's note, and `docs/state.md`'s lines about the probe (keep it under 40 lines).
+- **Acceptance:** `tools/check.sh all` passes with nothing skipped; `grep -rniE "descProbe|ascentProbe" mod app tests tools docs/protocol.md` finds nothing. Commit and push to `main`; no Workshop upload, no test build.
