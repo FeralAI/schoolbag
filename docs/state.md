@@ -1,7 +1,7 @@
 # State (Dec 26 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.184 (8b298f1, Dec 26) has everything on main, HOHOHO included.
+- App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.184 (8b298f1, Dec 26) has HOHOHO and everything before it, not T186 (needs a new test build).
 - Mod: main is 0.8.0 (T185, probes removed), not uploaded (c4cf70f: `check.sh all` 66 passed, CI Mod passed; not run in the game). 0.7.24 uploaded to the Workshop Dec 26 (public, 8705388), still with the probes. New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## HOHOHO update support (Dec 26)
 - T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game.
