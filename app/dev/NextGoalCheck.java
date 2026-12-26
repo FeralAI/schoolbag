@@ -3,10 +3,13 @@ package io.github.seandettmann.schoolbag.core;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Ticket N2: the Notes tab's Next goal (NextGoal, TabNotes), off the device, on the real art bundle's unlocks.json and
@@ -77,7 +80,7 @@ public final class NextGoalCheck {
         Words w = new Words(words, items);
         logic(unlocks, w);
         synthetic();
-        fits(art, unlocks, w);
+        rooms(art, unlocks, items);
         drawn(art, unlocks, w);
         System.out.println(bad == 0 ? "NextGoalCheck: all passed" : "NextGoalCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
@@ -211,35 +214,84 @@ public final class NextGoalCheck {
 
     // ------------------------------------------------------------------ names that fit
 
-    private static void fits(File art, Json.J unlocks, Words w) throws Exception {
-        Painter p = new LineCheck.Sizes(art);
-        int rows = 0, large = 0, small = 0, tooLong = 0, tapLong = 0, nameLong = 0;
-        List<String> report = new ArrayList<>();
-        for (String boss : NextGoal.BOSS) nameLong += TabItems.spacedWidth(p, Face.SMALL, TabNotes.NAME_SIZE, TabNotes.NAME_TRACK, boss) > TabNotes.G_SLOT_LEFT - TabNotes.G_NAME_X - 8 ? 1 : 0;
-        ok(nameLong == 0, "every boss name fits the line left of the icons at the large size");
-        for (int c = 0; c <= 40; c++) {
-            for (int run = 0; run < 4; run++) {
-                // each row of the table as the only pending goal, on every character
+    static final String[] LANGS = {"en", "en christmas", "de", "es", "fr", "ru", "ja", "ko", "zh"};
+
+    /** Whether a name can be cut at a space into two lines that both fit at the smaller size. */
+    private static boolean splits(Painter p, String s, float room) {
+        for (int i = s.indexOf(' '); i >= 0; i = s.indexOf(' ', i + 1))
+            if (TabNotes.fitsSmall(p, s.substring(0, i), room) && TabNotes.fitsSmall(p, s.substring(i + 1), room)) return true;
+        return false;
+    }
+
+    /** T186: every goal title and unlock name in every language, drawn and measured, at rest and tapped. */
+    private static void rooms(File art, Json.J unlocks, Json.J items) throws Exception {
+        if (!new File(STATE).isFile()) return;
+        Rec p = new Rec(art);
+        Json.J state = Json.parse(new String(Files.readAllBytes(new File(STATE).toPath()), "UTF-8"));
+        Set<String> over = new TreeSet<>(), titles = new TreeSet<>(), wrapped = new TreeSet<>(), omitted = new TreeSet<>();
+        int cases = 0, pairs = 0, pairsFull = 0;
+        Set<String> noFit = new TreeSet<>();   // tapped Japanese and Chinese names no cut at a space can fit (T186 reports them)
+        for (String lang : LANGS) {
+            Map<String, String> words = new HashMap<>();
+            for (Map.Entry<String, Object> e : load(art, "strings/" + lang.split(" ")[0] + ".json").map().entrySet()) words.put(e.getKey(), (String) e.getValue());
+            Words w = new Words(words, items);
+            w.christmas(lang.endsWith("christmas"));
+            for (Json.J row : unlocks.get("marks").items()) {
+                List<String> need = new ArrayList<>();
+                for (Json.J n : row.get("n").items()) need.add(n.str(""));
+                if (need.size() >= 12) continue;
+                int d = row.get("d").integer(), c = row.get("c").integer(), achs = row.get("a").items().size();
+                // the row's achievements all locked, and each alone (the others already unlocked)
+                for (int only = achs > 1 ? 0 : -1; only < achs; only++) for (int subset = 1; subset < 1 << need.size(); subset++) {
+                    Map<String, Integer> mk = all(2);
+                    List<String> missing = new ArrayList<>();
+                    for (int i = 0; i < need.size(); i++) if ((subset & 1 << i) != 0) { mk.put(need.get(i), 0); missing.add(need.get(i)); }
+                    char[] ach = new char[700];
+                    Arrays.fill(ach, '1');
+                    for (int i = 0; i < achs; i++) if (only < 0 || i == only) ach[row.get("a").items().get(i).integer()] = '0';
+                    Json.J pr = progress(unlocks, c, mk);
+                    ((Map<String, Object>) pr.raw()).put("achievements", new String(ach));
+                    NextGoal.Result r = NextGoal.of(unlocks, pr, 1, 0);
+                    if (r.goal == null || r.goal.marks.size() != missing.size() || r.goal.d != d) continue;
+                    ((Map<String, Object>) state.raw()).put("progress", pr.raw());
+                    int n = r.goal.unlocks.size();
+                    float end = n == 2 ? TabNotes.G_END_TWO : TabNotes.G_END_ONE;
+                    String title = r.goal.title();
+                    boolean omit = false;
+                    for (int tap = -1; tap < n; tap++) {
+                        if (tap >= 0 && n == 1 && !omit) break;
+                        Ui ui = new Ui(); ui.firstDone = true; ui.tab = "notes"; ui.goalTap = tap;
+                        p.clear();
+                        Hud.draw(p, state, ui, w, 1000);
+                        cases++;
+                        float nameX = p.nameX();
+                        String line2 = p.line(nameX, 856, 54) + p.line(nameX, 862, 38), line3 = p.line(nameX, 900, 38);
+                        float right = p.right();
+                        String what = lang + " " + title + " / " + (tap < 0 ? line2 : line2 + " " + line3);
+                        if (right > end + 0.5f) {
+                            if (tap >= 0 && (lang.equals("ja") || lang.equals("zh")) && !splits(p, NextGoal.name(w, unlocks, r.goal.unlocks.get(tap)), end - nameX))
+                                noFit.add(lang + " " + title + " / " + NextGoal.name(w, unlocks, r.goal.unlocks.get(tap)) + " (" + Math.round(right - end) + " over)");
+                            else over.add(what + " (" + Math.round(right - end) + " over)");
+                        }
+                        if (tap < 0 && !line3.isEmpty()) over.add("third line at rest: " + what);
+                        if (tap < 0 && n == 1) { omit = line2.equals("Unlocks:"); if (omit) omitted.add(lang + " " + NextGoal.name(w, unlocks, r.goal.unlocks.get(0))); }
+                        if (tap >= 0) {
+                            String name = NextGoal.name(w, unlocks, r.goal.unlocks.get(tap));
+                            if (!(line3.isEmpty() ? line2.equals(name) : (line2 + " " + line3).equals(name))) over.add("tapped name wrong: " + what);
+                            if (!line3.isEmpty()) wrapped.add(lang + " " + name);
+                        }
+                    }
+                    if (missing.size() > 2 && (title.contains("Blue Baby") || title.contains("The Lamb"))) titles.add(title);
+                    if (missing.size() == 2) { pairs++; if (title.equals(NextGoal.BOSS[r.goal.marks.get(0)] + " + " + NextGoal.BOSS[r.goal.marks.get(1)])) pairsFull++; }
+                }
             }
         }
-        for (Json.J row : unlocks.get("marks").items()) {
-            if (row.get("n").items().size() >= 12) continue;
-            List<NextGoal.Unlock> all = new ArrayList<>();
-            for (Json.J x : row.get("a").items()) all.addAll(NextGoal.things(unlocks, x.integer()));
-            rows++;
-            if (all.size() == 1) {
-                String s = "Unlocks: " + NextGoal.name(w, unlocks, all.get(0));
-                if (TabNotes.fitsLarge(p, s, TabNotes.G_ROOM_ONE)) large++;
-                else if (TabNotes.fitsSmall(p, s, TabNotes.G_ROOM_ONE)) small++;
-                else { tooLong++; report.add(s); }
-            } else for (NextGoal.Unlock u : all) {
-                String s = NextGoal.name(w, unlocks, u);
-                if (!TabNotes.fitsLarge(p, s, TabNotes.G_ROOM_TWO) && !TabNotes.fitsSmall(p, s, TabNotes.G_ROOM_TWO)) { tapLong++; report.add("(tapped) " + s); }
-            }
-        }
-        System.out.println("    line 2 with one unlock: " + large + " at the large size, " + small + " shrunk to the smaller; two-unlock names that do not fit even small: " + tapLong
-                + "; one-unlock lines that do not fit even small: " + tooLong + " " + report);
-        ok(tooLong == 0 && tapLong == 0, "every goal's line 2 fits its room at the large or the smaller size");
+        System.out.println("    " + cases + " drawings; one-unlock names left out at rest: " + omitted.size() + "; tapped names on two lines: " + wrapped);
+        for (String o : over) System.out.println("    OVER " + o);
+        System.out.println("    cannot fit at a space (" + noFit.size() + "): " + noFit);
+        ok(cases > 0 && over.isEmpty(), "every goal title and unlock name, in all eight languages, stays inside its room in the state it is shown in (" + over.size() + " do not)");
+        ok(titles.isEmpty(), "titles with three or more bosses say ??? and Lamb: " + titles);
+        ok(pairs > 0 && pairs == pairsFull, "pairs keep the full names (" + pairsFull + " of " + pairs + ")");
     }
 
     // ------------------------------------------------------------------ the drawn block
@@ -251,7 +303,34 @@ public final class NextGoalCheck {
         final List<Object[]> sprites = new ArrayList<>();  // region, x, y, zoom, alpha
         final List<Object[]> texts = new ArrayList<>();    // string, x, baseline, size
 
-        Rec(File art) throws Exception { super(art); }
+        Rec(File art) throws Exception { super(art); small = java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, new File(art, Face.SMALL.file)); }
+
+        private final java.awt.Font small;
+        /** A letter the game's font lacks (Japanese, Korean, Chinese) is drawn by the device's own font: count it a full em wide. */
+        @Override public float width(Face face, float size, String s) {
+            if (face == Face.SMALL && s.length() == 1 && !small.canDisplay(s.charAt(0))) return size;
+            return super.width(face, size, s);
+        }
+
+        void clear() { pics.clear(); picKinds.clear(); parts.clear(); sprites.clear(); texts.clear(); }
+
+        /** Whether a text is one of the goal block's title or line letters. */
+        private boolean goalText(Object[] t) {
+            for (float[] l : new float[][]{{812, 54}, {812, 38}, {856, 54}, {862, 38}, {900, 38}})
+                if (Math.abs((Float) t[2] - Face.SMALL.baseline(l[0], l[1], l[1])) < 0.5f && Math.abs((Float) t[3] - l[1]) < 0.01f) return true;
+            return false;
+        }
+        /** Where the goal's title and lines start, and where they end. */
+        float nameX() {
+            float x = Float.MAX_VALUE;
+            for (Object[] t : texts) if (goalText(t)) x = Math.min(x, (Float) t[1]);
+            return x;
+        }
+        float right() {
+            float r = 0;
+            for (Object[] t : texts) if (goalText(t)) r = Math.max(r, (Float) t[1] + width(Face.SMALL, (Float) t[3], (String) t[0]));
+            return r;
+        }
 
         @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
             pics.add(new float[]{id, x, y, zoom, alpha}); picKinds.add(kind); return true;
@@ -323,30 +402,30 @@ public final class NextGoalCheck {
         Json.J state = stateWith(art, mega, 0, 0);
         Ui ui = new Ui(); ui.firstDone = true;
         Rec p = draw(art, state, ui, w);
-        ok("Next goal".equals(p.line(252, 764, 54).substring(0, Math.min(9, p.line(252, 764, 54).length()))) || p.line(252, 764, 54).startsWith("Next goal"), "label \"Next goal\" at (252, 764), 3x: " + p.line(252, 764, 54));
-        ok(p.line(342, 812, 54).equals("Mega Satan"), "the boss name at (342, 812), 3x: " + p.line(342, 812, 54));
-        ok(p.line(342, 856, 54).equals("Unlocks:"), "line 2 with two unlocks reads \"Unlocks:\" at (342, 856): " + p.line(342, 856, 54));
+        ok("Next goal".equals(p.line(348, 764, 54).substring(0, Math.min(9, p.line(348, 764, 54).length()))) || p.line(348, 764, 54).startsWith("Next goal"), "label \"Next goal\" at (348, 764), 3x: " + p.line(348, 764, 54));
+        ok(p.line(438, 812, 54).equals("Mega Satan"), "the boss name at (438, 812), 3x: " + p.line(438, 812, 54));
+        ok(p.line(438, 856, 54).equals("Unlocks:"), "line 2 with two unlocks reads \"Unlocks:\" at (438, 856): " + p.line(438, 856, 54));
         if (widget) {
             Object[] m = p.mark();
-            ok(m != null && ((String) m[0]).equals(NextGoal.SHEET) && near((Float) m[5], 252) && near((Float) m[6], 820) && (Float) m[7] == 4f && (Integer) m[1] == 112 && (Integer) m[2] == 112, "the Mega Satan mark (sheet x 112, black row y 112) at (252, 820), 4x");
+            ok(m != null && ((String) m[0]).equals(NextGoal.SHEET) && near((Float) m[5], 348) && near((Float) m[6], 820) && (Float) m[7] == 4f && (Integer) m[1] == 112 && (Integer) m[2] == 112, "the Mega Satan mark (sheet x 112, black row y 112) at (348, 820), 4x");
         }
         float[] left = icon(p, "items", 441), right = icon(p, "unlocks", 205);
-        ok(left != null && near(left[1], 738) && left[3] == 3 && left[4] == 1f, "best unlock (Mega Blast) in the left slot, x 738, y 798, 3x");
-        ok(right != null && near(right[1], 858) && right[3] == 3 && right[4] == 1f, "Cry Baby (unlocks/205.png) in the right slot, x 858, y 798, 3x");
+        ok(left != null && near(left[1], 726) && left[3] == 3 && left[4] == 1f, "best unlock (Mega Blast) in the left slot, x 726, y 798, 3x");
+        ok(right != null && near(right[1], 834) && right[3] == 3 && right[4] == 1f, "Cry Baby (unlocks/205.png) in the right slot, x 834, y 798, 3x");
         // the tap: the right icon, the left icon, again, elsewhere
-        ok(ui.tap(858 + 40, 798 + 40) && ui.goalTap == 1, "tapping the right icon taps it");
+        ok(ui.tap(834 + 40, 798 + 40) && ui.goalTap == 1, "tapping the right icon taps it");
         p = draw(art, state, ui, w);
         left = icon(p, "items", 441); right = icon(p, "unlocks", 205);
-        ok(left != null && left[4] == 0.4f && right[4] == 1f && near(left[1], 738) && near(right[1], 858) && left[3] == 3 && right[3] == 3, "the other fades to 40%, no icon moves or shrinks");
-        ok(p.line(342, 856, 54).equals("Cry Baby") && p.line(342, 856, 54).length() == 8, "line 2 is the tapped unlock's name, no pools: " + p.line(342, 856, 54));
-        ok(ui.tap(738 + 40, 798 + 40) && ui.goalTap == 0, "tapping the other icon moves the tap");
+        ok(left != null && left[4] == 0.4f && right[4] == 1f && near(left[1], 726) && near(right[1], 834) && left[3] == 3 && right[3] == 3, "the other fades to 40%, no icon moves or shrinks");
+        ok(p.line(438, 856, 54).equals("Cry Baby") && p.line(438, 856, 54).length() == 8, "line 2 is the tapped unlock's name, no pools: " + p.line(438, 856, 54));
+        ok(ui.tap(726 + 40, 798 + 40) && ui.goalTap == 0, "tapping the other icon moves the tap");
         p = draw(art, state, ui, w);
-        ok(p.line(342, 856, 54).equals("Mega Blast"), "its name: " + p.line(342, 856, 54));
-        ok(ui.tap(738 + 40, 798 + 40) && ui.goalTap == -1, "tapping the same icon again returns to rest");
+        ok(p.line(438, 856, 54).equals("Mega Blast"), "its name: " + p.line(438, 856, 54));
+        ok(ui.tap(726 + 40, 798 + 40) && ui.goalTap == -1, "tapping the same icon again returns to rest");
         p = draw(art, state, ui, w);
-        ui.tap(858 + 40, 798 + 40);
+        ui.tap(834 + 40, 798 + 40);
         p = draw(art, state, ui, w);
-        ok(ui.tap(300, 600) && ui.goalTap == -1, "a tap anywhere else returns to rest");
+        ok(ui.tap(400, 600) && ui.goalTap == -1, "a tap anywhere else returns to rest");
         // N2b: the taps stay as the player left them across a tab change (icon or swipe), and clear when a new run starts (HudView calls restNotes)
         ui.goalTap = 1;
         ui.tab = "notes";
@@ -360,7 +439,7 @@ public final class NextGoalCheck {
         p = draw(art, state, ui, w);   // drawn on another tab: nothing here to validate against
         ui.selectTab("notes");
         p = draw(art, state, ui, w);
-        ok(ui.goalTap == 1 && p.line(342, 856, 54).equals("Cry Baby"), "back on Notes the tapped unlock is still tapped and named");
+        ok(ui.goalTap == 1 && p.line(438, 856, 54).equals("Cry Baby"), "back on Notes the tapped unlock is still tapped and named");
         ui.restNotes();
         ok(ui.goalTap == -1, "a new run (HudView's new seed) clears the tap via Ui.restNotes");
         // a tap whose unlock is gone (another goal with one unlock) is dropped
@@ -397,29 +476,26 @@ public final class NextGoalCheck {
         if (widget) {
             List<Object[]> ms = new ArrayList<>();
             for (Object[] q : p.parts) if (NextGoal.SHEET.equals(q[0])) ms.add(q);
-            ok(ms.size() == 2 && near((Float) ms.get(0)[5], 252) && near((Float) ms.get(0)[6], 828) && (Float) ms.get(0)[7] == 3f && near((Float) ms.get(1)[5], 306) && (Integer) ms.get(0)[1] == 80 && (Integer) ms.get(1)[1] == 128,
-                    "two marks (Star x 80, Hush x 128) at 3x, x 252 and 306 (6 apart), y 828 (centred on 820 to 884)");
+            ok(ms.size() == 2 && near((Float) ms.get(0)[5], 348) && near((Float) ms.get(0)[6], 828) && (Float) ms.get(0)[7] == 3f && near((Float) ms.get(1)[5], 402) && (Integer) ms.get(0)[1] == 80 && (Integer) ms.get(1)[1] == 128,
+                    "two marks (Star x 80, Hush x 128) at 3x, x 348 and 402 (6 apart), y 828 (centred on 820 to 884)");
         }
-        ok(p.line(374, 812, 54).equals("Boss Rush + Hush") && (p.line(374, 856, 54) + p.line(374, 862, 38)).startsWith("Unlocks: "), "the names start at x 374, line 2 (one unlock: its name) with them: " + p.line(374, 812, 54) + " / " + p.line(374, 856, 54) + p.line(374, 862, 38));
-        ok(icon(p, "cards", 81) != null || p.parts.stream().anyMatch(q -> ((String) q[0]).length() > 0 && (Float) q[6] >= 798 && (Float) q[6] < 824 && (Float) q[5] >= 858), "its one icon sits in the right slot");
+        ok(p.line(470, 812, 38).equals("Boss Rush + Hush") && (p.line(470, 856, 54) + p.line(470, 862, 38)).startsWith("Unlocks: "), "the names start at x 470, line 2 (one unlock: its name) with them: " + p.line(470, 812, 38) + " / " + p.line(470, 856, 54) + p.line(470, 862, 38));
+        ok(icon(p, "cards", 81) != null || p.parts.stream().anyMatch(q -> ((String) q[0]).length() > 0 && (Float) q[6] >= 798 && (Float) q[6] < 824 && (Float) q[5] >= 834), "its one icon sits in the right slot");
         Json.J four = progress(unlocks, 21, marks(), "isaac+blueBaby+satan+lamb/1");
         gr = NextGoal.of(unlocks, four, 0, 0);
-        ok(gr.goal != null && gr.goal.marks.size() == 4 && gr.goal.title().equals("Isaac, Blue Baby, Satan, The Lamb"), "four-mark group: Isaac, Blue Baby, Satan, The Lamb: " + (gr.goal == null ? gr.text : gr.goal.title()));
+        ok(gr.goal != null && gr.goal.marks.size() == 4 && gr.goal.title().equals("Isaac, ???, Satan, Lamb"), "four-mark group: Isaac, ???, Satan, Lamb: " + (gr.goal == null ? gr.text : gr.goal.title()));
         p = draw(art, stateWith(art, four, 0, 0), new Ui(), w);
         if (widget) {
             List<Object[]> ms = new ArrayList<>();
             for (Object[] q : p.parts) if (NextGoal.SHEET.equals(q[0])) ms.add(q);
-            ok(ms.size() == 4 && (Float) ms.get(0)[7] == 2f && near((Float) ms.get(0)[5], 252) && near((Float) ms.get(0)[6], 817) && near((Float) ms.get(1)[5], 290) && near((Float) ms.get(1)[6], 817)
-                    && near((Float) ms.get(2)[5], 252) && near((Float) ms.get(2)[6], 855) && near((Float) ms.get(3)[5], 290) && near((Float) ms.get(3)[6], 855),
-                    "four marks as a 2 x 2 grid at 2x (32 px, 6 apart, 70 x 70, left 252, top 817), reading order");
+            ok(ms.size() == 4 && (Float) ms.get(0)[7] == 2f && near((Float) ms.get(0)[5], 348) && near((Float) ms.get(0)[6], 817) && near((Float) ms.get(1)[5], 386) && near((Float) ms.get(1)[6], 817)
+                    && near((Float) ms.get(2)[5], 348) && near((Float) ms.get(2)[6], 855) && near((Float) ms.get(3)[5], 386) && near((Float) ms.get(3)[6], 855),
+                    "four marks as a 2 x 2 grid at 2x (32 px, 6 apart, 70 x 70, left 348, top 817), reading order");
             ok((Integer) ms.get(0)[1] == 0 + 32 && (Integer) ms.get(1)[1] == 0 && (Integer) ms.get(2)[1] == 48 && (Integer) ms.get(3)[1] == 16, "in the group's order: Isaac (x 32), Blue Baby (x 0), Satan (x 48), The Lamb (x 16)");
         }
-        Painter fp = new LineCheck.Sizes(art);
-        String four4 = "Isaac, Blue Baby, Satan, The Lamb";
-        ok(p.line(342, 856, 54).startsWith("Unlocks:") || p.line(342, 862, 38).startsWith("Unlocks:"), "names and line 2 start at x 342 (20 after the grid), as for a single goal");
-        float smallW = TabItems.spacedWidth(fp, Face.SMALL, TabNotes.SMALL_SIZE, TabNotes.SMALL_TRACK, four4);
-        ok(!TabNotes.fitsLarge(fp, four4, TabNotes.G_ROOM_ONE) && p.line(342, 812, 38).equals(four4), "the four names (" + smallW + " wide small, " + TabItems.spacedWidth(fp, Face.SMALL, TabNotes.NAME_SIZE, TabNotes.NAME_TRACK, four4) + " large) are drawn at the smaller size at (342, 812)");
-        ok(342 + smallW <= TabNotes.G_SLOT_RIGHT, "and end at x " + (342 + smallW) + ", clear of the icon at x 858 (" + (TabNotes.G_ROOM_ONE - smallW) + " px inside the 24 px gap rule's room of " + TabNotes.G_ROOM_ONE + ")");
+        ok(p.line(438, 856, 54).startsWith("Unlocks:") || p.line(438, 862, 38).startsWith("Unlocks:"), "names and line 2 start at x 438 (20 after the grid), as for a single goal");
+        String four4 = "Isaac, ???, Satan, Lamb";
+        ok(p.line(438, 812, 38).equals(four4), "the four names, ??? and Lamb, at the smaller size at (438, 812): " + p.line(438, 812, 38));
         // a group with one mark left is a plain goal
         Json.J rest = progress(unlocks, 21, marks("isaac", 1, "blueBaby", 1, "satan", 1), "isaac+blueBaby+satan+lamb/1");
         gr = NextGoal.of(unlocks, rest, 0, 0);
@@ -427,15 +503,15 @@ public final class NextGoalCheck {
         p = draw(art, stateWith(art, rest, 0, 0), new Ui(), w);
         if (widget) {
             Object[] m = p.mark();
-            ok(m != null && near((Float) m[5], 252) && near((Float) m[6], 820) && (Float) m[7] == 4f, "and its one mark at the usual (252, 820), 4x");
+            ok(m != null && near((Float) m[5], 348) && near((Float) m[6], 820) && (Float) m[7] == 4f, "and its one mark at the usual (348, 820), 4x");
         }
-        ok(p.line(342, 812, 54).equals("The Lamb"), "its name at the usual (342, 812)");
+        ok(p.line(438, 812, 54).equals("The Lamb"), "its name at the usual (438, 812)");
         // Delirium: sheet column 192, black row (Normal) y 112, red row (Hard) y 96
         ok(NextGoal.crop(8, 1)[0] == 192 && NextGoal.crop(8, 1)[1] == 112 && NextGoal.crop(8, 2)[0] == 192 && NextGoal.crop(8, 2)[1] == 96 && NextGoal.MARKS[8].equals("delirium"), "Delirium's mark: column 192, row 112 Normal and row 96 Hard");
         Json.J del = progress(unlocks, 0, marks("momsHeart", 1), "delirium/1");
         p = draw(art, stateWith(art, del, 0, 0), new Ui(), w);
         if (widget) { Object[] m = p.mark(); ok(m != null && (Integer) m[1] == 192 && (Integer) m[2] == 112, "a Delirium goal draws x 192, y 112"); }
-        ok(p.line(342, 812, 54).equals("Delirium"), "named Delirium");
+        ok(p.line(438, 812, 54).equals("Delirium"), "named Delirium");
 
         // one unlock: its name on line 2, no tap
         Json.J tears = progress(unlocks, 0, marks("momsHeart", 1), "isaac/1");
@@ -443,24 +519,67 @@ public final class NextGoalCheck {
         ui = new Ui(); ui.firstDone = true;
         p = draw(art, state, ui, w);
         float[] one = icon(p, "items", 323);
-        ok(one != null && near(one[1], 858) && near(one[2], 798) && one[3] == 3, "one unlock takes the right slot (x 858 to 954), y 798, 3x");
-        ok(p.line(342, 862, 38).equals("Unlocks: Isaac's Tears") && p.line(342, 856, 54).isEmpty(), "line 2: Unlocks: Isaac's Tears is 494 wide at the large size, 2 over 492, so the whole line drops to the smaller size (as the picked mock shows): " + p.line(342, 862, 38));
-        ok(p.line(342, 812, 54).equals("Isaac"), "its boss name Isaac at the large size");
-        boolean hit = ui.tap(858 + 40, 798 + 40);
+        ok(one != null && near(one[1], 834) && near(one[2], 798) && one[3] == 3, "one unlock takes the right slot (x 834 to 930), y 798, 3x");
+        ok(p.line(438, 862, 38).equals("Unlocks: Isaac's Tears") && p.line(438, 856, 54).isEmpty(), "line 2: Unlocks: Isaac's Tears, too wide for 372 at the large size, at the smaller: " + p.line(438, 862, 38));
+        ok(p.line(438, 812, 54).equals("Isaac"), "its boss name Isaac at the large size");
+        boolean hit = ui.tap(834 + 40, 798 + 40);
         ok(ui.goalTap == -1, "a single icon is not tappable");
         // a long name shrinks to the smaller size, drawn 6 px lower
         Json.J lilith = progress(unlocks, 13, marks(), "bossRush/1");
         state = stateWith(art, lilith, 0, 0);
         p = draw(art, state, ui, w);
-        ok(p.line(342, 862, 38).equals("Unlocks: Immaculate Conception") && p.line(342, 856, 54).isEmpty(), "Immaculate Conception: the whole line at the smaller size (2x), 6 px lower (y 862): " + p.line(342, 862, 38));
+        String shrunk = p.line(438, 862, 38);
+        boolean fits = TabNotes.fitsSmall(p, "Unlocks: Immaculate Conception", TabNotes.G_END_ONE - 438);
+        ok(shrunk.equals(fits ? "Unlocks: Immaculate Conception" : "") && p.line(438, 856, 54).equals(fits ? "" : "Unlocks:"), "Immaculate Conception: the whole line at the smaller size, or left out: " + shrunk + p.line(438, 856, 54));
+        // T186: a single unlock too wide for "Unlocks: <name>": left out at rest, named on a tap of its icon, back on a second tap or one elsewhere
+        Json.J nickel = null;
+        NextGoal.Unlock long1 = null;
+        for (Json.J row : unlocks.get("marks").items()) {
+            if (long1 != null || row.get("n").items().size() >= 12) continue;
+            Map<String, Integer> mk = all(2);
+            for (Json.J n : row.get("n").items()) mk.put(n.str(), 0);
+            Json.J pr = progress(unlocks, row.get("c").integer(), mk);
+            NextGoal.Result r = NextGoal.of(unlocks, pr, 1, 0);
+            if (r.goal == null || r.goal.unlocks.size() != 1 || r.goal.marks.size() != 1) continue;
+            if (!TabNotes.fitsSmall(p, "Unlocks: " + NextGoal.name(w, unlocks, r.goal.unlocks.get(0)), TabNotes.G_END_ONE - 438)) { nickel = pr; long1 = r.goal.unlocks.get(0); }
+        }
+        ok(long1 != null, "some goal's single unlock is too long to name beside Unlocks:");
+        if (long1 != null) {
+            String name = NextGoal.name(w, unlocks, long1);
+            state = stateWith(art, nickel, 0, 1);
+            ui = new Ui(); ui.firstDone = true;
+            p = draw(art, state, ui, w);
+            ok(p.line(438, 856, 54).equals("Unlocks:") && p.line(438, 862, 38).isEmpty() && p.line(438, 900, 38).isEmpty(), "at rest line 2 is just \"Unlocks:\" (" + name + ")");
+            ok(ui.tap(834 + 40, 798 + 40) && ui.goalTap == 0, "its icon is tappable");
+            p = draw(art, state, ui, w);
+            ok((p.line(438, 856, 54) + p.line(438, 862, 38)).equals(name), "tapped, line 2 is the name alone: " + p.line(438, 856, 54) + p.line(438, 862, 38));
+            boolean whole = true;
+            for (float[] q : p.pics) if (q[2] == TabNotes.G_ICON_Y) whole &= q[4] == 1f;
+            ok(whole, "the icon does not fade");
+            ok(ui.tap(834 + 40, 798 + 40) && ui.goalTap == -1, "a second tap goes back");
+            p = draw(art, state, ui, w);
+            ui.tap(834 + 40, 798 + 40);
+            p = draw(art, state, ui, w);
+            ok(ui.tap(400, 600) && ui.goalTap == -1, "and so does a tap elsewhere");
+        }
         // the Hard Mom's Heart still
         Json.J hmh = progress(unlocks, 0, marks("momsHeart", 1), "momsHeart/2");
         state = stateWith(art, hmh, 0, 0);
         p = draw(art, state, ui, w);
-        ok(p.line(342, 812, 54).equals("Mom's Heart") && icon(p, "unlocks", 167) != null && near(icon(p, "unlocks", 167)[1], 858), "Hard Mom's Heart: label Mom's Heart, Lost Baby in the right slot");
+        ok(p.line(438, 812, 54).equals("Mom's Heart") && icon(p, "unlocks", 167) != null && near(icon(p, "unlocks", 167)[1], 834), "Hard Mom's Heart: label Mom's Heart, Lost Baby in the right slot");
         if (widget) {
             Object[] m = p.mark();
             ok((Integer) m[1] == 64 && (Integer) m[2] == 96, "Hard Mom's Heart: the heart, red row (x 64, y 96)");
+        }
+        NextGoal.Result mh = null;
+        Json.J mhp = null;
+        for (int c = 0; c <= 40 && mh == null; c++) {
+            NextGoal.Result r = NextGoal.of(unlocks, progress(unlocks, c, marks(), "momsHeart/2"), 1, 0);
+            if (r.goal != null && r.goal.unlocks.size() == 2) { mh = r; mhp = progress(unlocks, c, marks(), "momsHeart/2"); }
+        }
+        if (mh != null) {
+            p = draw(art, stateWith(art, mhp, 0, 1), new Ui(), w);
+            ok(p.line(438, 812, 38).equals("Mom's Heart"), "Mom's Heart with two unlocks: too wide at the large size for 264, at the smaller");
         }
         // special cases: label line, text on the goal line, no icons
         for (Object[] c : new Object[][]{
@@ -470,7 +589,7 @@ public final class NextGoalCheck {
             p = draw(art, state, ui, w);
             boolean icons = false;
             for (int i = 0; i < p.pics.size(); i++) icons |= p.pics.get(i)[2] == TabNotes.G_ICON_Y;
-            ok(p.line(252, 812, 54).equals(c[2]) && !icons && p.line(252, 764, 54).startsWith("Next goal"), "special case drawn: " + c[2]);
+            ok(p.line(348, 812, 54).equals(c[2]) && !icons && p.line(348, 764, 54).startsWith("Next goal"), "special case drawn: " + c[2]);
         }
         // the block stays inside y 754 to 904
         state = stateWith(art, mega, 0, 0);

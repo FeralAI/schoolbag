@@ -50,6 +50,8 @@ Needs the Schoolbag mod 0.8.0 (Workshop).
 - With an item or transformation open, Isaac’s My Stuff! still pages with arrows above and below.
 - A brother with a transformation started shows two rows of items on My Stuff!, clear of the figures.
 - Item descriptions, such as D Infinity’s, follow the game’s latest wording.
+- The Next goal sits further right, clear of the drawing beside it, with shorter names for three or four bosses.
+- A single unlock with a long name now shows on a tap of its icon, under the boss name.
 
 #### Fixed
 

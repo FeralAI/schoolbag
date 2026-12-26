@@ -53,13 +53,15 @@ final class NextGoal {
         final int total;              // all of them
         Goal(int mark, int d, List<Unlock> unlocks, int total) { this.mark = mark; this.d = d; this.unlocks = unlocks; this.total = total; }
         String boss() { return BOSS[mark]; }
-        /** Line 1: the boss names of the missing marks, "A + B" for two, "A, B, C" for more. */
+        /** Line 1: the boss names of the missing marks, "A + B" for two, "A, B, C" for more, where "???" and "Lamb" are short for two of them (T186). */
         String title() {
             StringBuilder b = new StringBuilder();
-            for (int m : marks) b.append(b.length() == 0 ? "" : marks.size() == 2 ? " + " : ", ").append(BOSS[m]);
+            for (int m : marks) b.append(b.length() == 0 ? "" : marks.size() == 2 ? " + " : ", ").append(marks.size() > 2 ? shortBoss(m) : BOSS[m]);
             return b.toString();
         }
     }
+
+    static String shortBoss(int mark) { return MARKS[mark].equals("blueBaby") ? "???" : MARKS[mark].equals("lamb") ? "Lamb" : BOSS[mark]; }
 
     /** One answer: a goal, or a special case's text (line 1 and, for "Marks left", line 2). */
     static final class Result {
