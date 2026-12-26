@@ -21,6 +21,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T158 to T166: `tools/check.sh all` passed for each, CI passed, the verifier found no defects. None of it has run in the game.
 - Unconfirmed against the real game: `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total. Still unconfirmed from T156, T157: `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`. T102's brightness step was seen in one run only.
 ## Open problems
+- T184: with the HUD hidden, the game's item descriptions ON/OFF banner doesn't show. Known issue in README for 0.8.0; fix later.
 - Kept as is (Sean): the paused Settings header overlaps; `main.lua` until after 1.0; the launch fade (he might want the welcome screen ~5 s earlier).
 - Not built: Tainted Isaac's "swapped next" marker and more changing actives (need a Thor probe). The Bag's result and the Urn of Souls count aren't possible without REPENTOGON.
 - `STATE_FULL_MAP_EFFECT` isn't read, so The World and the like may not light the map icons.

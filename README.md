@@ -221,6 +221,9 @@ for and tested on the AYN Thor, playing through GameNative.
   (0.7.x with 0.7.x). With an older mod, some things are missing.
 - **Other HUD mods:** turn off any mod that hides the game's HUD. It would keep
   the HUD hidden when Schoolbag needs it back.
+- **Item descriptions:** with the game's HUD hidden, holding L3 or Left Shift
+  still turns them on or off, but the game's ON/OFF banner doesn't show. To see
+  it, set **Settings > Game HUD** to **On**.
 - **The controller** stays with the game. If the app ever says "Tap the top
   screen to play", tap the top screen once.
 - **When the game's own HUD comes back:** in co-op, since the other players only
