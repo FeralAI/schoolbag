@@ -28,11 +28,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket). README now describes 0.8.0 (not yet released; checked against the changelog, not the code) with T173's restart line. ROADMAP lists the new menus.
 ## Next
-- **Sean (Dec 26, pm):** one more item in another chat, then release app and mod as 0.8.0 tonight. At release: remove `passives.descProbe` (unless he has read it first; T183 can wait), set CHANGELOG "Needs mod" to 0.7.24.
+- **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). At release: remove `passives.descProbe` from the mod unless he has read it first (T183 can wait); removing it means another mod upload.
 - Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
-- **Before the 0.8.0 release:** T172 (new Settings, no language setting) and T173 (R Key restart, mod 0.7.24; replaces Select + X) are built and pushed, and T179 (bigger, stacked Settings, Sean's pick D). T173's verifier found no defects. No test build yet (the R Key works with mod 0.7.23). Upload mod 0.7.24 with the 0.8.0 release: its change note names the key, which app 0.7.7 lacks. Nothing is uploaded or released until Sean says.
+- **Before the 0.8.0 release:** T172, T173 (R Key restart, replaces Select + X) and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 have no restart control.
 - T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. Korean, Japanese and Chinese banners drop characters, so T172 sends English for them.
 - Sean looks over the not-drawn states, before release. New README pictures are not drawn.
-- Sean: re-tick the mod (0.7.23) in GameNative, then the tests in `thor-queue.md`.
+- Sean: re-tick the mod (0.7.24) in GameNative, then the tests in `thor-queue.md`.
 - 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
