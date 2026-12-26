@@ -119,8 +119,6 @@ def validate(s):
         errs.append("state.pauseMenu is not a bool")
     if "pauseScreen" in s and not isinstance(s["pauseScreen"], bool):  # optional (mod 0.6.0)
         errs.append("state.pauseScreen is not a bool")
-    if "pauseGap" in s and (isinstance(s["pauseGap"], bool) or not isinstance(s["pauseGap"], int)):
-        errs.append("state.pauseGap is not an int")
     if isinstance(s.get("mod"), dict) and "heartsOnTop" in s["mod"] and s["mod"]["heartsOnTop"] is not True:  # optional (mod 0.5.0)
         errs.append("state.mod.heartsOnTop is present but not true")
     if "input" in s and not isinstance(s["input"].get("mapAt") if isinstance(s["input"], dict) else None, int):

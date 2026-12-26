@@ -495,7 +495,7 @@ Thor (Dec 19, Dross II): after touching the white fire the player turns into The
 - T128 Long-press on the time line shows /watch's live readings, white on black `built`, Thor test in docs/thor-queue.md (full text: docs/tickets-0.4-archive.md)
 
 ### T129 Remove the testing feature before release `needs evidence` (Sean's tests done)
-- Not to be started until Sean says his Thor tests are finished. Left after T131: remove the live view and long-press (T128) and the mod's Ascent probe `floor.ascentProbe` (T101), their protocol rows and CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.
+- Not to be started until Sean says his Thor tests are finished. Left after T131 and T185: remove the live view and long-press (T128) and its CHANGELOG bullets. Brief to be completed then; whether `/watch` itself stays is Sean's call.
 
 ### T131 Mod: remove finished test support and the daily-run probe `built` (Dec 22, mod 0.7.10, not pushed or uploaded) (Sean, Dec 22; builder, Sonnet medium; mod, tests, docs; a first part of T129)
 - **Why:** these tests are done, and a daily run cannot be started with any mod on, so its readings can never be captured.
@@ -892,15 +892,16 @@ Evidence: art repo `schoolbag-art/extraction/` (Dec 26). `items.xml` gained no e
 - The game now draws a book (`hudpickups.anm2` `Idle` frame 17, crop 16,32) beside the hard mode icon when item descriptions are on; the toggle is holding L Shift or L3 for 1 second, with a popup. Sean wants it in the app's passive icons next to the hard mode icon, shown when on.
 - **Unknown:** whether a mod can read the setting. **Probe (builder, with T181):** on the testing data page's passives line, show what `Options` exposes for item descriptions (the metatable's property names containing "desc" or "info", and likely names such as `ItemDescriptions`, `EnableItemDescriptions`, `ShowItemDescriptions`), with their values. Read-only, `pcall`ed, temporary with that page.
 - **Sean on the Thor:** read that line with descriptions on and off; and check whether the game's ON/OFF popup still shows while Schoolbag hides the HUD.
-- **Probe is in (Dec 26, mod 0.7.24, not uploaded):** `passives.descProbe`, on the `/watch` passives line. Sean's reading (Dec 26, two photos, descriptions on and off): `EnableItemDescriptions`, `ItemDescriptions` and `ShowItemDescriptions` are all nil both times, and no other desc or info name showed up, so `Options` doesn't expose the setting. Not for 0.8.0; the popup question is still unanswered.
+- **Probe is in (Dec 26, mod 0.7.24, not uploaded):** `passives.descProbe`, on the `/watch` passives line. Sean's reading (Dec 26, two photos, descriptions on and off): `EnableItemDescriptions`, `ItemDescriptions` and `ShowItemDescriptions` are all nil both times, and no other desc or info name showed up, so `Options` doesn't expose the setting. Not for 0.8.0; the popup question is still unanswered. The probe was removed in T185 (mod 0.8.0).
 
 ### T184 Mod: the item descriptions ON/OFF banner is lost with the HUD hidden `needs decision` (after 0.8.0)
 - Holding L3 or Left Shift for 1 second toggles item descriptions; the game's ON/OFF banner is part of its HUD, so it doesn't show while Schoolbag hides it (Sean on the Thor, Dec 26). Sean chose to ship 0.8.0 with it listed as a known issue in the README.
 - **Options for later:** A, show the game's HUD from the hold until the banner is gone (real ON/OFF; needs a Thor probe that the mod can detect the L3 hold). B, the mod's own "Item descriptions toggled" banner (can't say ON or OFF, T183).
 
-### T185 Mod 0.8.0: remove the item descriptions and Ascent probes `open` (Sean, Dec 26; builder, Sonnet medium; mod, tests, docs)
+### T185 Mod 0.8.0: remove the item descriptions and Ascent probes, and `pauseGap` `built` (Sean, Dec 26; builder, Sonnet medium; mod, tests, docs)
 - **Remove:** `fast.descProbe` / `passives.descProbe` (T183) and `fast.ascentProbe` / `floor.ascentProbe` (T101), each with its `/watch` line, protocol row, test cases and stubs, and any use in `tools/mock_server.py` or `tests/schema.py`.
-- **Keep:** `floor.ascent` (the app's Ascent brightness) and every check of it, `/watch` itself, `pauseGap`, `perf`, `problems`.
+- **Also remove (Sean, Dec 26, added during the ticket):** `pauseGap` (T89): the state field, `signals.gap()`, its `/watch` mention, protocol row, `tests/check_net.lua` cases and `tests/schema.py` check. `pauseMenu` and `pauseScreen` are unchanged.
+- **Keep:** `floor.ascent` (the app's Ascent brightness) and every check of it, `/watch` itself, the app's live view, `perf`, `problems`.
 - **Version:** mod 0.8.0 (`main.lua`, `metadata.xml`). CHANGELOG: a `### Mod 0.8.0` block above `### Mod 0.7.24` under `## 0.8.0`, and "Needs the Schoolbag mod 0.8.0"; follow CLAUDE.md "Release notes" (the block needs a player-facing bullet for the Workshop change note; nothing a player sees changes, so keep it honest and short, or show that the checks and `tools/workshop_vdf.py` don't need one). Don't change CLAUDE.md's uploaded-version line: nothing is uploaded here.
 - **Docs:** T129's text (only the live view is left), T183's note, and `docs/state.md`'s lines about the probe (keep it under 40 lines).
-- **Acceptance:** `tools/check.sh all` passes with nothing skipped; `grep -rniE "descProbe|ascentProbe" mod app tests tools docs/protocol.md` finds nothing. Commit and push to `main`; no Workshop upload, no test build.
+- **Acceptance:** `tools/check.sh all` passes with nothing skipped; `grep -rniE "descProbe|ascentProbe|pauseGap|signals\.gap" mod app tests tools docs/protocol.md` finds nothing. Commit and push to `main`; no Workshop upload, no test build.

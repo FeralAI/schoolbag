@@ -6,7 +6,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.0
 
-Needs the Schoolbag mod 0.7.24 (Workshop).
+Needs the Schoolbag mod 0.8.0 (Workshop).
 
 ### App
 
@@ -54,6 +54,12 @@ Needs the Schoolbag mod 0.7.24 (Workshop).
 #### Fixed
 
 - My Stuff! now calls the Necromancer transformation by its name.
+
+### Mod 0.8.0
+
+#### Removed
+
+- Leftover testing readouts are gone from the mod’s web page; nothing changes in play.
 
 ### Mod 0.7.24
 

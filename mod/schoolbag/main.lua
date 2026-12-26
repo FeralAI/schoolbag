@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.7.24"
+local VERSION = "0.8.0"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1029,14 +1029,6 @@ do
     end
   end
 
-  -- Render frames from the latest room or floor change to the start of this pause (testing); nil when not paused.
-  function signals.gap()
-    if signals.pausedFrames == 0 then return nil end
-    local at = math.max(signals.roomAt, signals.levelAt)
-    if at < 0 then return nil end
-    return signals.renderN - signals.pausedFrames + 1 - at
-  end
-
   -- REPENTOGON, when it is there, answers exactly; otherwise the rule above. Inert without it.
   function signals.pauseScreen()
     local open = try(function()
@@ -1298,26 +1290,6 @@ function fast.lostForm(p)
   return nil
 end
 
--- Testing only (T101): raw readings for the Ascent, each through try() and left out when the game
--- gives nothing; nil when nothing could be read. To be removed once the evidence is in.
-function fast.ascentProbe(level)
-  local pr = {}
-  local asc = try(function() return level:IsAscent() end)
-  if type(asc) == "boolean" then pr.isAscent = asc end
-  local stage = try(function() return level:GetStage() end)
-  if type(stage) == "number" then pr.stage = stage end
-  local stageType = try(function() return level:GetStageType() end)
-  if type(stageType) == "number" then pr.stageType = stageType end
-  local backdrop = try(function() return game:GetRoom():GetBackdropType() end)
-  if type(backdrop) == "number" then pr.backdrop = backdrop end
-  local name = try(function() return level:GetName() end)
-  if type(name) == "string" then pr.name = name end
-  local rooms = try(function() return level:GetRoomCount() end)
-  if type(rooms) == "number" then pr.rooms = rooms end
-  if next(pr) == nil then return nil end
-  return pr
-end
-
 local function floorInfo(level, curses)
   local stageType = level:GetStageType()
   local f = {
@@ -1327,7 +1299,6 @@ local function floorInfo(level, curses)
     name = try(function() return level:GetName() end),
     curses = curses,
   }
-  f.ascentProbe = fast.ascentProbe(level)
   local rooms = level:GetRooms()
   local bosses, cleared, red = 0, 0, {}
   for i = 0, rooms.Size - 1 do
@@ -2764,37 +2735,6 @@ end
 fast.christmasNames = { [150] = "CHRISTMAS_LOVE", [362] = "STOCKING", [436] = "EGGNOG", [530] = "NAUGHTY_LIST",
   [544] = "CANDY_CANE", [658] = "NORTH_POLE" }
 
--- T183 probe (testing only, goes with the testing data page): what Options shows for the item
--- descriptions setting, as "name=value" for the likely names and any property mentioning desc or info.
-function fast.descProbe()
-  if Options == nil then return nil end
-  local names = { ItemDescriptions = true, EnableItemDescriptions = true, ShowItemDescriptions = true }
-  local function gather(t)
-    if type(t) ~= "table" then return end
-    for k in pairs(t) do
-      local low = type(k) == "string" and k:lower() or ""
-      if low:find("desc", 1, true) or low:find("info", 1, true) then names[k] = true end
-    end
-  end
-  pcall(gather, Options)
-  local ok, mt = pcall(getmetatable, Options)
-  if ok and type(mt) == "table" then
-    pcall(gather, mt)
-    pcall(function() gather(mt.__propget) end)
-    pcall(function() gather(mt.__class) end)
-    pcall(function() gather(mt.__class.__propget) end)
-    pcall(function() gather(mt.__index) end)
-  end
-  local list = {}
-  for k in pairs(names) do list[#list + 1] = k end
-  table.sort(list)
-  for i, k in ipairs(list) do
-    local read, v = pcall(function() return Options[k] end)
-    list[i] = k .. "=" .. (read and tostring(v) or "error")
-  end
-  return table.concat(list, ", ")
-end
-
 -- The run's passive icons (T95): what the app's icon area needs besides run.difficulty,
 -- run.challenge and floor.curses. Only what the game itself shows the player; a field that
 -- can't be read is left out, never guessed. Not sent, because the Lua API gives no way to
@@ -2839,7 +2779,6 @@ function fast.passives(curses)
     if try(function() return game:IsGreedMode() end) then maps.restock, known = true, true end
     if known then out.maps = maps end
   end
-  out.descProbe = try(fast.descProbe) -- T183, testing
   if next(out) == nil then return nil end
   return out
 end
@@ -2854,7 +2793,6 @@ local function buildState()
     paused = try(function() return game:IsPaused() end) == true,
     pauseMenu = signals.pauseMenu(), -- paused for 3/4 s or more (the pause menu, a boss intro, a floor change)
     pauseScreen = signals.pauseScreen(), -- T89: the pause menu as best the mod can tell (not a boss intro or floor change)
-    pauseGap = signals.gap(), -- T89, testing: render frames from the last room or floor change to the pause's start
     input = { mapAt = signals.mapAt }, -- Isaac.GetFrameCount() of the last Map button press
     perf = perf.last and fast.cachedBy("perf", perf.last, perf.transport, function() -- changes every 5 s (P6)
       return { answers = perf.last.answers, avgMs = perf.last.avgMs, maxMs = perf.last.maxMs,
@@ -3121,7 +3059,7 @@ function lines(s) {
   var pf = s.perf;
   out.push("speed: " + (pf ? pf.answers + " answers in " + pf.seconds + " s via " + pf.transport + ", " + pf.avgMs +
     " ms each (worst " + pf.maxMs + " ms), worst frame " + pf.frameMaxMs + " ms" : "measuring (5 s)") +
-    "   pause menu: " + s.pauseMenu + (s.pauseScreen != null ? " (screen " + s.pauseScreen + (s.pauseGap != null ? ", gap " + s.pauseGap : "") + ")" : "") + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
+    "   pause menu: " + s.pauseMenu + (s.pauseScreen != null ? " (screen " + s.pauseScreen + ")" : "") + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
   if (pf && pf.renderAvgMs != null) out.push("frame work (avg/worst ms): render " + pf.renderAvgMs + "/" + pf.renderMaxMs +
     ", draw " + pf.drawAvgMs + "/" + pf.drawMaxMs + ", update " + pf.updateAvgMs + "/" + pf.updateMaxMs +
     "; worst scan " + pf.scanMaxMs + ", leftovers " + pf.leftoversMaxMs + ", save " + pf.saveMaxMs + "; Lua " + pf.luaKb + " KB");
@@ -3144,9 +3082,7 @@ function lines(s) {
   var f = s.floor;
   var pa = s.passives;
   out.push("passives: " + (pa ? "achievementsOff " + (pa.achievementsOff != null ? pa.achievementsOff : "?") + ", maps " +
-    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") +
-    (pa.descProbe ? "   item descriptions probe: " + pa.descProbe : "") : "none sent"));
-  if (f && f.ascentProbe) out.push("  ascent probe (testing only): " + JSON.stringify(f.ascentProbe));
+    (pa.maps ? ["treasure","blue","compass","restock","mind"].filter(function (k) { return pa.maps[k]; }).join("+") || "none" : "hidden/?") : "none sent"));
   out.push(f ? "floor: stage " + f.stage + " type " + f.stageType + ", curses " + f.curses +
     (s.map && s.map.mirrored ? ", MIRROR WORLD" : "") + (s.transition ? ", leaving by " + s.transition : "")
     : "floor: not sent (see PROBLEMS)");
