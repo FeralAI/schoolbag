@@ -2,10 +2,10 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.178 (de170f5, Dec 26) has the HUD work, the new menus and T176 to T178.
-- Mod: 0.7.23 (T175) uploaded to the Workshop Dec 26 (public, f1874ad). New Workshop description not uploaded; Sean adds the gallery images on Steam.
+- Mod: 0.7.24 uploaded to the Workshop Dec 26 (public, 8705388), with the T183 `descProbe` still in. New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## HOHOHO update support (Dec 26)
 - T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game; no test build or mod upload.
-- T183 (book icon) needs evidence: probe `passives.descProbe` is in (a6929ef), sent in every state; remove it before the 0.8.0 release. Also update the CHANGELOG's "Needs mod" line to 0.7.24 then.
+- T183 (book icon) needs evidence: probe `passives.descProbe` is in (a6929ef), sent in every state, and is in the uploaded 0.7.24. CHANGELOG "Needs mod" now says 0.7.24.
 - Left as is: Christmas names are English only; a mid-session language change could keep the English ones in the banner (the game has no language setting).
 ## Latest (Dec 25 and 26): transformations and My Stuff! paging
 - T178 (fe50d9b; art fee9c2f): two item rows for a transformed brother; side arrows page My Stuff! (by the names for Jacob and Esau); one player with a panel open keeps up and down arrows. `check.sh app` 36 passed, App workflow passed; in test.178, not run on the Thor. Stills in `schoolbag-art` `.../paging-2026-12-26/built/`.
