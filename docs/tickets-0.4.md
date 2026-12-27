@@ -973,3 +973,22 @@ Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); 
 - `Render` stills with `heartsOnTop` true: scrap, popup open, waiting page, two pocket items. Compare with the mock-ups and save them in the mock-up folder's `out/built/` in the art repo.
 - `versionName` stays 0.8.1 (not released); no new CHANGELOG bullet unless the existing 0.8.1 text becomes wrong.
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
+
+### T189 Mod 0.8.1: Lucky Penny banner while the HUD is hidden `built` (builder, Sonnet medium; mod, tests, docs)
+
+GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky Penny (pickup 5.20.5) shows no banner. The game shows the same "Luck Up" banner as the Luck Up pill. Part of 0.8.1.
+
+**Now** (`mod/schoolbag/main.lua`): banners are redrawn for items, cards, pills, trinkets and floors (`showBanner`, `watchPockets`, the `MC_USE_PILL` callback). Nothing watches coins.
+
+**Change**
+- When a player actually collects a Lucky Penny, show the banner exactly as the Luck Up pill does today (same name source and call, `reminderStepAside` included).
+- `MC_PRE_PICKUP_COLLISION` can fire for a touch that collects nothing, and again on later frames: confirm the collection and show one banner per penny.
+- Not for familiars (Bumbo, Bum Friend give no luck), not for other coins, not for other luck sources.
+- Keep within the main chunk's local limit (new code inside a function).
+
+**Acceptance**
+- A Lua test in `tests/` covers: a collected Lucky Penny shows one banner; a repeated or failed collision, a familiar and a plain penny show none; HUD showing draws none of ours.
+- `tools/check.sh mod` passes.
+- Mod version 0.8.1 (`main.lua`, `metadata.xml`); CHANGELOG `## 0.8.1` gets a `### Mod 0.8.1` block with a `#### Fixed` bullet, and its "Needs the Schoolbag mod" line matches the repo's convention.
+- `docs/thor-queue.md`: one line to pick up a Lucky Penny with HUD hiding on and compare with HUD hiding off.
+- Do **not** commit, push or upload.

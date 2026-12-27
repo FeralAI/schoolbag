@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.0"
+local VERSION = "0.8.1"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -5257,6 +5257,44 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
   end)
 end)
 
+-- T189: a Lucky Penny gives the same "Luck Up" banner as the pill. A touch
+-- alone proves nothing (the collision also fires when nothing is collected, and
+-- on later frames), so the penny is noted and the banner shown once its sprite
+-- is on "Collect". Only players: a familiar's penny gives no luck.
+;(function()
+  local PENNY = enum(CoinSubType, "COIN_LUCKYPENNY", 5)
+  local LUCK_UP = enum(PillEffect, "PILLEFFECT_LUCK_UP", 18)
+  local VARIANT = enum(PickupVariant, "PICKUP_COIN", 20)
+  local WAIT = 2 -- updates a touched penny has to start being collected
+  local touched = {} -- by the penny's hash: { penny, at }
+
+  local function collecting(penny) return penny:GetSprite():IsPlaying("Collect") == true end
+
+  mod:AddCallback(enum(ModCallbacks, "MC_PRE_PICKUP_COLLISION", 38), function(_, pickup, collider)
+    pcall(function()
+      if pickup.Variant ~= VARIANT or pickup.SubType ~= PENNY then return end
+      -- already on "Collect": taken before this touch, or ours and already noted
+      if not collider or collider.Type ~= K.ENTITY_PLAYER or collecting(pickup) then return end
+      touched[GetPtrHash(pickup)] = { penny = pickup, at = now() }
+    end)
+    return nil
+  end)
+
+  function run.watchPennies()
+    for hash, t in pairs(touched) do
+      local age = now() - t.at
+      local ok, taken = pcall(collecting, t.penny)
+      if age < 0 or age > WAIT then
+        touched[hash] = nil
+      elseif ok and taken then
+        touched[hash] = nil
+        reminderStepAside()
+        pcall(function() showBanner(readable(Isaac.GetItemConfig():GetPillEffect(LUCK_UP).Name)) end)
+      end
+    end
+  end
+end)()
+
 -- The game also uses that spot for item, pill and card names.
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, player, flags)
   run.formBook.pill(effect, player, flags)
@@ -5296,6 +5334,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if not ok then logOnce("couldn't watch pickups: " .. shortErr(err)) end
     ok, err = pcall(watchPockets)
     if not ok then logOnce("couldn't watch pockets: " .. shortErr(err)) end
+    ok, err = pcall(run.watchPennies)
+    if not ok then logOnce("couldn't watch Lucky Pennies: " .. shortErr(err)) end
     ok, err = pcall(run.watchForms) -- after the pickups: it takes the spot from the item's banner
     if not ok then logOnce("couldn't watch transformations: " .. shortErr(err)) end
     ok, err = pcall(watchBag)

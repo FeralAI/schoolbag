@@ -2,14 +2,15 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.0 is the latest public release. Main is 0.8.1 (b835214), not released; test build 0.8.1-test.189.
-- Mod: 0.8.0 on the Workshop (public). No mod change in 0.8.1.
+- Mod: 0.8.0 on the Workshop (public). Main is 0.8.1, not uploaded.
 ## Just changed
+- T189 (issue #3): Lucky Penny shows the Luck Up banner with the HUD hidden. `check.sh mod` 27 passed; detection by the coin's "Collect" animation is unconfirmed on device.
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
 - T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
 ## Verified
 - T188: `tools/check.sh app` 39 passed; built stills compared with the picks. No verifier pass.
 - T187: CI's App workflow passed on 1ac0dd1. A verifier pass found two touch bugs, both fixed afterwards (not re-verified).
-- Nothing in T187 or T188 has run on the Thor. Mod checks were not run (no mod change).
+- Nothing in T187 or T188 has run on the Thor. Mod checks were not run for T187/T188 (no mod change).
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
 - T187: Jacob and Esau show no passive icons while drawing; the popup covers part of the map and co-op's right page arrow. SpotCheck's timing limit failed twice and passed on reruns.

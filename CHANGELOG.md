@@ -6,7 +6,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.1
 
-Needs the Schoolbag mod 0.8.0 (Workshop).
+Needs the Schoolbag mod 0.8.1 (Workshop).
 
 ### App
 
@@ -19,6 +19,12 @@ Needs the Schoolbag mod 0.8.0 (Workshop).
 
 - Pencil lines are now blocky pixels with no pale edge, and both the fine and bold lines are wider.
 - While the paint scrap shows, the small run icons sit above it, and any that don't fit are hidden.
+
+### Mod 0.8.1
+
+#### Fixed
+
+- Picking up a Lucky Penny with the game’s HUD hidden now shows the Luck Up banner.
 
 ## 0.8.0
 

@@ -573,6 +573,66 @@ W.cards = nil
 run(80)
 SchoolbagBannerLines = nil
 
+print("Lucky Penny (T189)")
+run(80)
+function itemConfig:GetPillEffect(e) return { Name = e == 18 and "#LUCK_UP_NAME" or "#PILL_NAME" } end
+request("POST", "/strings", json.encode({ LUCK_UP_NAME = "Luck Up" }))
+-- a coin whose sprite goes to "Collect" when the game takes it
+local function coin(subtype)
+  local e = { Variant = 20, SubType = subtype, collecting = false }
+  function e:GetSprite()
+    return { IsPlaying = function(_, anim) return anim == "Collect" and e.collecting end }
+  end
+  return e
+end
+local player, bumbo = { Type = 1, Variant = 0 }, { Type = 3, Variant = 0 }
+local function touch(e, by) return fire(ModCallbacks.MC_PRE_PICKUP_COLLISION, e, by) end
+-- how many banners start over the next n frames (a new one plays frame 0 again)
+local function banners(n, each, last)
+  local count = 0
+  for i = 1, n do
+    if each then each(i) end
+    local k = tonumber((streak(run(1)) or ""):match("Text:(%d+)$"))
+    if k and (not last or k < last) then count = count + 1 end
+    last = k or false
+  end
+  return count
+end
+
+local penny = coin(5)
+check(touch(penny, player) == nil, "the callback leaves the collision to the game")
+penny.collecting = true
+c = run(10)
+check(words(c) == "Luck Up" and (streak(c) or ""):match("^layer Text:"), "a collected Lucky Penny: the pill's Luck Up banner")
+local at = tonumber((streak(c) or ""):match("%d+$"))
+check(banners(90, function(i) if i < 5 then touch(penny, player) end end, at) == 0 and streak(calls) == nil,
+  "later collisions with the same penny: no second banner, and it ends on time")
+
+penny = coin(5)
+touch(penny, player)
+touch(penny, player) -- twice before the game takes it
+penny.collecting = true
+touch(penny, player)
+check(banners(90) == 1, "several collisions, one penny: one banner")
+
+penny = coin(5)
+check(banners(20, function(i) if i < 5 then touch(penny, player) end end) == 0, "a touch that collects nothing: no banner")
+penny.collecting = true -- something else takes it later
+check(banners(10) == 0, "nor when it's taken long after that touch")
+
+penny = coin(5)
+touch(penny, bumbo)
+penny.collecting = true
+check(banners(10) == 0, "a familiar's Lucky Penny: none")
+check(banners(10, function(i) if i == 1 then touch(penny, player) end end) == 0,
+  "touching a penny a familiar is already taking: none")
+
+penny = coin(1)
+touch(penny, player)
+penny.collecting = true
+check(banners(10) == 0, "a plain penny: none")
+run(80)
+
 print("only while the HUD is hidden")
 W.bosses = { { hp = 30, max = 60 } }
 newFloor(4)
@@ -580,6 +640,11 @@ frames(3 * 60 + 5) -- the app stops reading
 c = frames(1)
 check(not SchoolbagHudHidden and streak(c) == nil and bar(c) == nil,
   "with the game's HUD back, the game draws its own and the mod draws nothing")
+local penny2 = coin(5)
+fire(ModCallbacks.MC_PRE_PICKUP_COLLISION, penny2, player)
+penny2.collecting = true
+c = frames(10)
+check(not SchoolbagHudHidden and streak(c) == nil and words(c) == "", "a Lucky Penny then: none of ours")
 
 SchoolbagServer:close()
 print(failures == 0 and "\nALL PASSED" or ("\n" .. failures .. " FAILED"))
