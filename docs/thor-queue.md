@@ -11,6 +11,7 @@ Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-
 - [ ] Issue #3, eternal heart (mod 0.8.0 is enough): as Isaac with the HUD hidden, the white half shows over the right of the last red heart. Fate, Act of Contrition or `spawn 5.10.4` give one.
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
 - [ ] T189 (mod 0.8.1, after upload): pick up a Lucky Penny with the HUD hidden; the "Luck Up" banner shows once, as it does with HUD hiding off.
+- [ ] T190 (mod 0.8.1, after upload): smelt Lazy Worm and Petrified Poop; both show on My Stuff! after the items, and stay after quit and continue. With Mom's Box and a golden trinket held, nothing you don't have shows.
 - [ ] T186 (new test build): Next goal is clear of the hanged man; two unlock icons are easy to tap; a single unlock with a long name shows "Unlocks:" and names itself on a tap; a three or four boss goal reads well.
 - [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
 - [ ] T178: My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.

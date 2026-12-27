@@ -516,8 +516,10 @@ run.smelted = (function()
     for k = from, to do
       local id = list[k]
       if id ~= first and id ~= second then
-        local has = p:HasTrinket(id, true) == true
-        if has and not b.set[id] then
+        -- modifiers counted: with them ignored, only the two held are found
+        local has = p:HasTrinket(id) == true
+        -- an effect an item lends for a while isn't a trinket the player has
+        if has and not b.set[id] and not p:GetEffects():HasTrinketEffect(id) then
           b.set[id] = true
           b.order[#b.order + 1] = id
         elseif not has and b.set[id] then

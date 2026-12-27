@@ -281,7 +281,12 @@ function player:GetName() return W.playerName or "Isaac" end
 function player:GetExtraLives() return 1 end
 function player:HasCollectible(id) return (W.items[id] or 0) > 0 end
 function player:GetCollectibleNum(id) return W.items[id] or 0 end
-function player:HasTrinket(id) return W.trinkets[0] & 32767 == id or W.trinkets[1] & 32767 == id or (W.smelted and W.smelted[id]) == true end
+-- ignoreModifiers, as the game's: true counts only the two held, not smelted ones or effects lent by items
+function player:HasTrinket(id, ignoreModifiers)
+  if W.trinkets[0] & 32767 == id or W.trinkets[1] & 32767 == id then return true end
+  if ignoreModifiers then return false end
+  return (W.smelted and W.smelted[id]) == true or (W.lentTrinkets and W.lentTrinkets[id]) == true
+end
 function player:GetTrinket(slot) return W.trinkets[slot] or 0 end
 function player:GetNumCoins() return W.coins end
 function player:GetNumBombs() return W.bombs end
@@ -306,6 +311,7 @@ function player:IsBoneHeart() return false end
 function player:GetEffects()
   return {
     GetCollectibleEffectNum = function(_, id) return id == 313 and W.effectsMantle or 0 end,
+    HasTrinketEffect = function(_, id) return (W.lentTrinkets and W.lentTrinkets[id]) == true end,
     HasNullEffect = function(_, id)
       if W.nullEffectErr then error("HasNullEffect failed") end
       return id == NullItemID.ID_LOST_CURSE and W.nullEffect == true

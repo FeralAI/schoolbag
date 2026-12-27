@@ -25,6 +25,7 @@ Needs the Schoolbag mod 0.8.1 (Workshop).
 #### Fixed
 
 - Picking up a Lucky Penny with the game’s HUD hidden now shows the Luck Up banner.
+- Smelted and gulped trinkets now show after your items on My Stuff!.
 
 ## 0.8.0
 

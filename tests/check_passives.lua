@@ -145,6 +145,14 @@ W.trinkets[0] = 121
 W.smelted = nil
 tick(10)
 check(sorted() == "121", "a smelted one picked up again stays (held ids are skipped): " .. sorted())
+W.lentTrinkets = { [5] = true }
+tick(10)
+check(sorted() == "121", "an effect lent by an item isn't a smelted trinket: " .. sorted())
+W.smelted = { [121] = true }
+W.lentTrinkets[121] = true
+tick(10)
+check(sorted() == "121", "a smelted one stays while an item lends the same effect: " .. sorted())
+W.lentTrinkets = nil
 fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 W.smelted, W.trinkets[0] = nil, 0
 tick(10)

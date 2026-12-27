@@ -2,8 +2,9 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.189.
-- Mod: 0.8.0 on the Workshop (public). Main is 0.8.1, not uploaded.
+- Mod: 0.8.0 on the Workshop (public). Main is 0.8.1 (T189, T190), not uploaded (Sean, Dec 27: not yet).
 ## Just changed
+- T190: smelted trinkets now found for My Stuff! (`HasTrinket(id)`, lent effects skipped). `check.sh mod` 27 passed; not run on the Thor.
 - T189 (issue #3): Lucky Penny shows the Luck Up banner with the HUD hidden. `check.sh mod` 27 passed and CI's Mod workflow passed; detection by the coin's "Collect" animation is unconfirmed on device.
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
 - T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
@@ -27,6 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
+- On Sean's go: upload mod 0.8.1, then check T190 on the Thor.
 - Sean: eternal heart test; upload mod 0.8.1 only on his go (public); more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).

@@ -992,3 +992,19 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - Mod version 0.8.1 (`main.lua`, `metadata.xml`); CHANGELOG `## 0.8.1` gets a `### Mod 0.8.1` block with a `#### Fixed` bullet, and its "Needs the Schoolbag mod" line matches the repo's convention.
 - `docs/thor-queue.md`: one line to pick up a Lucky Penny with HUD hiding on and compare with HUD hiding off.
 - Do **not** commit, push or upload.
+
+### T190 Mod 0.8.1: smelted trinkets missing from My Stuff! `built` (builder, Sonnet medium; mod, tests, docs)
+**Report (Sean, Dec 27, on the Thor):** smelted Lazy Worm and Petrified Poop show in the game's My Stuff list but not on the app's Items page.
+
+**Cause:** `run.smelted` in `mod/schoolbag/main.lua` calls `p:HasTrinket(id, true)`. The second argument is `IgnoreModifiers`: per IsaacDocs, true counts only trinkets actually held, so smelted ones never match. `tests/stub_isaac.lua` ignores the argument, so `check_passives.lua` passed.
+
+**Change**
+- Detect smelted trinkets with the modifiers counted. Check the choice between `HasTrinket(id)` and `GetTrinketMultiplier(id)` against IsaacDocs: nothing the player doesn't have may show (Mom's Box, golden trinkets, trinket effects lent by items).
+- Make the stub honour `IgnoreModifiers` as the real game does, so the current code fails the test before the fix.
+- Also confirm that nothing else drops them on the way: the scan slices, the `fast.smelted` cache, the app's `TabItems`.
+
+**Acceptance**
+- `check_passives.lua` fails on the old call and passes on the new one; `tools/check.sh mod` passes.
+- CHANGELOG `## 0.8.1`, `### Mod 0.8.1`: a `#### Fixed` bullet.
+- `docs/thor-queue.md`: smelt Lazy Worm and Petrified Poop, both show on My Stuff!; nothing extra shows with Mom's Box.
+- Do **not** commit, push or upload.
