@@ -951,3 +951,24 @@ Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3ds
 - `Render` gets arguments for the colour and the open popup. Stills with `heartsOnTop` true: the three mock-up screens, the waiting page, paused, two pocket items, eraser in use. Compare them with the mock-ups and save them in the mock-up folder's `out/built/` in the art repo.
 - `versionName` 0.8.1; CHANGELOG `## 0.8.1` with App bullets per CLAUDE.md "Release notes" (no release date invented, no mod change); README's drawing text if it is now wrong; `docs/thor-queue.md` line (tap sizes of the blots and popup cells, line look, drawing speed).
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
+
+### T188 Paint scrap and popup on the Wii U scrap paper `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
+Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); replace them with sprites. **Match** `../schoolbag-art/tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out/`: `C.png` (scrap) and `popup-C.png` (popup open).
+
+**Art**
+- The finished sprites are `paint_scrap_C.png` and `paint_popup_C.png` in that folder (native pixels, shadow included). Add them to the art bundle through a `tools/artbundle/cut_*.py` step, as regions drawn at 4x, nearest neighbour. No art in this repo.
+
+**Geometry** (screen points, 1240 x 1080)
+- Scrap sprite top-left (1052, 294).
+- Blot centres: columns x 1110 and 1182, rows y 342, 408, 474. Blot shapes and size unchanged. Tap targets follow the new centres with no gaps between cells.
+- Popup sprite top-left (612, 240). The square, hue strip, colour bar and their touch areas do not move.
+- Passive icons lay out above the new scrap top, never overlapping it.
+- The popup's "tap outside closes" area and the scrap's "no stroke, no swipe" area match the new papers.
+
+**Unchanged:** colours, behaviour, when either one shows or hides.
+
+**Acceptance**
+- `tools/check.sh app` passes, with `InkCheck` updated for the new cell and paper positions.
+- `Render` stills with `heartsOnTop` true: scrap, popup open, waiting page, two pocket items. Compare with the mock-ups and save them in the mock-up folder's `out/built/` in the art repo.
+- `versionName` stays 0.8.1 (not released); no new CHANGELOG bullet unless the existing 0.8.1 text becomes wrong.
+- Do **not** commit or push, in either repo; leave the changes in the working trees.
