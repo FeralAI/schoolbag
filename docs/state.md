@@ -1,7 +1,7 @@
 # State (Dec 27 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 is the latest public release. Main is 0.8.1 (b835214), not released, no test build.
+- App: 0.8.0 is the latest public release. Main is 0.8.1 (b835214), not released; test build 0.8.1-test.189.
 - Mod: 0.8.0 on the Workshop (public). No mod change in 0.8.1.
 ## Just changed
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
@@ -25,6 +25,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: more 0.8.1 changes; then a test build (`/prerelease`) to try T187 and T188 on the Thor.
+- Sean: more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
