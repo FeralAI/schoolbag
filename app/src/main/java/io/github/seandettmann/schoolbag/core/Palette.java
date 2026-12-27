@@ -1,36 +1,38 @@
 package io.github.seandettmann.schoolbag.core;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * T187: the paint scrap shown in draw mode, its popup for any colour, and the tinted pencil, all drawn in code (our own shapes) in
- * the HUD's points. The choice itself is Ink's.
+ * T187: the paint scrap shown in draw mode, its popup for any colour, and the tinted pencil, in the HUD's points. The choice itself
+ * is Ink's. The two papers are the art bundle's paint_scrap and paint_popup (T188, cut_paint.py); the blots and picker are our own.
  *
  * The scrap has six blots in two columns (black, red, blue, green, white, any colour); each cell is one tap target, and no mark
  * says which is chosen (the pencil icon shows the colour). The popup is a square of SV_W x SV_H cells of one hue (saturation left
- * to right, brightness top to bottom), a strip of HUES hues at its right and a bar of the colour.
+ * to right, brightness top to bottom), a strip of HUES hues at its right and a bar of the colour. While it is open a veil dims all
+ * but it and the scrap.
  */
 public final class Palette {
     private Palette() {}
 
-    /** The scrap's box. */
-    static final int X0 = 1074, Y0 = 316, X1 = 1234, Y1 = 522;
-    /** The popup's box. */
-    static final int PX0 = 640, PY0 = 250, PX1 = 1056, PY1 = 590;
+    /** The papers' art is drawn at this zoom. */
+    private static final int PAPER_ZOOM = 4;
+    /** The scrap's box: its sprite without the shadow (45 x 56 art pixels). */
+    static final int X0 = 1052, Y0 = 294, X1 = X0 + 45 * PAPER_ZOOM, Y1 = Y0 + 56 * PAPER_ZOOM;
+    /** The popup's box (124 x 100 art pixels). */
+    static final int PX0 = 553, PY0 = 232, PX1 = PX0 + 124 * PAPER_ZOOM, PY1 = PY0 + 100 * PAPER_ZOOM;
     /** The square's cells and the strip's. */
-    static final int SV_X = 665, SV_Y = 277, CELL = 20, SV_W = 15, SV_H = 12;
-    static final int HUE_X = 988, HUE_Y = 272, HUE_STEP = 21, HUES = 12;
+    static final int SV_X = 615, SV_Y = 286, CELL = 20, SV_W = 15, SV_H = 12;
+    static final int HUE_X = 938, HUE_Y = 281, HUE_STEP = 21, HUES = 12;
+    /** The colour bar's black box's top, and how far the veil reaches past the screen. */
+    private static final int BAR_Y = 543, VEIL_OVER = 200;
     /** The popup's parts a finger can go down in. */
     static final int SQUARE = 1, HUE = 2, BAR = 3;
 
     /** The any-colour blot's number; the five before it are COLOURS'. */
     static final int ANY = 5;
     static final int[] COLOURS = {Style.INK_1, Style.BLOT_RED, Style.BLOT_BLUE, Style.BLOT_GREEN, Style.BLOT_WHITE};
-    static final int[][] CENTRES = {{1114, 354}, {1192, 354}, {1114, 420}, {1192, 420}, {1114, 486}, {1192, 486}};
+    static final int[][] CENTRES = {{1110, 342}, {1182, 342}, {1110, 408}, {1182, 408}, {1110, 474}, {1182, 474}};
     /** Between the two columns, and between the rows. */
-    private static final int MID_X = 1153;
-    private static final int[] ROWS = {Y0, 387, 453, Y1};
+    private static final int MID_X = 1146;
+    private static final int[] ROWS = {Y0, 375, 441, Y1};
 
     /** A blot's art pixels, drawn at BLOT_ZOOM. */
     private static final String[] BLOT = {
@@ -96,7 +98,9 @@ public final class Palette {
     /** The scrap with its blots and tap targets, and the popup if it is open. */
     static void draw(Painter p, Ui ui) {
         Ink ink = ui.ink;
-        paper(p, SCRAP);
+        // reaching past the screen, so the pixel shift leaves no undimmed edge
+        if (ink.popup) p.rect(-VEIL_OVER, -VEIL_OVER, Hud.W + 2 * VEIL_OVER, Hud.H + 2 * VEIL_OVER, Style.VEIL);
+        p.sprite("paint_scrap", X0, Y0, PAPER_ZOOM, 1f);
         for (int k = 0; k < CENTRES.length; k++) {
             blot(p, k, CENTRES[k][0] - BLOT[0].length() * BLOT_ZOOM / 2, CENTRES[k][1] - BLOT.length * BLOT_ZOOM / 2);
             final int which = k;
@@ -122,8 +126,8 @@ public final class Palette {
     }
 
     private static void popup(Painter p, Ink ink) {
-        paper(p, POPUP);
-        p.rect(660, 272, 310, 250, Style.BLACK);
+        p.sprite("paint_popup", PX0, PY0, PAPER_ZOOM, 1f);
+        p.rect(SV_X - 5, SV_Y - 5, SV_W * CELL + 10, SV_H * CELL + 10, Style.BLACK);
         for (int i = 0; i < SV_W; i++)
             for (int j = 0; j < SV_H; j++) p.rect(SV_X + i * CELL, SV_Y + j * CELL, CELL, CELL, cell(ink.hue, i, j));
         for (int h = 0; h < HUES; h++) {
@@ -132,8 +136,8 @@ public final class Palette {
         }
         outline(p, HUE_X - 1, HUE_Y + ink.hue * HUE_STEP - 1, 47, 24);
         outline(p, SV_X + ink.cellI * CELL - 2, SV_Y + ink.cellJ * CELL - 2, 25, 25);
-        p.rect(660, 534, 372, 42, Style.BLACK);
-        p.rect(665, 539, 362, 32, ink.custom);
+        p.rect(SV_X - 5, BAR_Y, 372, 42, Style.BLACK);
+        p.rect(SV_X, BAR_Y + 5, 362, 32, ink.custom);
     }
 
     /** A pale 4 point outline inside the box. */
@@ -142,41 +146,6 @@ public final class Palette {
         p.rect(x, y + h - 4, w, 4, Style.INK_PALE);
         p.rect(x, y + 4, 4, h - 8, Style.INK_PALE);
         p.rect(x + w - 4, y + 4, 4, h - 8, Style.INK_PALE);
-    }
-
-    private static final List<int[]> SCRAP = torn(X0, Y0, X1, Y1), POPUP = torn(PX0, PY0, PX1, PY1);
-
-    private static void paper(Painter p, List<int[]> runs) {
-        for (int[] r : runs) p.rect(r[0], r[1], r[2], 1, r[3]);
-    }
-
-    /** A torn scrap in a box, a point-high run at a time {x, y, width, colour}: paper with a 5 point black edge inside its outline. */
-    private static List<int[]> torn(int x0, int y0, int x1, int y1) {
-        double[][] v = {{x0, y0 + 6}, {x0 + 54, y0}, {x1, y0 + 8}, {x1 - 4, (y0 + y1) / 2}, {x1 - 8, y1 - 4}, {(x0 + x1) / 2, y1},
-                {x0 + 2, y1 - 8}, {x0 + 6, (y0 + y1) / 2}};
-        List<int[]> runs = new ArrayList<>();
-        for (int y = y0; y < y1; y++) {
-            int start = x0, was = 0;
-            for (int x = x0; x <= x1; x++) {
-                int c = x == x1 ? 0 : paperAt(v, x + 0.5, y + 0.5);
-                if (c == was) continue;
-                if (was != 0) runs.add(new int[]{start, y, x - start, was});
-                start = x; was = c;
-            }
-        }
-        return runs;
-    }
-
-    private static int paperAt(double[][] v, double x, double y) {
-        boolean in = false;
-        double near = Double.MAX_VALUE;
-        for (int i = 0, j = v.length - 1; i < v.length; j = i++) {
-            double ax = v[j][0], ay = v[j][1], ux = v[i][0] - ax, uy = v[i][1] - ay;
-            if (ay > y != v[i][1] > y && x < ax + (y - ay) * ux / uy) in = !in;
-            double t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy)));
-            near = Math.min(near, Math.hypot(x - ax - t * ux, y - ay - t * uy));
-        }
-        return !in ? 0 : near < 5 ? Style.BLACK : Style.PAPER;
     }
 
     /** The lit pencil in a colour: its wood and lead take the colour at their own shade, its dark outline stays. */

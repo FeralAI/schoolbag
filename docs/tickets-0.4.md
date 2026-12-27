@@ -952,7 +952,7 @@ Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3ds
 - `versionName` 0.8.1; CHANGELOG `## 0.8.1` with App bullets per CLAUDE.md "Release notes" (no release date invented, no mod change); README's drawing text if it is now wrong; `docs/thor-queue.md` line (tap sizes of the blots and popup cells, line look, drawing speed).
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
 
-### T188 Paint scrap and popup on the Wii U scrap paper `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
+### T188 Paint scrap and popup on the Wii U scrap paper `built` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
 Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); replace them with sprites. **Match** `../schoolbag-art/tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out/`: `C.png` (scrap) and `lift-1.png` (popup open; Sean picked the dim).
 
 **Art**

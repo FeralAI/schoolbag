@@ -20,7 +20,7 @@ is next on the list. The welcome page's art and the hand lettering come from
 cut_welcome.py, and the challenge goal icons with data/challenges.json and
 data/killers.json from cut_goals.py, the item pool icons (the room icons) with data/pools.json from cut_pools.py, the Map tab's rooms from cut_maprooms.py, its extra room icons from cut_roomicons.py and its leftover icons from cut_mapicons.py, and the two twins' heads from
 cut_twins.py and the transformation figures from cut_forms.py (both given --characters), the special rooms' floors from cut_backdrops.py (given --backdrop), the floor decals from cut_decals.py (given --backdrop and --grid, after the backdrops), and the loading-screen drawings (docs/loading-drawings.md) from
-cut_drawings.py (with the waiting page's source-grid cuts), and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, the menu pages' words from cut_menuwords.py, data/unlocks.json from cut_unlocks.py (given --marks), all run at the end (each can also add to a
+cut_drawings.py (with the waiting page's source-grid cuts), and the wall doodles from cut_walldoodles.py, and the books behind the active item from cut_hudactives.py, the menu pages' words from cut_menuwords.py, data/unlocks.json from cut_unlocks.py (given --marks), the paint scrap and popup papers from cut_paint.py (given --paint), all run at the end (each can also add to a
 bundle on its own). Build onto the existing bundle: our own drawings (sheets/gamekid.png, sheets/pa_mirror.png)
 are only there, and are kept from it.
 
@@ -89,6 +89,7 @@ def main():
     ap.add_argument('--marks', help="the art repo's tables/marks.csv: adds data/unlocks.json (cut_unlocks.py)")
     ap.add_argument('--grid', help="the game's gfx/grid folder: with --backdrop, adds the floor decals (cut_decals.py)")
     ap.add_argument('--backdrop', help="the game's gfx/backdrop folder: adds the special rooms' floors (cut_backdrops.py)")
+    ap.add_argument('--paint', help="the art repo's tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out folder: adds the paint scrap and popup papers (cut_paint.py)")
     a = ap.parse_args()
     out = a.out
     for d in ('sheets', 'fonts', 'items', 'trinkets', 'data', 'strings'):
@@ -285,6 +286,9 @@ def main():
     if a.ui3ds:
         import cut_paper3ds
         cut_paper3ds.add(a.ui3ds, out)
+    if a.paint:
+        import cut_paint
+        cut_paint.add(a.paint, out)
         import cut_icons3ds
         cut_icons3ds.add(a.ui3ds, out)
         import cut_chargebar3ds

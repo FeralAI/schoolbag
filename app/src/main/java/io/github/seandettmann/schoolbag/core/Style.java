@@ -67,6 +67,8 @@ public final class Style {
 
     public static final int BLOT_RED = 0xFFC4262E, BLOT_BLUE = 0xFF2B5CB8, BLOT_GREEN = 0xFF2F8636, BLOT_WHITE = 0xFFF5F0EA;
     public static final int CUSTOM_START = 0xFFE06A1E;
+    /** T188: the black veil behind the open popup, alpha 130 of 255. */
+    public static final int VEIL = 0x82000000;
 
     // ---- the menu pages (Settings, Help, About, Performance) ----
 
