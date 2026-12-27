@@ -1,18 +1,16 @@
 # State (Dec 26 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 released Dec 26 (11b49e8, includes T186). Main matches it.
-- Mod: 0.8.0 uploaded to the Workshop Dec 26 (public, 8776df1, run 52028799080).
-- Workshop description E ("More room to cry.") is live (mod 0.8.0 re-uploaded Dec 26, f7208dc, run 52034990834). The gallery is done: Sean's ten images are live (seen Dec 26).
+- App: 0.8.0 is the latest public release. Main is 0.8.1 (1ac0dd1), not released, no test build.
+- Mod: 0.8.0 on the Workshop (public). No mod change in 0.8.1.
 ## Just changed
-- 0.8.0 released, app and mod. ROADMAP now has the Tainted Isaac marker before 1.0 (Sean).
-- README has Sean's real Planetarium screenshot (`schoolbag-art` `readme/`, copied by `tools/readme_shots.py`).
+- T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
 ## Verified
-- Before the release: `tools/check.sh all` 66 passed, none skipped. `check_mod` failed once on an earlier run and passed on reruns. App and README pictures workflows passed; release assets all attached.
-- On the Thor: T173 (R Key restart) passed. Most of the rest of 0.8.0 has not been run on the device (`thor-queue.md`).
-- README claims were not all checked against the code.
-- Unconfirmed against the real game: `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`. T102's brightness step was seen in one run only.
+- `tools/check.sh app` 39 passed; CI's App workflow passed on 1ac0dd1 (first compile of `CanvasPainter` and `HudView`). A verifier pass found two touch bugs, both fixed afterwards (not re-verified).
+- Nothing in T187 has run on the Thor. Mod checks were not run (no mod change).
+- Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
+- T187: Jacob and Esau show no passive icons while drawing; the popup covers part of the map and co-op's right page arrow. SpotCheck's timing limit failed twice and passed on reruns.
 - T184: with the HUD hidden, the game's item descriptions ON/OFF banner doesn't show (known issue in README).
 - T183 (book icon): `Options` doesn't expose the setting, so not built.
 - T186: some Japanese and one Chinese tapped names may overrun (estimated widths).
@@ -25,7 +23,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: update the app (Obtainium), re-tick the mod (0.8.0) in GameNative, then `thor-queue.md`, T186 and T172 first.
-- Then 1.0: `ROADMAP.md` has what's before it.
-- Sean looks over the not-drawn menu states: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/`.
-- 1.0 audit (Dec 21): nine proposals waiting on Sean; project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
+- Sean: more 0.8.1 changes; then a test build (`/prerelease`) to try T187 on the Thor.
+- Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
+- Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
