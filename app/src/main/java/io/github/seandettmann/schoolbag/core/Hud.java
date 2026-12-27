@@ -71,6 +71,9 @@ public final class Hud {
         Hud h = new Hud(p, ui, words, nowMs);
         h.background = background;
         h.frame(state);
+        boolean scrap = Palette.shows(ui, live(state, ui), nowMs);   // T187
+        ui.ink.frame(scrap);
+        if (scrap) Palette.draw(p, ui);   // over the page, its strokes and the map
         if (ui.focusNoteUntil > nowMs) h.focusNote();
         ui.ink.paintRing(p);   // W2: the eraser's ring follows the finger, over everything
     }
@@ -1139,7 +1142,8 @@ public final class Hud {
         int[] ws = new int[widths.size()];
         for (int i = 0; i < ws.length; i++) ws[i] = widths.get(i);
         float top = ui.passiveTop(passiveTop(p, player.get("pockets").items(), twins != null), now);
-        PassiveIcons.Layout play = PassiveIcons.layout(ws, top, PASSIVE_BOTTOM, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
+        float bottom = ui.ink.drawing() ? Palette.Y0 : PASSIVE_BOTTOM;   // T187: above the paint scrap while drawing
+        PassiveIcons.Layout play = PassiveIcons.layout(ws, top, bottom, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
         PassiveIcons.Layout paused = PassiveIcons.layout(ws, top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
         float t = ui.gkAlpha(now);
         float[] box = gamekidBox(p);
@@ -1254,7 +1258,8 @@ public final class Hud {
         boolean pencil = ink.tool == Ink.PENCIL;
         // an art bundle from before the dark pencil: the lit one dimmed
         String dark = p.size("draw_pencil3ds_dark") != null ? "draw_pencil3ds_dark" : null;
-        if (pencil || dark != null) p.sprite(pencil ? "draw_pencil3ds" : dark, px, DRAW_Y, DRAW_ZOOM, 1f);
+        if (pencil && ink.color != Style.INK_1) Palette.pencil(p, ink.color, px, DRAW_Y, DRAW_ZOOM);   // T187
+        else if (pencil || dark != null) p.sprite(pencil ? "draw_pencil3ds" : dark, px, DRAW_Y, DRAW_ZOOM, 1f);
         else { p.save(); p.brightness(TAB_DIM); p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f); p.restore(); }
         p.sprite(pencil ? "draw_eraser3ds_dark" : "draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
         if (onPage ? ink.drawOut : ink.drawIn) {

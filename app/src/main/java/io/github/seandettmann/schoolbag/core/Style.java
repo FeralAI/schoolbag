@@ -63,6 +63,11 @@ public final class Style {
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
+    // ---- the paint scrap (T187): its blots (black is INK_1), and the custom colour before one is picked ----
+
+    public static final int BLOT_RED = 0xFFC4262E, BLOT_BLUE = 0xFF2B5CB8, BLOT_GREEN = 0xFF2F8636, BLOT_WHITE = 0xFFF5F0EA;
+    public static final int CUSTOM_START = 0xFFE06A1E;
+
     // ---- the menu pages (Settings, Help, About, Performance) ----
 
     /** The dark chip behind what has to be typed (--luadebug), its words in HUD_TEXT. */

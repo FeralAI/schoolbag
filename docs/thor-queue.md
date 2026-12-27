@@ -63,6 +63,9 @@ Before testing: mod 0.8.0 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T155: two-finger tap undoes one stroke each time, leaves no stray dot, and doesn't fire when you rest a finger while drawing.
 - [ ] T154: circle a room, move around, press Select, go through the mirror, take the stairs: the drawing stays with its room, then clears. Heavy shading, then change rooms: any hitch?
 
+## Draw in colour (0.8.1, needs a new test build)
+- [ ] T187: are the paint blots and the picker's cells easy to hit by finger? Do the blocky lines look right (width, and a single tap's small dot)? Draw a lot, pick colours, change rooms and press Select: any lag?
+
 ## Menus and waiting page
 - [ ] T172 (needs a new test build): every Settings choice responds, between runs and paused; with the Thor set to another language (try Spanish, then Japanese) banners follow it (English for Japanese) with no missing characters.
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).

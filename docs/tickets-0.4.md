@@ -915,3 +915,39 @@ The hanged-man doodle's ink ends at x 324; today the block starts at 252, over i
 - **A single unlock whose "Unlocks: <name>" is too wide even at the small size:** at rest line 2 is just "Unlocks:" and the icon becomes tappable; tapped, line 2 is the name alone; tapping it again or elsewhere goes back; no fade. Never a third line at rest. Two unlocks behave as today.
 - **A tapped name too wide even alone** (a few in de, es, fr, ru; with one or two unlocks): wrap at a space onto a third line, only while tapped, clear of the time line.
 - **Acceptance:** `tools/check.sh app` passes. A check covers, on the real bundle: every goal title (every missing subset of each multi-mark row) and every unlock name in all eight languages stays inside its room in the state it is shown in; the omitted single unlock's tap and untap; pairs keep full names. `Render` stills (`heartsOnTop` true) matching the mock-ups: two unlocks (rest, tapped), long single name (rest, tapped), four, three and two bosses, all marks complete, a tapped foreign name that wraps. CHANGELOG bullet(s) under `## 0.8.0`, App. `docs/thor-queue.md` line. Stills committed to the mock-up folder's `out/built/` in the art repo and pushed. Commit and push to `main`; no test build, no release.
+
+## 0.8.1
+
+### T187 Draw in colour: paint scrap, hue and shade popup, blocky lines `built` (builder, Sonnet medium; app, app/dev, docs)
+Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3dsplus/draw-colour-2026-12-26/out/9A-Y/` (three screens). Their geometry is in `scripts/ay.py`, which builds on `scripts/nine.py`, `scripts/pick.py` and `scripts/ten.py` (throwaway references for sizes and shapes only). All numbers are screen points (1240 x 1080). Code: `core/Ink.java`, `core/Hud.java`, `core/Painter.java`, `CanvasPainter.java`, `app/dev/DesktopPainter.java`, `app/dev/InkCheck.java`, `app/dev/Render.java`.
+
+**Lines**
+- Fine is 18 wide and Bold 30 (the widths the approved mock-ups draw; their 12/24 labels were wrong). No pale edge on any line, in a run or out.
+- Blocky, hard-edged pixels on a 6 point grid (a block is filled when at least about half covered; no anti-aliasing, no added wobble). Strokes tied to the map (T154) keep their blocks fixed to the drawing and scale with the rooms, so they don't crawl when the view moves.
+- Shade stays 56 wide grey with its grain, whatever the colour, and still never covers a line. The eraser, two-finger undo and layer rules are unchanged.
+
+**Colour**
+- Each Fine or Bold stroke keeps the colour it was drawn in, including through undo, replay and map moves. Any of the popup's colours must work (more than 255 distinct values over a session, so don't use a small palette that can overflow).
+- One colour choice for all pages, in memory only: black (`INK_1`) at app start. No change to protocol or saved files.
+
+**The paint scrap** (only while draw mode is on: run pages and the waiting page, pencil or eraser)
+- A paper scrap at about x 1074 to 1234, y 316 to 522, with six blots in two columns: black `372B2D`, red `C4262E` / blue `2B5CB8`, green `2F8636` / white `F5F0EA`, any-colour (rainbow). Drawn in code (our own shapes), colours named in `Style`.
+- Each cell of the scrap is one tap target. A tap picks the colour and, if the eraser was the tool, goes back to the pencil (last mode).
+- **No selection marker** on the scrap: no circle, underline, dot or size change. Only the pencil icon shows the colour.
+- The lit pencil icon is tinted with the chosen colour (black keeps today's icon); the dark (eraser in use) icon and the mode pips keep their original colours.
+
+**The popup** (opened by the rainbow blot)
+- Tapping the rainbow blot picks the last custom colour (starts `E06A1E`) and opens the popup, left of the scrap at about x 640 to 1056, y 250 to 590: a 15 x 12 square of 20 point cells (saturation left to right, brightness top to bottom), a strip of 12 hues at its right, and a bar showing the colour. Pale outlines mark the picked cell and hue.
+- Tap or drag in the square or strip updates the colour live. It closes on a tap on the rainbow blot or anywhere outside the popup; that touch does not draw (another swatch still picks its colour).
+- It draws over strokes and the map. It also closes when the page or tab changes, the game pauses, a run starts or ends, or draw mode goes off.
+
+**Pause and passive icons**
+- While paused the scrap and popup are hidden (the Gamekid has that place); drawing still works in the last colour.
+- While the scrap shows, the passive icons lay out above it (between their usual top and the scrap) and those that don't fit are hidden, never overlapping it or the pocket items. With two pocket items there may be no room, and then none show.
+- Check the Jacob & Esau and co-op layouts for anything else under the scrap or popup, and report it rather than inventing a new place.
+
+**Acceptance**
+- `tools/check.sh app` passes. `InkCheck` covers: widths, no edge, block alignment, a stroke keeping its colour after the choice changes, undo and map-view replay keeping colours, more than 255 custom colours, popup open, drag, close and no stroke from the closing tap, hidden while paused.
+- `Render` gets arguments for the colour and the open popup. Stills with `heartsOnTop` true: the three mock-up screens, the waiting page, paused, two pocket items, eraser in use. Compare them with the mock-ups and save them in the mock-up folder's `out/built/` in the art repo.
+- `versionName` 0.8.1; CHANGELOG `## 0.8.1` with App bullets per CLAUDE.md "Release notes" (no release date invented, no mod change); README's drawing text if it is now wrong; `docs/thor-queue.md` line (tap sizes of the blots and popup cells, line look, drawing speed).
+- Do **not** commit or push, in either repo; leave the changes in the working trees.

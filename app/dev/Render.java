@@ -72,6 +72,10 @@ import java.util.Map;
  *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
+ *   color=RRGGBB      T187: the chosen colour (with draw=1); strokes drawn by these arguments take it
+ *   popup=1           T187: the any-colour popup open (with draw=1; color= is left as it says)
+ *   strokes=ay        T187: the draw-colour mock-up's marks (red, one black; color= then applies to nothing else);
+ *                     strokes=ayz adds its orange zigzag
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
  */
 public final class Render {
@@ -108,6 +112,42 @@ public final class Render {
         for (float[] p : l) ink.move(p[0], p[1]);
         ink.end();
         ink.tool = tool;
+    }
+
+    /** strokes=ay: the T187 mock-up's marks on the Map; zigzag adds its custom-colour one. */
+    static void ay(io.github.seandettmann.schoolbag.core.Ink ink, boolean zigzag) {
+        int pen = ink.pen, color = ink.color;
+        ink.pen = io.github.seandettmann.schoolbag.core.Ink.FINE;
+        ink.color = 0xFFC4262E;
+        float[][] heart = new float[61][];
+        for (int i = 0; i <= 60; i++) {
+            double t = i / 60.0 * 2 * Math.PI;
+            heart[i] = new float[]{(float) (880 + 5.4 * 16 * Math.pow(Math.sin(t), 3)),
+                    (float) (250 - 5.4 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)))};
+        }
+        line(ink, heart);
+        float[][] ring = new float[51][];
+        for (int i = 0; i <= 50; i++) {
+            double a = i / 48.0 * 2 * Math.PI + 0.4;
+            ring[i] = new float[]{(float) (385 + 108 * Math.cos(a)), (float) (542 + 100 * Math.sin(a))};
+        }
+        line(ink, ring);
+        float[][][] red = {{{250, 760}, {300, 700}, {318, 640}}, {{280, 655}, {318, 640}, {322, 682}}, {{230, 700}, {228, 760}}, {{228, 790}, {229, 792}}};
+        for (float[][] m : red) line(ink, m);
+        ink.color = 0xFF372B2D;
+        line(ink, new float[][]{{760, 600}, {810, 640}, {880, 625}, {930, 665}});
+        ink.color = 0xFFC4262E;
+        ink.pen = io.github.seandettmann.schoolbag.core.Ink.BOLD;
+        line(ink, new float[][]{{770, 745}, {850, 825}});
+        line(ink, new float[][]{{850, 745}, {770, 825}});
+        line(ink, new float[][]{{420, 800}, {500, 785}, {590, 802}, {690, 788}});
+        if (zigzag) {
+            ink.pen = io.github.seandettmann.schoolbag.core.Ink.FINE;
+            ink.color = 0xFFE06A1E;
+            line(ink, new float[][]{{470, 905}, {530, 865}, {590, 915}, {650, 868}, {720, 905}});
+        }
+        ink.pen = pen;
+        ink.color = color;
     }
 
     /** strokes=modes: the T153 mock-up's bomb (Bold outline, Shade inside) and note (Fine), on the Map's right and left. */
@@ -313,7 +353,11 @@ public final class Render {
             ink.inRun = inRun; ink.page = ui.tab;
             if ("1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = true; else ink.drawOut = true; }
             if (opt.containsKey("pen")) ink.pen = java.util.Arrays.asList("fine", "bold", "shade").indexOf(opt.get("pen"));
-            if ("modes".equals(opt.get("strokes"))) {
+            if (opt.containsKey("color")) ink.color = 0xFF000000 | Integer.parseInt(opt.get("color"), 16);
+            if (opt.containsKey("strokes") && opt.get("strokes").startsWith("ay")) {
+                if (inRun) ink.drawIn = true; else ink.drawOut = true;
+                ay(ink, "ayz".equals(opt.get("strokes")));
+            } else if ("modes".equals(opt.get("strokes"))) {
                 if (inRun) ink.drawIn = true; else ink.drawOut = true;
                 modes(ink);
             } else if (opt.containsKey("strokes")) {
@@ -323,6 +367,11 @@ public final class Render {
             }
             if ("eraser".equals(opt.get("tool"))) ink.tool = io.github.seandettmann.schoolbag.core.Ink.ERASER;
             if (opt.containsKey("eraser")) ink.size = Integer.parseInt(opt.get("eraser")) - 1;
+            if ("1".equals(opt.get("popup"))) {
+                int c = ink.color;
+                ink.pickBlot(5);
+                if (opt.containsKey("color")) ink.color = c;
+            }
             if (opt.containsKey("ring")) { String[] c = opt.get("ring").split(","); ink.previewRing(Float.parseFloat(c[0]), Float.parseFloat(c[1])); }
         }
         if (state != null && opt.containsKey("moved")) ((Map<String, Object>) state.get("map").raw()).put("current", Double.valueOf(opt.get("moved")));

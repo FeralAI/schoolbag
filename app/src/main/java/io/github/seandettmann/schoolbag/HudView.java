@@ -456,6 +456,7 @@ final class HudView extends View implements Poller.Listener {
     private float hudX(float x) { return (x - ox) / scale - shift[0]; }
     private float hudY(float y) { return (y - oy) / scale - shift[1]; }
 
+    private boolean swipeTouch;   // T187: the touch began off the paint scrap, so it may swipe or scroll
     private boolean launchTouch;   // T141: the touch began during the launch fade: it does nothing but end the black hold
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -479,6 +480,7 @@ final class HudView extends View implements Poller.Listener {
                 downAt = e.getEventTime();
                 strokeFinger = e.getPointerId(0);
                 otherFinger = -1;
+                swipeTouch = ui.ink.swipes(hudX(downX), hudY(downY));
                 // W2: in draw mode a touch off the icon column draws or erases (Ink decides); the icons keep their taps
                 stroking = ui.ink.begin(hudX(downX), hudY(downY));
                 if (stroking) { press.cancel(); invalidate(); }
@@ -565,7 +567,7 @@ final class HudView extends View implements Poller.Listener {
         String before = settingsKey();
         String tabBefore = ui.tab;
         boolean acted = false;
-        boolean run = live() && "none".equals(ui.settings) && ui.outdated == null;
+        boolean run = swipeTouch && live() && "none".equals(ui.settings) && ui.outdated == null;
         if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(dy) && held < SWIPE_TIME && run) {
             ui.stepTab(dx < 0 ? 1 : -1); // a swipe left: the next tab
             acted = !ui.tab.equals(tabBefore);

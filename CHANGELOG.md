@@ -4,6 +4,22 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.8.1
+
+Needs the Schoolbag mod 0.8.0 (Workshop).
+
+### App
+
+#### Added
+
+- In draw mode, a paint scrap lets you draw in black, red, blue, green or white, and each line keeps its colour.
+- The scrap's rainbow blot opens a colour picker for any other colour.
+
+#### Changed
+
+- Pencil lines are now blocky pixels with no pale edge, and both the fine and bold lines are wider.
+- While the paint scrap shows, the small run icons sit above it, and any that don't fit are hidden.
+
 ## 0.8.0
 
 Released December 26, 2026.

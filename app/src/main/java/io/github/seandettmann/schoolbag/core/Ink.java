@@ -19,9 +19,13 @@ import java.util.Map;
  * own start (nothing is kept on disk). A mod that sends no session never clears it.
  *
  * The modes: draw mode is separate out of a run (drawOut) and in one (drawIn); the pencil (and its mode), and the eraser (and its
- * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 8
- * point line; Bold, a 24 point one; both with a pale 4 point edge in a run so they read over dark backdrops; and Shade, 56 points of
- * grey with a lighter grain fixed to the screen, which never covers a line or its edge (a line drawn over shade covers it).
+ * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 18
+ * point line; Bold, a 30 point one; and Shade, 56 points of grey with a lighter grain fixed to the screen, which never covers a
+ * line (a line drawn over shade covers it).
+ *
+ * T187: lines are hard-edged blocks on a BLOCK point grid (a block is filled when about half of it is covered), fixed to the
+ * screen or, on the Map's rooms, to the drawing. Each line keeps the colour it was drawn in; the colour chosen (one for all pages,
+ * black at the app's start) is picked from the paint scrap and its popup (Palette).
  *
  * T155: each layer keeps its strokes (tool, mode or size, points) as well as its pixels, so a two-finger tap in draw mode undoes
  * the last one by drawing the rest again. The history goes when the layer clears; there is no redo.
@@ -37,12 +41,14 @@ public final class Ink {
     public static final int PENCIL = 0, ERASER = 1;
     /** The pencil's modes, in the order a tap on the pencil goes through them, and each one's width (points). */
     public static final int FINE = 0, BOLD = 1, SHADE = 2;
-    public static final int[] WIDTHS = {8, 24, 56};
+    public static final int[] WIDTHS = {18, 30, 56};
     /** The eraser's sizes (diameter, points): Small, Medium, Large. */
     public static final int[] SIZES = {24, 48, 96};
-    /** The pale edge each side of a Fine or Bold line in a run. */
+    /** The pale edge each side of the eraser's ring (lines have none). */
     public static final int EDGE = 4;
-    static final byte NONE = 0, STROKE = 1, HALO = 2, SHADED = 3, GRAIN = 4;
+    /** The side of a line's blocks: screen points, or drawing points for a stroke tied to the map. */
+    static final int BLOCK = 6;
+    static final byte NONE = 0, STROKE = 1, SHADED = 3, GRAIN = 4;
     /** The grain's cell (points), and the share of cells that are the lighter grey (percent). */
     static final int GRAIN_CELL = 4, GRAIN_SHARE = 42;
     /** T155, the two-finger tap: both fingers up within TAP_MS of the first going down, neither having moved more than SLOP points. */
@@ -98,11 +104,12 @@ public final class Ink {
     static final class Stroke {
         final int tool, how;
         final boolean anchored;
+        final int color;   // a line's colour, ARGB
         private float[] xy = new float[16];
         private final BitSet lifts = new BitSet();   // the points not joined to the one before (the map moved under the finger)
         private int n;
 
-        Stroke(int tool, int how, boolean anchored) { this.tool = tool; this.how = how; this.anchored = anchored; }
+        Stroke(int tool, int how, boolean anchored, int color) { this.tool = tool; this.how = how; this.anchored = anchored; this.color = color; }
 
         void add(float x, float y, boolean lift) {
             if (n == xy.length) xy = Arrays.copyOf(xy, n * 2);
@@ -117,10 +124,10 @@ public final class Ink {
         float y(int i) { return xy[2 * i + 1]; }
     }
 
-    /** One page's strokes: a byte a point (0 none, 1 line, 2 the line's pale edge, 3 shade, 4 the shade's grain). */
+    /** One page's strokes: a byte a point (0 none, 1 line, 3 shade, 4 the shade's grain), and each line point's colour. */
     public static final class Layer {
-        final boolean edge;
         private byte[] px;
+        private int[] rgb;   // where px is STROKE
         private final List<Stroke> history = new ArrayList<>();
         private View view;   // the Map's layers: the view their pixels are drawn in (null: no rooms showing)
         /** Counts every change; a painter redraws what it holds when it differs. */
@@ -130,15 +137,26 @@ public final class Ink {
         private int dx0 = Integer.MAX_VALUE, dy0 = Integer.MAX_VALUE, dx1 = -1, dy1 = -1;   // changed since takeDirty(), inclusive
         private int bx0 = Integer.MAX_VALUE, by0 = Integer.MAX_VALUE, bx1 = -1, by1 = -1;   // everything drawn since the last clear
 
-        Layer(boolean edge) { this.edge = edge; }
-
         /** Nothing has been drawn since the last clear. */
         public boolean isEmpty() { return px == null || bx1 < 0; }
 
-        /** The layer's code at a point: 0 none, 1 line, 2 edge, 3 shade, 4 grain. */
+        /** The layer's code at a point: 0 none, 1 line, 3 shade, 4 grain. */
         public int at(int x, int y) { return px == null || x < 0 || y < 0 || x >= W || y >= H ? 0 : px[y * W + x]; }
 
-        /** How many points are drawn (a line, its edge or shade). */
+        /** A line's colour at a point, or 0 where there is no line. */
+        public int colorAt(int x, int y) { return at(x, y) == STROKE ? rgb[y * W + x] : 0; }
+
+        /** The colours of a rectangle (row after row, 0 where nothing is drawn), for a painter: the lines' own, and the shade's two. */
+        public void argb(int x0, int y0, int w, int h, int shadeArgb, int grainArgb, int[] out) {
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) {
+                    int i = (y0 + y) * W + x0 + x;
+                    byte c = px == null ? NONE : px[i];
+                    out[y * w + x] = c == STROKE ? rgb[i] : c == SHADED ? shadeArgb : c == GRAIN ? grainArgb : 0;
+                }
+        }
+
+        /** How many points are drawn (a line or shade). */
         public int count() {
             int n = 0;
             if (px != null) for (byte b : px) if (b != 0) n++;
@@ -194,29 +212,85 @@ public final class Ink {
             return changed;
         }
 
-        /** Stamps a stroke's way from its point i to its point j (i == j: the one mark), and says whether anything changed. */
+        /** Draws a stroke's way from its point i to its point j (i == j: the one mark), and says whether anything changed. */
         private boolean segment(Stroke s, int i, int j) {
             View v = s.anchored ? view : null;
             if (s.anchored && v == null) return false;   // tied to a map that isn't showing
+            if (s.tool == PENCIL && s.how != SHADE) return blocks(s, i, j, v);
             int x0 = Math.round(v == null ? s.x(i) : v.x(s.x(i))), y0 = Math.round(v == null ? s.y(i) : v.y(s.y(i)));
             int x1 = Math.round(v == null ? s.x(j) : v.x(s.x(j))), y1 = Math.round(v == null ? s.y(j) : v.y(s.y(j)));
             float k0 = v == null ? 1 : v.scale();
-            int d = Math.max(2, Math.round((s.tool == ERASER ? s.how : WIDTHS[s.how]) * k0)), e = Math.max(1, Math.round(EDGE * k0));
-            int reach = d / 2 + e + 1;
+            int d = Math.max(2, Math.round((s.tool == ERASER ? s.how : WIDTHS[s.how]) * k0));
+            int reach = d / 2 + 1;
             if (Math.max(x0, x1) < -reach || Math.min(x0, x1) > W + reach || Math.max(y0, y1) < -reach || Math.min(y0, y1) > H + reach) return false;
             // a wide disc need not be stamped at every point: an edge a fraction of a point out, at a fraction of the work
             int n = (int) Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / (double) Math.max(1, d / 12));
             boolean changed = false;
             for (int k = 0; k <= n; k++) {
                 int x = n == 0 ? x0 : Math.round(x0 + (x1 - x0) * (float) k / n), y = n == 0 ? y0 : Math.round(y0 + (y1 - y0) * (float) k / n);
-                changed |= s.tool == ERASER ? wipe(x, y, d) : mark(x, y, s.how, d, e, v);
+                changed |= disc(x, y, d, s.tool == ERASER ? NONE : SHADED, v);   // the grain is fixed to the drawing
             }
             return changed;
+        }
+
+        /**
+         * A line's segment in blocks: worked out where the stroke is kept (screen points, or the drawing's, so a tied line's blocks
+         * never crawl), then each filled block painted where the view puts it. True if any point changed.
+         */
+        private boolean blocks(Stroke s, int i, int j, View v) {
+            double ax = s.x(i), ay = s.y(i), bx = s.x(j), by = s.y(j), r = WIDTHS[s.how] / 2.0;
+            // only the blocks that can be on screen
+            double sx0 = v == null ? 0 : v.a(0), sx1 = v == null ? W : v.a(W), sy0 = v == null ? 0 : v.b(0), sy1 = v == null ? H : v.b(H);
+            double minA = Math.max(Math.min(ax, bx) - r, Math.min(sx0, sx1) - BLOCK), maxA = Math.min(Math.max(ax, bx) + r, Math.max(sx0, sx1) + BLOCK);
+            double minB = Math.max(Math.min(ay, by) - r, sy0 - BLOCK), maxB = Math.min(Math.max(ay, by) + r, sy1 + BLOCK);
+            boolean changed = false;
+            for (int q = (int) Math.floor(minB / BLOCK); q * BLOCK < maxB; q++)
+                for (int p = (int) Math.floor(minA / BLOCK); p * BLOCK < maxA; p++)
+                    if (covered(p, q, ax, ay, bx, by, r)) changed |= block(p, q, s.color, v);
+            return changed;
+        }
+
+        /** Paints block (p, q) in a colour: the points whose centres are in it. */
+        private boolean block(int p, int q, int color, View v) {
+            int x0, x1, y0, y1;   // x1 and y1 exclusive
+            if (v == null) {
+                x0 = p * BLOCK; x1 = x0 + BLOCK; y0 = q * BLOCK; y1 = y0 + BLOCK;
+            } else {
+                double k = v.scale();
+                if (v.mirrored) {   // right to left: a in [pB, pB + B) is x + 0.5 in (ax - (p + 1)Bk, ax - pBk]
+                    x0 = (int) Math.floor(v.ax - (p + 1) * BLOCK * k - 0.5) + 1;
+                    x1 = (int) Math.floor(v.ax - p * BLOCK * k - 0.5) + 1;
+                } else {
+                    x0 = (int) Math.ceil(v.ax + p * BLOCK * k - 0.5);
+                    x1 = (int) Math.ceil(v.ax + (p + 1) * BLOCK * k - 0.5);
+                }
+                y0 = (int) Math.ceil(v.ay + q * BLOCK * k - 0.5);
+                y1 = (int) Math.ceil(v.ay + (q + 1) * BLOCK * k - 0.5);
+            }
+            x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+            if (x0 >= x1 || y0 >= y1) return false;
+            if (px == null) px = new byte[W * H];
+            if (rgb == null) rgb = new int[W * H];
+            boolean changed = false;
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++) {
+                    int i = y * W + x;
+                    if (px[i] != STROKE || rgb[i] != color) { px[i] = STROKE; rgb[i] = color; changed = true; }
+                }
+            if (changed) touched(x0, y0, x1 - 1, y1 - 1, false);
+            return changed;
+        }
+
+        private void touched(int x0, int y0, int x1, int y1, boolean erase) {
+            if (!erase) { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); }
+            dx0 = Math.min(dx0, x0); dy0 = Math.min(dy0, y0); dx1 = Math.max(dx1, x1); dy1 = Math.max(dy1, y1);
+            version++;
         }
 
         void clear() {
             history.clear();
             px = null;
+            rgb = null;
             bx0 = by0 = Integer.MAX_VALUE; bx1 = by1 = -1;
             dx0 = dy0 = Integer.MAX_VALUE; dx1 = dy1 = -1;
             generation++;
@@ -224,9 +298,8 @@ public final class Ink {
         }
 
         /**
-         * A hard-edged disc of diameter d about the corner point (cx, cy): the points whose centres are within d / 2 of it. STROKE
-         * goes over anything, HALO over nothing or shade, SHADED over nothing only (with its grain), and NONE clears. True if any point
-         * changed.
+         * A hard-edged disc of diameter d about the corner point (cx, cy): the points whose centres are within d / 2 of it. SHADED
+         * goes over nothing only (with its grain), and NONE clears. True if any point changed.
          */
         private boolean disc(int cx, int cy, int d, byte code, View v) {
             boolean erase = code == NONE;
@@ -242,28 +315,37 @@ public final class Ink {
                 for (int x = xa; x <= xb; x++) {
                     int i = y * W + x;
                     byte was = px[i];
-                    if (erase || code == STROKE) px[i] = code;
-                    else if (code == HALO) { if (was != STROKE) px[i] = HALO; }
+                    if (erase) px[i] = NONE;
                     else if (was == NONE) px[i] = (v == null ? grain(x, y) : grain((int) Math.floor(v.a(x + 0.5f)), (int) Math.floor(v.b(y + 0.5f)))) ? GRAIN : SHADED;
                     changed |= px[i] != was;
                 }
                 x0 = Math.min(x0, xa); x1 = Math.max(x1, xb); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
             }
             if (x1 < 0) return false;
-            if (!erase) { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); }
-            dx0 = Math.min(dx0, x0); dy0 = Math.min(dy0, y0); dx1 = Math.max(dx1, x1); dy1 = Math.max(dy1, y1);
-            version++;
+            touched(x0, y0, x1, y1, erase);
             return changed;
         }
+    }
 
-        /** The pencil's mark at a point in a mode: shade, or the pale edge (not over a line) and then the line over it. */
-        private boolean mark(int x, int y, int mode, int d, int e, View v) {
-            if (mode == SHADE) return disc(x, y, d, SHADED, v);   // the grain is fixed to the drawing
-            boolean changed = edge && disc(x, y, d + 2 * e, HALO, v);
-            return disc(x, y, d, STROKE, v) | changed;
+    /**
+     * Whether a line of radius r from (ax, ay) to (bx, by) fills block (p, q): more than half of its 16 sample points are within r,
+     * or exactly half and the block is above (or, level, left of) the line, so a line along the grid keeps its width.
+     */
+    static boolean covered(int p, int q, double ax, double ay, double bx, double by, double r) {
+        double cx = (p + 0.5) * BLOCK, cy = (q + 0.5) * BLOCK;
+        double ux = bx - ax, uy = by - ay, len = ux * ux + uy * uy;
+        double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((cx - ax) * ux + (cy - ay) * uy) / len));
+        double ox = cx - (ax + t * ux), oy = cy - (ay + t * uy), far = Math.hypot(ox, oy), half = BLOCK * Math.sqrt(2) / 2;
+        if (far > r + half) return false;
+        if (far < r - half) return true;
+        int in = 0;
+        for (int n = 0; n < 16; n++) {
+            double x = p * BLOCK + (n % 4 + 0.5) * BLOCK / 4.0, y = q * BLOCK + (n / 4 + 0.5) * BLOCK / 4.0;
+            double k = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / len));
+            double dx = x - ax - k * ux, dy = y - ay - k * uy;
+            if (dx * dx + dy * dy <= r * r) in++;
         }
-
-        private boolean wipe(int x, int y, int d) { return disc(x, y, d, NONE, null); }
+        return in > 8 || in == 8 && (oy < 0 || oy == 0 && ox < 0);
     }
 
     // ---- the modes ----
@@ -274,6 +356,48 @@ public final class Ink {
      */
     public boolean drawOut, drawIn;
     public int tool = PENCIL, pen = FINE, size = 1;
+
+    // ---- the colour (T187; Palette draws it): in memory only ----
+
+    /** The colour new lines are drawn in, and the last custom one, with its hue (0 to 11) and cell in the popup. */
+    public int color = Style.INK_1, custom = Style.CUSTOM_START;
+    int hue = 1, cellI = 12, cellJ = 1;
+    /** The popup is open, on this layer key; the paint scrap was drawn by the last frame (so it keeps its touches). */
+    boolean popup, scrapShown;
+    private String popupKey;
+    private int picking;   // the popup's part the finger went down in (Palette.SQUARE...), or 0
+
+    public boolean popupOpen() { return popup; }
+
+    /** A scrap cell was tapped (0 to 4 the colours, Palette.ANY the rainbow blot): picks it, back to the pencil; the rainbow opens or closes the popup. */
+    public void pickBlot(int k) {
+        boolean open = k == Palette.ANY;
+        if (open && popup) { closePopup(); return; }
+        color = open ? custom : Palette.COLOURS[k];
+        tool = PENCIL;
+        if (open) popup = true; else closePopup();
+        popupKey = key();
+    }
+
+    /** Closes the popup; a finger still down from it picks nothing more. */
+    private void closePopup() { popup = false; picking = 0; }
+
+    /** Whether a touch starting at (x, y) may swipe the tabs or scroll the page: not one on the paint scrap. */
+    public boolean swipes(float x, float y) { return !(scrapShown && Palette.onScrap(x, y)); }
+
+    /** Takes the popup's colour under (x, y), held inside the part the finger started in. */
+    private void pickAt(float x, float y) {
+        if (picking == Palette.HUE) hue = Palette.hueAt(y);
+        else if (picking == Palette.SQUARE) { cellI = Palette.cellI(x); cellJ = Palette.cellJ(y); }
+        else return;
+        color = custom = Palette.cell(hue, cellI, cellJ);
+    }
+
+    /** A frame has been drawn: whether it shows the scrap; the popup closes without it, or on another page. */
+    void frame(boolean scrap) {
+        scrapShown = scrap;
+        if (!scrap || !key().equals(popupKey)) closePopup();
+    }
 
     /** What the frame last drawn showed: a live run (else the waiting page), and nothing moving (no run start or end in between). */
     public boolean inRun, settled = true;
@@ -324,11 +448,12 @@ public final class Ink {
 
     private void set(boolean onPage, boolean on) {
         if (onPage) drawOut = on; else drawIn = on;
+        closePopup();
         if (!on) end();
     }
 
     /** Draw mode off out of a run (a page opened over the waiting page). */
-    public void leavePage() { drawOut = false; if (!inRun) end(); }
+    public void leavePage() { drawOut = false; closePopup(); if (!inRun) end(); }
 
     /** The eraser's diameter as picked. */
     public int eraserSize() { return SIZES[size]; }
@@ -347,13 +472,14 @@ public final class Ink {
     }
 
     private Layer layer(String key) {
-        return layers.computeIfAbsent(key, k -> new Layer(!OUT.equals(k)));
+        return layers.computeIfAbsent(key, k -> new Layer());
     }
 
     /** The run's layers go (a run ended or a new one began); the waiting page's stays. */
     public void clearRun() {
         layers.keySet().removeIf(k -> !OUT.equals(k));
         drawIn = false;
+        closePopup();
         lastFloor = null;
         view = null;
         if (inRun) end();
@@ -426,18 +552,30 @@ public final class Ink {
         return x >= Math.min(Hud.COL_CX - 75, Hud.PENCIL_LEFT) && y >= Hud.TAB_Y0 - Hud.TAB_STEP / 2f;
     }
 
-    /** A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons), so it is not a tap. */
+    /**
+     * A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons or the paint scrap), or
+     * is the popup's (a pick in it, or the touch outside that closes it), so it is not a tap.
+     */
     public boolean begin(float x, float y) {
         stroke = null;
         pair = false;
-        if (!drawing() || !settled || onControls(x, y)) return false;
+        picking = 0;
+        if (!drawing() || !settled) return false;
+        boolean onScrap = scrapShown && Palette.onScrap(x, y);   // its cells' taps are the frame's
+        if (popup) {
+            if (Palette.inPopup(x, y)) { picking = Palette.part(x, y); pickAt(x, y); return true; }
+            if (onScrap) return false;
+            closePopup();
+            return !onControls(x, y);
+        }
+        if (onScrap || onControls(x, y)) return false;
         down = true;
         still = true;
         recorded = false;
         target = layer(key());
         boolean map = isMap(key());
         if (map) target.sync(view);
-        stroke = new Stroke(tool, tool == ERASER ? eraserSize() : pen, map && view != null);
+        stroke = new Stroke(tool, tool == ERASER ? eraserSize() : pen, map && view != null, color);
         strokeView = target.view;
         lastX = Math.round(x); lastY = Math.round(y);
         downX = ringX = x; downY = ringY = y;
@@ -447,6 +585,7 @@ public final class Ink {
 
     /** The finger moved to (x, y). */
     public void move(float x, float y) {
+        if (picking != 0) { pickAt(x, y); return; }
         if (!down) return;
         // the page changed under the finger (a tab, the mirror), or the map its stroke is tied to went: the stroke is over
         if (target != layers.get(key()) || stroke.anchored && target.view == null) { down = false; return; }
@@ -458,7 +597,7 @@ public final class Ink {
     }
 
     /** The finger went up or the touch was cancelled. */
-    public void end() { down = false; }
+    public void end() { down = false; picking = 0; }
 
     /** A stroke is in progress. */
     public boolean stroking() { return down; }
@@ -519,7 +658,7 @@ public final class Ink {
         if (l.isEmpty()) return;
         boolean clipped = isMap(key) && l.view != null;   // cut like the rooms
         if (clipped) { p.save(); TabMap.clip(p); }
-        p.ink(l, Style.INK_1, Style.INK_PALE, Style.INK_4, Style.SHADE_GRAIN);
+        p.ink(l, Style.INK_4, Style.SHADE_GRAIN);
         if (clipped) p.restore();
     }
 

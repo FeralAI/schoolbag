@@ -65,7 +65,7 @@ Deal chances, stats and your next completion mark. When a stat changes, you see 
 <td width="50%" valign="top">
 <img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-draw.png" alt="The Map with a question mark circled in pencil between three rooms, and the word Bomb! with an arrow to it.">
 <h3>Notes to self</h3>
-Draw on any page with the pencil, and rub it out with the eraser. Handy for guessing where the secret room is.
+Draw on any page with the pencil, in any colour, and rub it out with the eraser. Handy for guessing where the secret room is.
 </td>
 </tr>
 <tr>
@@ -120,6 +120,7 @@ Their items sit side by side down here. Their hearts, actives and trinkets stay 
   tap one for its name.
 - **Draw and erase:** a pencil (fine, bold or grey shading) and an eraser
   (three sizes) for scribbling on any page; a two-finger tap undoes a stroke.
+  A paint scrap picks the colour of new lines, with a picker for any other.
   Map drawings stay with their rooms and clear on each new floor. Nothing is
   saved once the run or the app ends.
 - Hearts, shields and extra lives are not down here: the mod draws them on

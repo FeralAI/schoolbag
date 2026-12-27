@@ -144,7 +144,7 @@ final class CanvasPainter implements Painter {
     private final Map<Ink.Layer, Object[]> inks = new java.util.WeakHashMap<>();
     private final Paint inkPaint = new Paint();
 
-    @Override public void ink(Ink.Layer layer, int lineArgb, int edgeArgb, int shadeArgb, int grainArgb) {
+    @Override public void ink(Ink.Layer layer, int shadeArgb, int grainArgb) {
         Object[] c = inks.get(layer);
         int[] r;
         if (c == null || (Integer) c[1] != layer.generation) {
@@ -159,11 +159,8 @@ final class CanvasPainter implements Painter {
         Bitmap b = (Bitmap) c[0];
         if (r != null) {
             int w = r[2] - r[0] + 1, h = r[3] - r[1] + 1;
-            byte[] codes = new byte[w * h];
             int[] argb = new int[w * h];
-            layer.copy(r[0], r[1], w, h, codes);
-            int[] colours = {0, lineArgb, edgeArgb, shadeArgb, grainArgb};   // by the layer's code
-            for (int i = 0; i < codes.length; i++) argb[i] = colours[codes[i]];
+            layer.argb(r[0], r[1], w, h, shadeArgb, grainArgb, argb);
             b.setPixels(argb, 0, w, r[0], r[1], w, h);
         }
         inkPaint.setFilterBitmap(false);

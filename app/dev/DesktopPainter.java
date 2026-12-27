@@ -336,17 +336,16 @@ public final class DesktopPainter implements Painter {
     // W2: a page's strokes, one image per layer, rebuilt when the layer's version changes
     private final Map<io.github.seandettmann.schoolbag.core.Ink.Layer, Object[]> inks = new java.util.IdentityHashMap<>();
 
-    @Override public void ink(io.github.seandettmann.schoolbag.core.Ink.Layer layer, int lineArgb, int edgeArgb, int shadeArgb, int grainArgb) {
+    @Override public void ink(io.github.seandettmann.schoolbag.core.Ink.Layer layer, int shadeArgb, int grainArgb) {
         int[] b = layer.bounds();
         if (b == null) return;
         Object[] c = inks.get(layer);
         if (c == null || (Integer) c[0] != layer.version) {
             int w = b[2] - b[0] + 1, h = b[3] - b[1] + 1;
-            byte[] codes = new byte[w * h];
-            layer.copy(b[0], b[1], w, h, codes);
+            int[] argb = new int[w * h];
+            layer.argb(b[0], b[1], w, h, shadeArgb, grainArgb, argb);
             BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            int[] colours = {0, lineArgb, edgeArgb, shadeArgb, grainArgb};   // by the layer's code
-            for (int i = 0; i < codes.length; i++) if (codes[i] != 0) img.setRGB(i % w, i / w, colours[codes[i]]);
+            img.setRGB(0, 0, w, h, argb, 0, w);
             c = new Object[]{layer.version, img};
             inks.put(layer, c);
         }
