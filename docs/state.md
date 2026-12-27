@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.189.
-- Mod: 0.8.1 (T189, T190) on the Workshop (public), uploaded Dec 27. Main is 0.8.2 (T191), not uploaded.
+- Mod: 0.8.2 (T189 to T191) on the Workshop (public), uploaded Dec 27.
 ## Just changed
 - T191: smelted trinket order saved with the run; a held trinket is dropped from the smelted list unless the multiplier shows a smelted copy. `check.sh mod` 27 passed; not run on the Thor. How the held NO! got listed is not reproduced.
 - T190: smelted trinkets now found for My Stuff! (`HasTrinket(id)`, lent effects skipped). `check.sh mod` 27 passed; not run on the Thor.
@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- On Sean's go: upload mod 0.8.2, then check T191 on a new run.
+- Sean: re-tick the mod in GameNative, then check T191 on a new run.
 - Sean: check the Lucky Penny banner (T189); T190 seen working Dec 27.
 - Sean: eternal heart test; more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
