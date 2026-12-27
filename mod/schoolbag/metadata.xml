@@ -3,29 +3,36 @@
     <name>Schoolbag</name>
     <directory>schoolbag</directory>
     <id>3846036075</id>
-    <description>[h1]Move your HUD to the second screen[/h1]
-Play Isaac with the map, items and stats below the game. Schoolbag is a free dual-screen companion for The Binding of Isaac: Repentance+ on Android handhelds like the AYN Thor. This is the mod half. It doesn't change gameplay, and it isn't an item mod.
+    <description>[h1]More room to cry.[/h1]
+Schoolbag is a dual-screen companion for The Binding of Isaac on the AYN Thor and similar Android handhelds. The game stays on the top screen. Your map, items and stats go on the bottom one. It does not add items or change gameplay.
 
-[h2]Get started[/h2]
-[olist]
-[*][b]Subscribe[/b], then tick Schoolbag in GameNative's Manage Workshop.
-[*][b]Add[/b] --luadebug to Isaac's launch options.
-[*][b]Install[/b] [url=https://github.com/seandettmann/schoolbag]the free app[/url], open it on the bottom screen and start a run.
-[/olist]
-
-[h2]While you play[/h2]
+[h2]Features[/h2]
 [list]
-[*][b]Find[/b] what you left behind on the map
-[*][b]Tap[/b] any item to read what it does
-[*][b]Check[/b] deal chances, stats and your next completion mark
-[*][b]Draw[/b] notes on any page
-[*][b]See[/b] more of the room: the HUD moves below, while hearts, boss bars and pickup names stay up top
+[*]A map that marks what you left behind in each room
+[*]Item descriptions and item pools, with a tap
+[*]Transformation progress
+[*]Deal chances, stats and your next completion mark
+[*]Actives, trinkets, pocket items and charges
+[*]Drawing on any page
+[*]Hearts, boss health bars and pickup names on the top screen
 [/list]
 
-[h2]Need help?[/h2]
-Bottom screen not updating? Check that the mod is ticked and the launch option is set. Report bugs on [url=https://github.com/seandettmann/schoolbag]GitHub[/url].
+[h2]New in 0.8[/h2]
+Red Key rooms and treasure room crowns on the map, swallowed trinkets and Tainted Isaac's item slots, Christmas seed pictures, new pencil modes, and redrawn menus.
 
-Boss health bars use Enhanced Boss Bars by wofsauge.</description>
+[h2]Setup[/h2]
+These steps assume you run The Binding of Isaac: Rebirth, with Repentance+, in GameNative, and use Cocoon as your front end. With a different app or front end, your setup may differ.
+[olist]
+[*]Subscribe, then tick Schoolbag in GameNative's Manage Workshop.
+[*]Add --luadebug to the game container's Exec Arguments.
+[*]Install [url=https://github.com/seandettmann/schoolbag/releases/latest]the Schoolbag app[/url]. The mod needs it.
+[*]In Cocoon, set Schoolbag as Isaac's companion app.
+[/olist]
+[b]Note:[/b] --luadebug gives every Lua mod you have installed access to your files and network. Only use mods you trust.
+
+Schoolbag is still on the way to 1.0, and not every feature has been tested on a Thor. [url=https://github.com/seandettmann/schoolbag/issues]Report a problem on GitHub.[/url]
+
+Boss health bars use Enhanced Boss Bars by wofsauge, with sprites by Blind and Ferry.</description>
     <version>0.8.0</version>
     <visibility>Public</visibility>
 </metadata>
