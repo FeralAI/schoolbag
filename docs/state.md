@@ -1,10 +1,10 @@
 # State (Dec 27 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 is the latest public release. Main is 0.8.1 (b835214), not released; test build 0.8.1-test.189.
+- App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.189.
 - Mod: 0.8.0 on the Workshop (public). Main is 0.8.1, not uploaded.
 ## Just changed
-- T189 (issue #3): Lucky Penny shows the Luck Up banner with the HUD hidden. `check.sh mod` 27 passed; detection by the coin's "Collect" animation is unconfirmed on device.
+- T189 (issue #3): Lucky Penny shows the Luck Up banner with the HUD hidden. `check.sh mod` 27 passed and CI's Mod workflow passed; detection by the coin's "Collect" animation is unconfirmed on device.
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
 - T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
 ## Verified
@@ -13,6 +13,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Nothing in T187 or T188 has run on the Thor. Mod checks were not run for T187/T188 (no mod change).
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
+- Issue #3 (not replied to): eternal heart missing on the top screen, suspected crop of the white half (unconfirmed, Thor check queued). Also not drawn with no red or bone containers. White fire map mark: check the game's map first. Stat suggestions undecided.
 - T187: Jacob and Esau show no passive icons while drawing; the popup covers part of the map and co-op's right page arrow. SpotCheck's timing limit failed twice and passed on reruns.
 - T184: with the HUD hidden, the game's item descriptions ON/OFF banner doesn't show (known issue in README).
 - T183 (book icon): `Options` doesn't expose the setting, so not built.
@@ -26,6 +27,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
+- Sean: eternal heart test; upload mod 0.8.1 only on his go (public); more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).

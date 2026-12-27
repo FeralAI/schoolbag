@@ -2,12 +2,14 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.0 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.0.
+Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.0.
 
 ## Start and continue a run
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
+- [ ] Issue #3, eternal heart (mod 0.8.0 is enough): as Isaac with the HUD hidden, the white half shows over the right of the last red heart. Fate, Act of Contrition or `spawn 5.10.4` give one.
+- [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
 - [ ] T189 (mod 0.8.1, after upload): pick up a Lucky Penny with the HUD hidden; the "Luck Up" banner shows once, as it does with HUD hiding off.
 - [ ] T186 (new test build): Next goal is clear of the hanged man; two unlock icons are easy to tap; a single unlock with a long name shows "Unlocks:" and names itself on a tap; a three or four boss goal reads well.
 - [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
