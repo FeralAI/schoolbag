@@ -1,13 +1,15 @@
-# State (Dec 26 2026)
+# State (Dec 27 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 is the latest public release. Main is 0.8.1 (1ac0dd1), not released, no test build.
+- App: 0.8.0 is the latest public release. Main is 0.8.1 (b835214), not released, no test build.
 - Mod: 0.8.0 on the Workshop (public). No mod change in 0.8.1.
 ## Just changed
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
+- T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
 ## Verified
-- `tools/check.sh app` 39 passed; CI's App workflow passed on 1ac0dd1 (first compile of `CanvasPainter` and `HudView`). A verifier pass found two touch bugs, both fixed afterwards (not re-verified).
-- Nothing in T187 has run on the Thor. Mod checks were not run (no mod change).
+- T188: `tools/check.sh app` 39 passed; built stills compared with the picks. No verifier pass.
+- T187: CI's App workflow passed on 1ac0dd1. A verifier pass found two touch bugs, both fixed afterwards (not re-verified).
+- Nothing in T187 or T188 has run on the Thor. Mod checks were not run (no mod change).
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
 - T187: Jacob and Esau show no passive icons while drawing; the popup covers part of the map and co-op's right page arrow. SpotCheck's timing limit failed twice and passed on reruns.
@@ -23,6 +25,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: more 0.8.1 changes; then a test build (`/prerelease`) to try T187 on the Thor.
+- Sean: more 0.8.1 changes; then a test build (`/prerelease`) to try T187 and T188 on the Thor.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).

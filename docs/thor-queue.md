@@ -64,7 +64,7 @@ Before testing: mod 0.8.0 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T154: circle a room, move around, press Select, go through the mirror, take the stairs: the drawing stays with its room, then clears. Heavy shading, then change rooms: any hitch?
 
 ## Draw in colour (0.8.1, needs a new test build)
-- [ ] T187: are the paint blots and the picker's cells easy to hit by finger? Do the blocky lines look right (width, and a single tap's small dot)? Draw a lot, pick colours, change rooms and press Select: any lag?
+- [ ] T187, T188: are the paint blots and the picker's cells easy to hit by finger? Do the new paper scrap, the popup and the dim behind it look right? Do the blocky lines look right (width, and a single tap's small dot)? Draw a lot, pick colours, change rooms and press Select: any lag?
 
 ## Menus and waiting page
 - [ ] T172 (needs a new test build): every Settings choice responds, between runs and paused; with the Thor set to another language (try Spanish, then Japanese) banners follow it (English for Japanese) with no missing characters.
