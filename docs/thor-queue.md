@@ -12,6 +12,8 @@ Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
 - [ ] T189 (mod 0.8.1, after upload): pick up a Lucky Penny with the HUD hidden; the "Luck Up" banner shows once, as it does with HUD hiding off.
 - [ ] T190 (mod 0.8.1, after upload): smelt Lazy Worm and Petrified Poop; both show on My Stuff! after the items, and stay after quit and continue. With Mom's Box and a golden trinket held, nothing you don't have shows.
+- [ ] T191 (mod 0.8.2, after upload): in a new run, smelt two trinkets one at a time (higher-numbered first), quit and continue; My Stuff!'s order matches the game's. Also smelt two held at once (Smelter with Mom's Purse) and compare.
+- [ ] T191 (mod 0.8.2, after upload): holding NO! unsmelted, it isn't on My Stuff!, also after quit and continue; smelt one, then pick up the same trinket again: listed once, with a golden copy and with Mom's Box too. If a held one still shows, copy `/watch` and say what you did just before.
 - [ ] T186 (new test build): Next goal is clear of the hanged man; two unlock icons are easy to tap; a single unlock with a long name shows "Unlocks:" and names itself on a tap; a three or four boss goal reads well.
 - [ ] T176: My Stuff! with 0 to 5+ transformations: figures and pips are clear of arrows and time, order holds, tapping a figure opens its panel.
 - [ ] T178: My Stuff!'s side arrows are easy to hit and page the right way (Isaac, Jacob and Esau by their names), and with Isaac's panel open the up and down arrows still work; two item rows clear the figures.

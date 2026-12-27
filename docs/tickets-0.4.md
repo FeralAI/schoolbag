@@ -1008,3 +1008,26 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - CHANGELOG `## 0.8.1`, `### Mod 0.8.1`: a `#### Fixed` bullet.
 - `docs/thor-queue.md`: smelt Lazy Worm and Petrified Poop, both show on My Stuff!; nothing extra shows with Mom's Box.
 - Do **not** commit, push or upload.
+
+### T191 Mod 0.8.2: smelted trinkets in the game's order `built` (builder, Sonnet medium; mod, tests, docs)
+**Report (Sean, Dec 27, Thor, mod 0.8.1, a continued run):** smelted trinkets show on My Stuff! but in the wrong order: game has Lazy Worm then Petrified Poop (smelted before the update), the app the reverse.
+
+**Cause:** `run.smelted`'s order isn't in `saveRun`/`loadRun`, so a continue rebuilds it with a full scan in id order. Also, two held trinkets smelted at once (Smelter) are found in scan-slice (id) order, not slot order.
+
+**Change**
+- Save the smelted order with the run and restore it on continue only for the same seed (as bags are). Old saves without it still load.
+- Trinkets that leave the held slots by being smelted are added at once, in slot order, not when their slice comes round.
+- Trinkets smelted before the save held an order can't be recovered: don't guess.
+
+**Acceptance**
+- `check_passives.lua` (or another test in `tests/`): smelt 121 then 1 at different times, save, continue: order stays 121, 1. Two held trinkets smelted together keep slot order. Both fail on the current code.
+- `tools/check.sh mod` passes.
+
+**Added (Sean, Dec 27):** the held, unsmelted NO! trinket also showed among the smelted ones on 0.8.1.
+- A trinket only held is not listed, even if the game reported it before its slot did (test fails without the fix).
+- A smelted copy plus a held copy stays listed (`GetTrinketMultiplier` above what the slots and Mom's Box explain).
+
+**Also**
+- Mod version 0.8.2; CHANGELOG: a `### Mod 0.8.2` `#### Fixed` bullet above `### Mod 0.8.1` (0.8.1 is already uploaded), "Needs the Schoolbag mod" line per convention.
+- `docs/thor-queue.md`: new run, smelt two trinkets one at a time (higher-numbered first), quit and continue; order matches the game's.
+- Do **not** commit, push or upload.

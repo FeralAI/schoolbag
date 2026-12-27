@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.1"
+local VERSION = "0.8.2"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -481,11 +481,13 @@ end
 
 -- Smelted trinkets (HUD gaps 12): the game lists no smelted trinkets, only says
 -- whether a player has one (HasTrinket), so every trinket id is asked for, a
--- tenth of them each update, skipping the two held. A second copy of a held
--- trinket is missed.
+-- tenth of them each update, skipping the two held. A smelted copy of a held
+-- trinket is only kept if it was found before. The order found is the game's, so
+-- it is saved with the run (T191), and a trinket leaving a held slot is looked at
+-- straight away.
 run.smelted = (function()
-  local ids, off = nil, false
-  local books = {} -- per player: { set = {[id] = true}, order = {} }
+  local ids, off, dirty = nil, false, false
+  local books = {} -- per player: { set = {[id] = true}, order = {}, held = {slot 0, slot 1} }
 
   local function trinketIds()
     if ids then return ids end
@@ -507,26 +509,59 @@ run.smelted = (function()
     return b
   end
 
+  local function add(p, b, id)
+    -- an effect an item lends for a while isn't a trinket the player has
+    if b.set[id] or p:GetEffects():HasTrinketEffect(id) then return end
+    b.set[id] = true
+    b.order[#b.order + 1] = id
+    dirty = true
+  end
+
+  local function remove(b, id)
+    b.set[id] = nil
+    dirty = true
+    for j = #b.order, 1, -1 do
+      if b.order[j] == id then table.remove(b.order, j) end
+    end
+  end
+
+  -- Whether a held trinket counts for more than its slots (golden twice) and
+  -- Mom's Box explain: a smelted copy besides.
+  local function smeltedToo(p, id)
+    local held = p:HasCollectible(439) and 1 or 0 -- Mom's Box, once
+    for slot = 0, 1 do
+      local raw = p:GetTrinket(slot) or 0
+      if raw & (K.GOLDEN_TRINKET - 1) == id then held = held + (raw & K.GOLDEN_TRINKET ~= 0 and 2 or 1) end
+    end
+    return p:GetTrinketMultiplier(id) > held
+  end
+
   local function scan(i, p, slice)
     local list, b = trinketIds(), book(i)
     local n = #list
     local from, to = 1, n
     if slice then from, to = slice * n // SCAN_EVERY + 1, (slice + 1) * n // SCAN_EVERY end
     local first, second = (p:GetTrinket(0) or 0) & (K.GOLDEN_TRINKET - 1), (p:GetTrinket(1) or 0) & (K.GOLDEN_TRINKET - 1)
+    -- smelted out of a slot (both at once by the Smelter): added now, in slot
+    -- order, not when the scan's tenth comes round
+    for _, id in ipairs(b.held or {}) do
+      if id ~= 0 and id ~= first and id ~= second and p:HasTrinket(id) then add(p, b, id) end
+    end
+    b.held = { first, second }
+    -- The game can say a trinket is had before a slot shows it, which lists a
+    -- held one as smelted: once it is in a slot, only a second copy keeps it
+    for _, id in ipairs(b.held) do
+      if id ~= 0 and b.set[id] and not smeltedToo(p, id) then remove(b, id) end
+    end
     for k = from, to do
       local id = list[k]
       if id ~= first and id ~= second then
         -- modifiers counted: with them ignored, only the two held are found
         local has = p:HasTrinket(id) == true
-        -- an effect an item lends for a while isn't a trinket the player has
-        if has and not b.set[id] and not p:GetEffects():HasTrinketEffect(id) then
-          b.set[id] = true
-          b.order[#b.order + 1] = id
-        elseif not has and b.set[id] then
-          b.set[id] = nil
-          for j = #b.order, 1, -1 do
-            if b.order[j] == id then table.remove(b.order, j) end
-          end
+        if has then
+          add(p, b, id)
+        elseif b.set[id] then
+          remove(b, id)
         end
       end
     end
@@ -539,7 +574,29 @@ run.smelted = (function()
       if not ok then off = true problem("smelted trinkets: " .. shortErr(err)) end
     end,
     order = function(i) return books[i + 1] and books[i + 1].order or nil end,
-    reset = function() books = {} end,
+    reset = function() books, dirty = {}, false end,
+    changed = function() return dirty end, -- since the last save
+    save = function()
+      dirty = false
+      local out = {}
+      for i = 1, #books do out[i] = books[i] and books[i].order or false end
+      return out
+    end,
+    -- the same run continued: the full scan that follows drops any now gone
+    load = function(saved)
+      if type(saved) ~= "table" then return end
+      for i, order in ipairs(saved) do
+        if type(order) == "table" then
+          local b = book(i - 1)
+          for _, id in ipairs(order) do
+            if type(id) == "number" and not b.set[id] then
+              b.set[id] = true
+              b.order[#b.order + 1] = id
+            end
+          end
+        end
+      end
+    end,
   }
 end)()
 
@@ -624,6 +681,7 @@ local function saveRun()
   local okLeft, left = pcall(leftovers.saveData)
   if okLeft then data.left = left end
   data.forms = run.formBook.save()
+  data.smelted = run.smelted.save()
   -- where the save was found (T123): this overwrites all the mod's data
   local found = SchoolbagCollection and SchoolbagCollection.remembered()
   if found and next(found) then data.found = found end
@@ -663,6 +721,7 @@ local function loadRun()
     end
     pcall(leftovers.loadData, data.left)
     run.formBook.load(data.forms)
+    run.smelted.load(data.smelted)
   end
 end
 
@@ -5346,7 +5405,7 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     ok, err = pcall(leftovers.scan)
     perf.note("leftovers", perf.clock() - tLeft)
     if not ok then logOnce("couldn't scan the room's leftovers: " .. shortErr(err)) end
-    if run.bagsDirty then saveRun() end -- the game could be closed before the next floor
+    if run.bagsDirty or run.smelted.changed() then saveRun() end -- the game could be closed before the next floor
     ok = pcall(bossBars.scan, SchoolbagHudHidden == true)
     if not ok then bossBars.clear() end
   end

@@ -141,10 +141,9 @@ check(sorted() == "1 121", "the two smelted, not the held one: " .. sorted())
 W.smelted = { [121] = true }
 tick(10)
 check(sorted() == "121", "one gone: " .. sorted())
-W.trinkets[0] = 121
-W.smelted = nil
+W.trinkets[0] = 121 -- the smelted one is still there beside the held copy
 tick(10)
-check(sorted() == "121", "a smelted one picked up again stays (held ids are skipped): " .. sorted())
+check(sorted() == "121", "a smelted one picked up again stays: " .. sorted())
 W.lentTrinkets = { [5] = true }
 tick(10)
 check(sorted() == "121", "an effect lent by an item isn't a smelted trinket: " .. sorted())
@@ -157,6 +156,77 @@ fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 W.smelted, W.trinkets[0] = nil, 0
 tick(10)
 check(me().smelted == nil, "a new run with none: left out")
+-- T191: the game's order, the order smelted, and it survives a continue
+local function order() return ids(me().smelted) end
+local function quitAndContinue()
+  fire(ModCallbacks.MC_PRE_GAME_EXIT, true)
+  fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+end
+local function newRun()
+  W.smelted, W.trinkets[0], W.trinkets[1] = nil, 0, 0
+  fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+end
+newRun()
+W.smelted = { [121] = true }
+tick(10)
+W.smelted[1] = true
+tick(10)
+check(order() == "121 1", "smelted one at a time: the order smelted: " .. order())
+quitAndContinue()
+tick(10)
+check(order() == "121 1", "the order survives quit and continue: " .. order())
+W.smelted[5] = true -- and one the save doesn't know yet goes last
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+check(order() == "121 1 5", "one missing from the save is added after the saved ones: " .. order())
+local seed = W.seed
+W.seed = "ZZZZ ZZZZ"
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+check(order() == "1 5 121", "another seed's order isn't used: " .. order())
+W.seed = seed
+local old = json.decode(W.saved)
+old.smelted = nil
+W.saved = json.encode(old)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+check(order() == "1 5 121", "a save from before the order was kept still loads: " .. order())
+newRun()
+W.trinkets[0], W.trinkets[1] = 121, 5 | 32768 -- one golden
+tick(1)
+W.frame = W.frame - W.frame % 10 + 9 -- the next scan starts at the low ids
+W.smelted, W.trinkets[0], W.trinkets[1] = { [121] = true, [5] = true }, 0, 0
+tick(10)
+check(order() == "121 5", "two smelted together keep slot order: " .. order())
+newRun()
+W.trinkets[0] = 7
+tick(1)
+W.trinkets[0] = 0
+tick(10)
+check(me().smelted == nil, "a dropped trinket isn't smelted: " .. order())
+-- the game says the player has it before the slot shows it: it mustn't stay listed
+for _, held in ipairs({ 88, 88 | 32768 }) do
+  for _, box in ipairs({ 0, 1 }) do
+    newRun()
+    W.items[439] = box
+    W.smelted = { [88] = true }
+    tick(10)
+    W.smelted, W.trinkets[0] = nil, held
+    tick(10)
+    check(me().smelted == nil, "a held trinket, listed before its slot showed it, goes (" .. held .. ", box " .. box .. "): " .. order())
+    W.smelted = { [88] = true }
+    tick(10)
+    W.trinkets[0] = 0
+    tick(10)
+    W.trinkets[0] = held
+    tick(10)
+    check(order() == "88", "a smelted copy beside a held one is listed (" .. held .. ", box " .. box .. "): " .. order())
+    W.items[439] = nil
+  end
+end
+newRun()
+W.smelted = { [121] = true }
+W.saved = nil
+tick(10)
+check(W.saved ~= nil and json.decode(W.saved).smelted[1][1] == 121, "a newly smelted trinket is saved at once")
+newRun()
 W.items = { [105] = 1 } -- an active
 tick(10)
 for _, id in ipairs({ 1, 2, 3, 4, 5, 6, 8, 9, 10, 238, 619 }) do W.items[id] = 1 end

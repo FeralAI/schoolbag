@@ -6,7 +6,7 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 ## 0.8.1
 
-Needs the Schoolbag mod 0.8.1 (Workshop).
+Needs the Schoolbag mod 0.8.2 (Workshop).
 
 ### App
 
@@ -19,6 +19,13 @@ Needs the Schoolbag mod 0.8.1 (Workshop).
 
 - Pencil lines are now blocky pixels with no pale edge, and both the fine and bold lines are wider.
 - While the paint scrap shows, the small run icons sit above it, and any that don't fit are hidden.
+
+### Mod 0.8.2
+
+#### Fixed
+
+- Smelted trinkets stay in the order you smelted them, including after quitting and continuing a run.
+- A trinket you are only holding no longer stays listed among your smelted ones on My Stuff!.
 
 ### Mod 0.8.1
 

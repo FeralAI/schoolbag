@@ -288,6 +288,17 @@ function player:HasTrinket(id, ignoreModifiers)
   return (W.smelted and W.smelted[id]) == true or (W.lentTrinkets and W.lentTrinkets[id]) == true
 end
 function player:GetTrinket(slot) return W.trinkets[slot] or 0 end
+-- as IsaacDocs: each held copy 1 (golden 2), a smelted one 1 more, Mom's Box (439) 1 more, once
+function player:GetTrinketMultiplier(id)
+  local n = 0
+  for slot = 0, 1 do
+    local raw = W.trinkets[slot] or 0
+    if raw & 32767 == id then n = n + (raw & 32768 ~= 0 and 2 or 1) end
+  end
+  if W.smelted and W.smelted[id] then n = n + 1 end
+  if n > 0 and (W.items[439] or 0) > 0 then n = n + 1 end
+  return n
+end
 function player:GetNumCoins() return W.coins end
 function player:GetNumBombs() return W.bombs end
 function player:GetNumKeys() return W.keys end
