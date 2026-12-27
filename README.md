@@ -33,6 +33,12 @@ version's, and leaves the top screen to the game.
 **On top:** your hearts, boss health bars, and the names of what you find.<br>
 **Below:** everything else.
 
+<br>
+
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-planetarium.png" width="560" alt="A screenshot of both screens in a Planetarium. On top, a glass floor over a starry sky, with three hearts in the corner. Below, the same stars behind the parchment, which reads Curse of the Lost.">
+
+<sub>A real screenshot: walking into a Planetarium.</sub>
+
 </div>
 
 ## Features
@@ -88,7 +94,7 @@ Their items sit side by side down here. Their hearts, actives and trinkets stay 
 </tr>
 </table>
 
-<p align="center"><sub>Placeholder pictures until 1.0, not photos: made-up runs, played through the real mod.<br>The app's own code drew the bottom screens; the top ones are put together from the game's art.</sub></p>
+<p align="center"><sub>Apart from the Planetarium, these are placeholder pictures until 1.0, not photos: made-up runs, played through the real mod.<br>The app's own code drew the bottom screens; the top ones are put together from the game's art.</sub></p>
 
 <details>
 <summary><b>Everything on the bottom screen</b></summary>
@@ -218,7 +224,7 @@ for and tested on the AYN Thor, playing through GameNative.
 - **Updating the mod:** GameNative can keep an old copy. In **Manage Workshop**,
   untick Schoolbag and save, then tick it and save again.
 - **Matching versions:** keep the app and the mod on the same middle number
-  (0.7.x with 0.7.x). With an older mod, some things are missing.
+  (the 8 in 0.8.0). With an older mod, some things are missing.
 - **Other HUD mods:** turn off any mod that hides the game's HUD. It would keep
   the HUD hidden when Schoolbag needs it back.
 - **Item descriptions:** with the game's HUD hidden, holding L3 or Left Shift

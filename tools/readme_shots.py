@@ -5,7 +5,8 @@
 
 schoolbag-hero.png is the title screen over the app's between-runs page, on a
 handheld, and schoolbag-run.png is both screens in a run (readme_room.py draws
-the top one). The others are the bottom screen at a moment of a made-up run. Each
+the top one). schoolbag-planetarium.png is a real screenshot, copied from the art
+repo's readme/ folder. The others are the bottom screen at a moment of a made-up run. Each
 moment is one entry in SHOTS: readme_moment.lua plays it through the real mod,
 and the app's own renderer (app/dev/Render.java) draws the state that comes out.
 
@@ -19,6 +20,7 @@ match the items, and floors the game could make (floor() refuses one with a loop
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -240,6 +242,7 @@ def main():
             picture.save(out / f"schoolbag-{name}.png")
         between = page(art_repo, tmp, "-", ["-", "-", "welcome=between", "pic=dr38", "seed=1", "t=1000"])
         handheld(title_screen(art_repo), between).save(out / "schoolbag-hero.png")
+    shutil.copy(art_repo / "readme/schoolbag-planetarium.png", out)
 
 
 if __name__ == "__main__":

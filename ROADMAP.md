@@ -3,28 +3,13 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.7.7, mod 0.8.0 · **Next:** 0.8.0 · **Then:** 1.0
+**Now:** app 0.8.0, mod 0.8.0 · **Next:** 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
 
-## 0.8.0
-
-| Planned | What it means | Status |
-|---|---|---|
-| **Draw and erase** | Updates to the pencil and eraser on the bottom screen. | Built, being tested |
-| **The Ascent's dawn background** | A light that grows on each floor of the climb home. | Built, being tested |
-| **Tainted character HUD parity** | What the game's HUD shows for a Tainted character, Schoolbag shows too. | Built, being tested |
-| **New menus** | Redrawn Help, About and Performance pages, with bigger writing and pictures. | Built, being tested |
-| **More of the game's HUD** | Red rooms, keyholes and special crowns on the map, pocket actives, books behind an active, changing item pictures and smelted trinkets. | Built, being tested |
-
-Still missing for Tainted characters:
-
-| Character | Missing today |
-|---|---|
-| Tainted Isaac | A marker on the item that will be swapped out next |
-
 ## Before 1.0
 
+- **A marker for Tainted Isaac** on the item that will be swapped out next.
 - **Test everything on a real Thor.** Several released features have only been
   checked on a computer.
 - **Clearer help when something's wrong,** such as a missing `--luadebug` or
@@ -47,6 +32,8 @@ Still missing for Tainted characters:
 
 ## Known issues
 
+- With the game's HUD hidden, turning item descriptions on or off still works,
+  but the game's ON/OFF banner doesn't show.
 - On some floors (seen on the Burning Basement) rooms can draw apart from the
   rest, or a treasure room can be missing. If you see it, please
   [open an issue](https://github.com/seandettmann/schoolbag/issues) with a
