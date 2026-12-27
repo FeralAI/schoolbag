@@ -3,7 +3,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.0 released Dec 26 (11b49e8, includes T186). Main matches it.
 - Mod: 0.8.0 uploaded to the Workshop Dec 26 (public, 8776df1, run 52028799080).
-- New Workshop description (E, "More room to cry.") is in `metadata.xml`, not uploaded; Sean adds the gallery images on Steam.
+- Workshop description E ("More room to cry.") is live (mod 0.8.0 re-uploaded Dec 26, f7208dc, run 52034990834). Sean adds the gallery images.
 ## Just changed
 - 0.8.0 released, app and mod. ROADMAP now has the Tainted Isaac marker before 1.0 (Sean).
 - README has Sean's real Planetarium screenshot (`schoolbag-art` `readme/`, copied by `tools/readme_shots.py`).
@@ -27,6 +27,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Next
 - Sean: update the app (Obtainium), re-tick the mod (0.8.0) in GameNative, then `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md` has what's before it.
-- Sean adds the gallery images and says when to upload the description (mock-ups: `schoolbag-art` `workshop-page-2026-12-25/`, `workshop-description-2026-12-26/`).
+- Sean adds the gallery images: `schoolbag-art` `tools/mockups/3dsplus/workshop-page-2026-12-26/out/`.
 - Sean looks over the not-drawn menu states: `schoolbag-art` `tools/mockups/3dsplus/menus-built-2026-12-25/`.
 - 1.0 audit (Dec 21): nine proposals waiting on Sean; project doc `claude/Audit - 1.0 recommendations (Dec 21).md`.
