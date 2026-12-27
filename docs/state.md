@@ -15,6 +15,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Nothing in T187 or T188 has run on the Thor. Mod checks were not run for T187/T188 (no mod change).
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
+- Dec 27: long stall on continuing a run (minutes, then 15-20 s after force close), with Isaac, GameNative and Schoolbag restarted. Later continues were fast, without and with the app. Cause unknown; Isaac patched Dec 24 and 25.
+- Dec 27: at times a held direction sticks on entering a room and input stops (force close needed). Sean suspects GameNative or Steam; unconfirmed.
 - Issue #3 (not replied to): eternal heart missing on the top screen, suspected crop of the white half (unconfirmed, Thor check queued). Also not drawn with no red or bone containers. White fire map mark: check the game's map first. Stat suggestions undecided.
 - T187: Jacob and Esau show no passive icons while drawing; the popup covers part of the map and co-op's right page arrow. SpotCheck's timing limit failed twice and passed on reruns.
 - T184: with the HUD hidden, the game's item descriptions ON/OFF banner doesn't show (known issue in README).
