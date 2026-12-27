@@ -961,7 +961,7 @@ Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); 
 **Geometry** (screen points, 1240 x 1080)
 - Scrap sprite top-left (1052, 294).
 - Blot centres: columns x 1110 and 1182, rows y 342, 408, 474. Blot shapes and size unchanged. Tap targets follow the new centres with no gaps between cells.
-- Popup sprite top-left (612, 240). The square, hue strip, colour bar and their touch areas do not move.
+- Popup sprite (124 x 100 native) top-left (553, 232). The square, hue strip, colour bar, their outlines and touch areas all move 50 left and 9 down, leaving about 29 points of clear paper on every side.
 - Passive icons lay out above the new scrap top, never overlapping it.
 - The popup's "tap outside closes" area and the scrap's "no stroke, no swipe" area match the new papers.
 
