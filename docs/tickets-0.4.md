@@ -953,7 +953,7 @@ Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3ds
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
 
 ### T188 Paint scrap and popup on the Wii U scrap paper `open` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
-Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); replace them with sprites. **Match** `../schoolbag-art/tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out/`: `C.png` (scrap) and `popup-C.png` (popup open).
+Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); replace them with sprites. **Match** `../schoolbag-art/tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out/`: `C.png` (scrap) and `lift-1.png` (popup open; Sean picked the dim).
 
 **Art**
 - The finished sprites are `paint_scrap_C.png` and `paint_popup_C.png` in that folder (native pixels, shadow included). Add them to the art bundle through a `tools/artbundle/cut_*.py` step, as regions drawn at 4x, nearest neighbour. No art in this repo.
@@ -962,6 +962,7 @@ Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); 
 - Scrap sprite top-left (1052, 294).
 - Blot centres: columns x 1110 and 1182, rows y 342, 408, 474. Blot shapes and size unchanged. Tap targets follow the new centres with no gaps between cells.
 - Popup sprite (124 x 100 native) top-left (553, 232). The square, hue strip, colour bar, their outlines and touch areas all move 50 left and 9 down, leaving about 29 points of clear paper on every side.
+- While the popup is open, a black veil (alpha 130 of 255) dims the whole screen behind it, strokes and icons included. Only the popup and the paint scrap stay undimmed. It goes away with the popup.
 - Passive icons lay out above the new scrap top, never overlapping it.
 - The popup's "tap outside closes" area and the scrap's "no stroke, no swipe" area match the new papers.
 
