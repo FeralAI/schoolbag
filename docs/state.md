@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.7.7 released Dec 24 (3f6cf50). Main is 0.8.0, not released; test build v0.8.0-test.184 (8b298f1, Dec 26) has HOHOHO and everything before it, not T186 (needs a new test build).
-- Mod: main is 0.8.0 (T185, probes removed), not uploaded (c4cf70f: `check.sh all` 66 passed, CI Mod passed; not run in the game). 0.7.24 uploaded to the Workshop Dec 26 (public, 8705388), still with the probes. New Workshop description not uploaded; Sean adds the gallery images on Steam.
+- Mod: 0.8.0 uploaded to the Workshop Dec 26 (public, 8776df1, run 52028799080: tests and upload passed; not run in the game). New Workshop description not uploaded; Sean adds the gallery images on Steam.
 ## HOHOHO update support (Dec 26)
 - T180 to T182 built and pushed (fdb2252, d036dd5, b028acf; art 118a5d5a): bundle rebuilt from the Dec 26 extraction, Christmas item names/art, no-achievements trophy, tree and present map icons. `check.sh all` 66 passed, CI passed, verifier found no blocking defects. Not run in the game.
 - T183 (book icon): `Options` doesn't expose the setting (Sean's Thor reading, Dec 26), so not in 0.8.0. The probe is out of main (T185).
@@ -29,11 +29,11 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - Fortunes and the Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178; no ticket). README now describes 0.8.0 (not yet released; checked against the changelog, not the code) with T173's restart line. ROADMAP lists the new menus.
 ## Next
-- **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). The final mod upload is **0.8.0** (Sean); its code and CHANGELOG block are ready (T185), upload on Sean's say-so.
+- **Sean (Dec 26, pm):** release app and mod as 0.8.0 tonight (mod 0.7.24 is up; test.184 is out). Mod 0.8.0 is uploaded.
 - Closed Dec 26: T13, T85, T111 (Next goal shows on the Thor); dropped T21, T27, T29, T33.
 - Sean picks Workshop C, D or a mix; adds the gallery images on Steam; says when to upload the description (suggested: with 0.8.0).
-- **Before the 0.8.0 release:** T173 (R Key restart, replaces Select + X) passed on the Thor (Dec 26). T172 and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 have no restart control.
+- **Before the 0.8.0 release:** T173 (R Key restart, replaces Select + X) passed on the Thor (Dec 26). T172 and T179 are in test.184, not yet run on the Thor. Until 0.8.0 is released, app 0.7.7 players on mod 0.7.24 or later have no restart control.
 - T167 on the Thor (Dec 26): *Restart now* works while paused; language reads `en`, and Repentance+ has no language setting. Korean, Japanese and Chinese banners drop characters, so T172 sends English for them.
 - Sean looks over the not-drawn states, before release. New README pictures are not drawn.
-- Sean: re-tick the mod (0.7.24) in GameNative, then the tests in `thor-queue.md`.
+- Sean: re-tick the mod (0.8.0) in GameNative, then the tests in `thor-queue.md`.
 - 1.0 audit (Dec 21): nine proposals waiting on Sean (the readable `--luadebug` on Help is in the new design); project doc `claude/Audit - 1.0 recommendations (Dec 21).md`. `ROADMAP.md` has 0.8.0 and 1.0.
