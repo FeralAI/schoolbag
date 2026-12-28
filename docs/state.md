@@ -1,7 +1,7 @@
 # State (Dec 27 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.190 (df5f733, has the fortune words).
+- App: 0.8.1 is the latest public release (Dec 27, from 01ed5cb); main matches it. The next app change raises `versionName`.
 - Mod: 0.8.4 (T189 to T193) on the Workshop (public), uploaded Dec 27 from e9c32f8.
 ## Just changed
 - T193, mod 0.8.4: the fortune paper is 90% solid (230 of 255; the game's own is 200), Sean's pick 1, through our own `schoolbag_fortune.anm2` on the game's sheet.
@@ -32,8 +32,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: a fortune with mod 0.8.4 and test build 190: solid enough, paper there, one swish. Players on app 0.8.0 only get "You feel blessed!" until 0.8.1 is released.
+- Sean: a fortune with mod 0.8.4 and app 0.8.1: solid enough, paper there, one swish (app 0.8.1).
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
-- Sean: eternal heart test; more 0.8.1 changes, if any.
+- Sean: eternal heart test.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
