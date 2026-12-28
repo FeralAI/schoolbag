@@ -5956,13 +5956,13 @@ mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
   end)
 end)
 
--- T189: a Lucky Penny gives the same "Luck Up" banner as the pill. A touch
+-- T189, T198: a Lucky Penny gets a banner like an item's, its name and "Luck
+-- up" (English until the app has sent the game's words). A touch
 -- alone proves nothing (the collision also fires when nothing is collected, and
 -- on later frames), so the penny is noted and the banner shown once its sprite
 -- is on "Collect". Only players: a familiar's penny gives no luck.
 ;(function()
   local PENNY = enum(CoinSubType, "COIN_LUCKYPENNY", 5)
-  local LUCK_UP = enum(PillEffect, "PILLEFFECT_LUCK_UP", 18)
   local VARIANT = enum(PickupVariant, "PICKUP_COIN", 20)
   local WAIT = 2 -- updates a touched penny has to start being collected
   local touched = {} -- by the penny's hash: { penny, at }
@@ -5988,7 +5988,7 @@ end)
       elseif ok and taken then
         touched[hash] = nil
         reminderStepAside()
-        pcall(function() showBanner(readable(Isaac.GetItemConfig():GetPillEffect(LUCK_UP).Name)) end)
+        showBanner(strings.LUCKY_PENNY_NAME or "Lucky Penny", strings.LUCKY_PENNY_DESCRIPTION or "Luck up")
       end
     end
   end

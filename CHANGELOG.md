@@ -10,10 +10,17 @@ Released December 28, 2026.
 
 Needs the Schoolbag mod 0.8.7 (Workshop).
 
+### App
+
+#### Fixed
+
+- In other languages, the Lucky Penny’s banner now uses the game’s own words (English for Japanese, Korean and Chinese).
+
 ### Mod 0.8.7
 
 #### Fixed
 
+- Picking up a Lucky Penny with the game’s HUD hidden now shows its name and “Luck up”, like an item.
 - The eternal heart now shows on your first heart when you have only soul or black hearts and the game’s HUD is hidden.
 - Curse of the Unknown now hides Jacob and Esau’s hearts and extra lives when the game’s HUD is hidden.
 

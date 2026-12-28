@@ -577,6 +577,7 @@ SchoolbagBannerLines = nil
 print("Lucky Penny (T189)")
 run(80)
 function itemConfig:GetPillEffect(e) return { Name = e == 18 and "#LUCK_UP_NAME" or "#PILL_NAME" } end
+SchoolbagStrings.LUCKY_PENNY_NAME, SchoolbagStrings.LUCKY_PENNY_DESCRIPTION = nil, nil -- none sent yet
 request("POST", "/strings", json.encode({ LUCK_UP_NAME = "Luck Up" }))
 -- a coin whose sprite goes to "Collect" when the game takes it
 local function coin(subtype)
@@ -604,7 +605,8 @@ local penny = coin(5)
 check(touch(penny, player) == nil, "the callback leaves the collision to the game")
 penny.collecting = true
 c = run(10)
-check(words(c) == "Luck Up" and (streak(c) or ""):match("^layer Text:"), "a collected Lucky Penny: the pill's Luck Up banner")
+check(words(c) == "Lucky Penny / Luck up" and (streak(c) or ""):match("^layer Text:"),
+  "a collected Lucky Penny, no words for it from the app: the English name and line")
 local at = tonumber((streak(c) or ""):match("%d+$"))
 check(banners(90, function(i) if i < 5 then touch(penny, player) end end, at) == 0 and streak(calls) == nil,
   "later collisions with the same penny: no second banner, and it ends on time")
@@ -632,6 +634,26 @@ penny = coin(1)
 touch(penny, player)
 penny.collecting = true
 check(banners(10) == 0, "a plain penny: none")
+run(80)
+
+request("POST", "/strings", json.encode({ LUCKY_PENNY_NAME = "Porte-Bonheur", LUCKY_PENNY_DESCRIPTION = "Chance augmentée" }))
+local function collect()
+  penny = coin(5)
+  touch(penny, player)
+  penny.collecting = true
+  return run(10)
+end
+c = collect()
+check(words(c) == "Porte-Bonheur / Chance augmentée", "with the game's words sent: its name and line")
+run(80)
+SchoolbagBannerLines = false
+c = collect()
+check(words(c) == "Porte-Bonheur", "banner lines off: the name alone, as for an item")
+SchoolbagBannerLines = nil
+run(80)
+fire(ModCallbacks.MC_USE_PILL, 18, P, 0)
+c = run(10)
+check(words(c) == "Luck Up", "the Luck Up pill's banner is unchanged")
 run(80)
 
 print("only while the HUD is hidden")

@@ -1194,3 +1194,19 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - `tools/check.sh mod` passes. Mod version 0.8.7 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a `### Mod 0.8.7` block above `### Mod 0.8.6` under `## 0.8.3`, one Fixed bullet; the "Needs the Schoolbag mod" line says 0.8.7.
 - `docs/thor-queue.md`: add the soul-hearts-only case (mod 0.8.7) to the eternal heart line.
 - Do **not** commit, push or upload.
+
+### T198 Mod 0.8.7 + app 0.8.3: Lucky Penny banner like an item `built` (Dec 28; builder, Sonnet medium; mod, app build, art bundle, tests, docs)
+
+Sean, Dec 28: picking up a Lucky Penny must look like an item pickup: title "Lucky Penny", line under it "Luck up". This replaces T189's "same banner as the Luck Up pill", which was wrong. The game's `stringtable.sta` has `LUCKY_PENNY_NAME` and `LUCKY_PENNY_DESCRIPTION` in category `Default` (checked), separate from the pill's `LUCK_UP_NAME`. Exactly specified, so no mock-ups.
+
+**Change**
+- Mod (`main.lua`, the T189 block): `showBanner` with the words for those two keys, drawn as an item's banner (title plus line; the banner-lines setting applies to the line as for items). When the words haven't arrived (no app, or an older app), show English "Lucky Penny" and "Luck up", never nothing. Collection detection stays as it is.
+- Bundle: `tools/artbundle/build_bundle.py` `write_strings` includes those two keys in every language. Add them to `art/strings/*.json` in `/home/claude/schoolbag-art` (fetch main first; change only these keys, from `extraction/stringtable.sta`). Languages the mod gets English for today (Korean, Japanese, Chinese banners) stay as they are.
+- Check that an app with the new words really does send them to a mod that already holds the old set (T195 sends only what's missing), and that old app + new mod and new app + old mod both behave. Report what you found.
+- App: `versionName` 0.8.3. CHANGELOG: under `## 0.8.3`, add `### App` (other languages now get the penny's words) and a Fixed bullet in `### Mod 0.8.7`.
+- `docs/thor-queue.md`: replace the T189 Lucky Penny check with: HUD hiding on, compare with HUD hiding off.
+
+**Acceptance**
+- `tests/check_banners.lua`: with words sent, title and line are the game's; without, the English pair; the pill's banner unchanged; T189's one-banner cases still pass.
+- `tools/check.sh all` passes (say so if the Android build couldn't run here).
+- Do **not** commit, push or upload, in either repo.

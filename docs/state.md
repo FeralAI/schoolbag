@@ -1,9 +1,10 @@
 # State (Dec 28 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main matches it. The next app change raises `versionName`.
-- Mod: 0.8.6 on the Workshop (public), uploaded Dec 28, about 1:50 am, from 2162c6b (T196, eternal heart). main is at 0.8.7 (T197), **not uploaded** (Sean: not yet).
+- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at 0.8.3 (T198), **not released**.
+- Mod: 0.8.6 on the Workshop (public), uploaded Dec 28, about 1:50 am, from 2162c6b (T196, eternal heart). main is at 0.8.7 (T197, T198), **not uploaded** (Sean: not yet).
 ## Just changed
+- T198 (mod 0.8.7, app 0.8.3; pushed, **neither uploaded nor released**): a Lucky Penny shows an item-style banner, "Lucky Penny" / "Luck up" (replaces T189's pill banner). Art repo strings pushed. `check.sh all` 69 passed; no Android build, not run in the game.
 - T197 (mod 0.8.7): the eternal heart goes on the first heart when there are no red or bone containers; Curse of the Unknown now hides Jacob and Esau's hearts and lives with the HUD hidden. `check.sh mod` 29 passed; not run in the game, no verifier. Guesses: black hearts act like soul; with a bone heart behind soul hearts it stays on the bone; The Forgotten and The Soul each report their own count.
 - T194 (mod 0.8.5) and T195 (app 0.8.2): the freeze at a run's start. The app sent the game's words (106 KB) again whenever the mod took over 5 s to read them, and the mod read every copy in full with the game's slow `json.decode`. In public app 0.8.0 and 0.8.1 (since T172). The mod now answers first and reads a slice a frame with its own reader, reports `wordsId`, drops requests the app gave up on, reads its save once a run start, reads only the new part of the log, remembers a folder listing that found nothing (7 days), and has a `timings` line on `/watch`. The app sends only what's missing, from its own thread, at most four times a run. The mod alone should end the loop, also for app 0.8.0 and 0.8.1.
 - Released earlier on Dec 27: T187 to T193 (CHANGELOG 0.8.1).

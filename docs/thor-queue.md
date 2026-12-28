@@ -9,6 +9,7 @@ Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
+- [ ] T198 (mod 0.8.7 after upload, app 0.8.3 test build): pick up a Lucky Penny with the HUD hidden and compare with the HUD showing: title "Lucky Penny", line "Luck up" under it, like an item; also once in another language (try Spanish).
 - [ ] Issue #3, eternal heart (mod 0.8.7, after upload): with the HUD hidden, the white half shows on the right half of the last red heart and nothing sticks out past the heart; also with that heart full. And with only soul hearts (mod 0.8.7): the white half is on the right half of the first one. Fate, Act of Contrition or `spawn 5.10.4` give one.
 - [ ] T197 (mod 0.8.7, after upload): Jacob and Esau under Curse of the Unknown with the HUD hidden show one ? heart each and no extra lives (`--luadebug` console: `curse 8`).
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.

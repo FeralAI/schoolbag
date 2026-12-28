@@ -39,6 +39,8 @@ import argparse, json, os, re, shutil, sys, xml.etree.ElementTree as ET
 LANGS = {'English': 'en', 'Japanese': 'ja', 'Korean': 'ko', 'Chinese (Simple)': 'zh',
          'Russian': 'ru', 'German': 'de', 'Spanish': 'es', 'French': 'fr'}
 CATEGORIES = {'Items', 'PocketItems', 'Stages', 'Curses', 'Players', 'Entities'}
+# single strings the mod's banners need from other categories
+MOD_KEYS = {'YOU_FEEL_BLESSED', 'LUCKY_PENNY_NAME', 'LUCKY_PENNY_DESCRIPTION'}
 
 
 # T192: the mod draws the fortune paper. Each of these categories names its
@@ -58,9 +60,9 @@ def write_strings(table, out):
             k = key.get('name')
             if fortune:
                 k = fortune + k[len('Entry_'):]
-            # the mod's transformation banner (T175), whichever category they're in, and its
-            # "You feel blessed!" (T192)
-            elif cat.get('name') not in CATEGORIES and not k.startswith('TRANSFORMATION_') and k != 'YOU_FEEL_BLESSED':
+            # the mod's transformation banner (T175), whichever category they're in, its
+            # "You feel blessed!" (T192) and its Lucky Penny banner (T198)
+            elif cat.get('name') not in CATEGORIES and not k.startswith('TRANSFORMATION_') and k not in MOD_KEYS:
                 continue
             english = None
             for i, s in enumerate(key.iter('string')):

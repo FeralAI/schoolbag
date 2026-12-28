@@ -181,6 +181,8 @@ what it should send changes, and on its first connection.
   `Entry_N` keys take these prefixes), and `YOU_FEEL_BLESSED`. `|` is a line
   break. `Fortune_Seeds` is empty in French: send the English. Without them no
   fortune is drawn, and "You feel blessed!" is in English.
+- For the Lucky Penny banner (mod 0.8.7): `LUCKY_PENNY_NAME` and
+  `LUCKY_PENNY_DESCRIPTION` (category `Default`). Without them it is in English.
 - `/state` has `strings`, the number the mod holds. It is 0 on first connect and
   again after the game restarts. A mod reload keeps them.
 - When the app sends (app 0.8.2), only in a run: with `wordsId` in the state, only
