@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.2"
+local VERSION = "0.8.3"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -3965,6 +3965,261 @@ local function drawBanner()
   drawStreak(art, "Text", k, x, y, banner.title, banner.detail, words, banner.strip)
 end
 
+-- T192: the game draws its fortunes with its HUD (a fortune machine, a Fortune
+-- Cookie, the Rules Card, "You feel blessed!"), so while the HUD is hidden the
+-- mod draws the game's own fortune paper. Mods can't read which line the game
+-- picked: ours is picked at random from the same list, sent by the app. The
+-- game's own dice are only ever read. (In a function of its own: the main
+-- chunk is at Lua's limit of 200 locals.)
+;(function()
+  local SLOT, MACHINE, CONFESSIONAL = 6, 3, 17
+  local COOKIE = enum(CollectibleType, "COLLECTIBLE_FORTUNE_COOKIE", 557)
+  local RULES = enum(Card, "CARD_RULES", 44)
+  local SACRIFICE = enum(RoomType, "ROOM_SACRIFICE", 13)
+  local SLOT_SPAWN = enum(SoundEffect, "SOUND_SLOTSPAWN", 255)
+  local PAPER_IN = enum(SoundEffect, "SOUND_PAPER_IN", 17)
+  local PAPER_OUT = enum(SoundEffect, "SOUND_PAPER_OUT", 18)
+  local SEED_CHANCE = 0.02            -- a machine's roll under this is one of the special seeds
+  local TO_ROLL = 2.3283061589829401e-10 -- a 32-bit seed to the game's RandomFloat
+  local CHANCE_STEP = 0.0999          -- "blessed" raises the angel chance by 0.1, less rounding
+  local BLESSED = "You feel blessed!" -- for an app too old to send the game's words
+
+  -- gfx/ui/ui_fortunepaper.anm2, by number of lines: its animation and length
+  local ANIMS, LENGTH = { "Text", "Text2", "Text3" }, { 60, 81, 105 }
+  local PAPER_Y = 64                  -- the paper's anchor, in the middle of the screen
+  local LINE_TOP, LINE_GAP = -16, 21  -- the lines, from that anchor
+  local LINE_WIDE = 270               -- a wider line is broken in two: the paper is about 289 across
+  -- its first five frames (the null "Center": x offset, x and y scale)
+  local FLY_IN = { { -800, 3, 0.2 }, { -639, 2.6, 0.36 }, { -450, 2.2, 0.52 }, { -250, 1.8, 0.68 }, { -70, 1.4, 0.84 } }
+
+  local paper = nil                   -- the one showing: { lines, n, t0, slidIn, slidOut }
+  local art = nil
+  local spawned, spawnedBefore = 0, 0 -- pickups created, and how many by the last update
+  local cookieMark, cookieUsed = nil, false
+  local machines = {}                 -- by hash: each fortune machine's drop seed at the last update
+  local scratch, shift = nil, nil     -- a spare RNG, and the shift index the machines' rolls matched
+  local roomType, blessable, chanceBefore = nil, false, nil
+
+  local function sfx() return SFXManager() end
+  local function playing(sound) return try(function() return sfx():IsPlaying(sound) end) == true end
+
+  local function loadArt()
+    art = art or { paper = loadSprite("gfx/ui/ui_fortunepaper.anm2"), font = (loadFont({ { "font/upheaval.fnt", 0 } })) }
+    return art
+  end
+
+  -- The line broken at the space that leaves its halves most even; nothing without a space.
+  local function halves(line, font)
+    local first, second, widest
+    for at in line:gmatch("() ") do
+      local a, b = line:sub(1, at - 1), line:sub(at + 1)
+      if a ~= "" and b ~= "" then
+        local w = math.max(detailWidth(nil, a, font), detailWidth(nil, b, font))
+        if not widest or w < widest then first, second, widest = a, b, w end
+      end
+    end
+    return first, second
+  end
+
+  -- A line too wide for the paper takes two, on the next paper size, while
+  -- there is one. (No font: the plain text fallback keeps the game's lines.)
+  local function wrap(lines)
+    local font = loadArt().font
+    if not font then return lines end
+    local out, count = {}, #lines
+    for _, line in ipairs(lines) do
+      local first, second
+      if count < #ANIMS and detailWidth(nil, line, font) > LINE_WIDE then first, second = halves(line, font) end
+      if first then
+        out[#out + 1], out[#out + 2] = first, second
+        count = count + 1
+      else
+        out[#out + 1] = line
+      end
+    end
+    return out
+  end
+
+  local function show(text)
+    if not text or text == "" then return end
+    local lines = {}
+    for line in (text .. "|"):gmatch("([^|]*)|") do lines[#lines + 1] = line end
+    lines = wrap(lines)
+    reminderStepAside()
+    paper = { lines = lines, n = math.min(#lines, #ANIMS), t0 = now() }
+  end
+
+  -- A line from one of the game's lists; nil while the app hasn't sent it.
+  local function pick(prefix)
+    local n = 0
+    while strings[prefix .. (n + 1)] do n = n + 1 end
+    if n > 0 then return strings[prefix .. math.random(n)] end
+  end
+
+  -- Whether `new` is exactly one roll on from `old`, at some shift index (the
+  -- machine's can't be read; the one that matched is tried first).
+  local function oneRoll(old, new)
+    return try(function()
+      scratch = scratch or RNG()
+      local function matches(s)
+        scratch:SetSeed(old, s)
+        scratch:Next()
+        return scratch:GetSeed() == new
+      end
+      if shift and matches(shift) then return true end
+      for s = 0, 80 do
+        if matches(s) then
+          shift = s
+          return true
+        end
+      end
+      return false
+    end) == true
+  end
+
+  -- A fortune machine rolls its drop RNG once in "Prize" for a fortune and
+  -- stops there; any prize rolls on, and spawns something or explodes.
+  local function watchMachines()
+    if Isaac.CountEntities(nil, SLOT, MACHINE, -1) == 0 then
+      if next(machines) then machines = {} end
+      return
+    end
+    for _, e in ipairs(Isaac.FindByType(SLOT, MACHINE, -1, false, false)) do
+      local hash, seed = GetPtrHash(e), e:GetDropRNG():GetSeed()
+      local before = machines[hash]
+      machines[hash] = seed
+      if before and seed ~= before and not e:IsDead() and e:GetSprite():GetAnimation() == "Prize" then
+        if oneRoll(before, seed) then
+          show(pick(seed * TO_ROLL < SEED_CHANCE and "FORTUNE_SEEDS_" or "FORTUNE_GENERAL_"))
+        elseif spawned == spawnedBefore and not playing(SLOT_SPAWN) then
+          show(pick("FORTUNE_GENERAL_"))
+        end
+      end
+    end
+  end
+
+  -- "You feel blessed!": the angel room chance goes up while in a sacrifice
+  -- room or a room with a confessional.
+  local function watchBlessing()
+    if not roomType then roomType = game:GetRoom():GetType() end
+    blessable = blessable or roomType == SACRIFICE or Isaac.CountEntities(nil, SLOT, CONFESSIONAL, -1) > 0
+    if not blessable then return end
+    local chance = game:GetLevel():GetAngelRoomChance()
+    if chanceBefore and chance - chanceBefore >= CHANCE_STEP then show(strings.YOU_FEEL_BLESSED or BLESSED) end
+    chanceBefore = chance
+  end
+
+  function run.watchFortunes()
+    watchMachines()
+    spawnedBefore = spawned
+    if cookieUsed then
+      if spawned == cookieMark then show(pick("FORTUNE_GENERAL_")) end
+      cookieUsed, cookieMark = false, nil
+    end
+    watchBlessing()
+  end
+
+  -- Where the words are in frame k of a paper `total` frames long, following
+  -- the anm2's "Center" null (with its in-between frames): x offset and scale.
+  local function centre(k, total)
+    local f = FLY_IN[k + 1]
+    if f then return f[1], f[2], f[3] end
+    if k < 8 then
+      local t = (k - 5) / 3
+      return 10 - 10 * t, 0.95 + 0.05 * t, 1.05 - 0.05 * t
+    end
+    if k < total - 10 then return 0, 1, 1 end
+    if k < total - 6 then
+      local t = (k - (total - 10)) / 4
+      return -20 * t, 1 - 0.05 * t, 1 + 0.1 * t
+    end
+    if k < total - 1 then
+      local t = (k - (total - 6)) / 5
+      return -20 + 820 * t, 0.95 + 2.05 * t, 1.1 - 0.9 * t
+    end
+    return 800, 3, 0.2
+  end
+
+  -- The paper's swish, unless the game is already playing it.
+  local function swish(sound)
+    if not playing(sound) then pcall(function() sfx():Play(sound) end) end
+  end
+
+  local function draw()
+    local p = paper
+    local total = LENGTH[p.n]
+    local k = now() - p.t0
+    if k < 0 or k >= total then paper = nil return end
+    if hiddenByPause() or run.ended then return end
+    -- a frame after the animation's SlideIn and SlideOut events; only when on time
+    if k >= 3 and not p.slidIn then
+      p.slidIn = true
+      if k < 8 then swish(PAPER_IN) end
+    end
+    if k >= total - 4 and not p.slidOut then
+      p.slidOut = true
+      swish(PAPER_OUT)
+    end
+    loadArt()
+    local mid = Isaac.GetScreenWidth() / 2
+    if not (art.paper and art.font) then
+      if k >= 8 and k < total - 10 then -- the game's art or font couldn't be found: plain text instead
+        for i, line in ipairs(p.lines) do
+          local w = try(function() return Isaac.GetTextWidth(line) end) or 0
+          Isaac.RenderText(line, mid - w / 2, PAPER_Y + LINE_TOP + 12 * (i - 1), 1, 1, 1, 1)
+        end
+      end
+      return
+    end
+    local zero = Vector(0, 0)
+    art.paper:SetFrame(ANIMS[p.n], k)
+    art.paper:Render(Vector(mid, PAPER_Y), zero, zero)
+    local dx, sx, sy = centre(k, total)
+    local ink = KColor(INK[1], INK[2], INK[3], 1)
+    for i, line in ipairs(p.lines) do
+      local top = PAPER_Y + (LINE_TOP + LINE_GAP * (i - 1)) * sy
+      if dx == 0 and sx == 1 and sy == 1 then
+        art.font:DrawString(line, mid - 200, top, ink, 400, true)
+      else -- flying with the paper, scaled about its anchor
+        local left = mid + dx - detailWidth(nil, line, art.font) * sx / 2
+        art.font:DrawStringScaled(line, left, top, sx, sy, ink, 0, false)
+      end
+    end
+  end
+
+  function run.drawFortune()
+    if not paper then return end
+    local ok, err = pcall(draw)
+    if not ok then
+      paper = nil
+      logOnce("couldn't draw a fortune: " .. shortErr(err))
+    end
+  end
+
+  -- a new room or floor: the next look is the starting point
+  function run.fortuneRoom()
+    machines = {}
+    roomType, blessable, chanceBefore = nil, false, nil
+  end
+  function run.forgetFortunes() -- a run starts or ends
+    run.fortuneRoom()
+    paper, cookieMark, cookieUsed = nil, nil, false
+  end
+
+  mod:AddCallback(enum(ModCallbacks, "MC_POST_PICKUP_INIT", 34), function() spawned = spawned + 1 end)
+  -- a Fortune Cookie gives a fortune or a pickup: none spawned between its two
+  -- callbacks and the next update means a fortune
+  mod:AddCallback(enum(ModCallbacks, "MC_PRE_USE_ITEM", 23), function(_, item)
+    if item == COOKIE then cookieMark = spawned end
+  end, COOKIE)
+  mod:AddCallback(enum(ModCallbacks, "MC_USE_ITEM", 3), function(_, item)
+    if item == COOKIE and cookieMark then cookieUsed = true end
+  end, COOKIE)
+  mod:AddCallback(ModCallbacks.MC_USE_CARD, function(_, card)
+    if card == RULES then show(pick("FORTUNE_RULES_")) end
+  end, RULES)
+end)()
+
 -- The boss bar while the game's HUD is hidden. Enhanced Boss Bars by wofsauge
 -- (MIT, vendored under vendor/ebb, art under resources/gfx/ui/schoolbag_ebb) is
 -- loaded once at mod load, under shims, and drawn from drawStandIns. The old
@@ -5228,6 +5483,7 @@ local function drawStandIns()
   if not ok then twins.bagOff() logOnce("couldn't draw the bag's contents: " .. shortErr(err)) end
   ok, err = pcall(bossBars.draw)
   if not ok then bossBars.clear() logOnce("couldn't draw the boss bar: " .. shortErr(err)) end
+  run.drawFortune() -- last: the paper goes over a card's name banner
 end
 
 ------------------------------------------------------------------------------
@@ -5249,6 +5505,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   run.inRun = true
   pockets = {}
   run.forgetForms()
+  run.forgetFortunes()
   if serverProblem == "bind" then serverProblem = nil end -- the port may be free now
   startServer()
   remind.phase, remind.resumeAt = nil, nil
@@ -5276,6 +5533,7 @@ mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   signals.restartDrop()
   signals.loading = nil
   remind.phase, remind.resumeAt = nil, nil
+  run.forgetFortunes()
   if SchoolbagHudHidden then setGameHud(true) end
   pcall(net.sendState)
   stopServer()
@@ -5288,6 +5546,7 @@ end)
 
 mod:AddCallback(enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), function()
   resetBagWatch()
+  run.fortuneRoom()
   pcall(leftovers.newRoom)
   pcall(bossBars.newRoom)
   if run.inRun and leftovers.dirty then saveRun() end
@@ -5309,6 +5568,7 @@ end
 -- Save the pickup order every floor too, in case the game is closed without
 -- going through the menu.
 mod:AddCallback(ModCallbacks.MC_POST_NEW_LEVEL, function()
+  run.fortuneRoom()
   pcall(leftovers.newLevel)
   if run.inRun then saveRun() end
   reminderStepAside() -- the game shows the floor name where our banner sits
@@ -5399,6 +5659,8 @@ mod:AddCallback(ModCallbacks.MC_POST_UPDATE, function()
     if not ok then logOnce("couldn't watch Lucky Pennies: " .. shortErr(err)) end
     ok, err = pcall(run.watchForms) -- after the pickups: it takes the spot from the item's banner
     if not ok then logOnce("couldn't watch transformations: " .. shortErr(err)) end
+    ok, err = pcall(run.watchFortunes)
+    if not ok then logOnce("couldn't watch for fortunes: " .. shortErr(err)) end
     ok, err = pcall(watchBag)
     if not ok then logOnce("couldn't watch the Bag of Crafting: " .. shortErr(err)) end
     local tLeft = perf.clock()

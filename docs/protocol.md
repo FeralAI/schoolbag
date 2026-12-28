@@ -173,6 +173,12 @@ what it should send changes, and on its first connection.
 
 - Send the `Items`, `PocketItems`, `Stages` and `Curses` categories (about 2,100
   strings). Sending more is harmless; repeats replace earlier text.
+- For the fortune paper (mod 0.8.3): `FORTUNE_GENERAL_1` to `_64`,
+  `FORTUNE_RULES_1` to `_8` and `FORTUNE_SEEDS_1` to `_69` (the string table's
+  `Fortune_General`, `Fortune_Rules` and `Fortune_Seeds` categories, whose
+  `Entry_N` keys take these prefixes), and `YOU_FEEL_BLESSED`. `|` is a line
+  break. `Fortune_Seeds` is empty in French: send the English. Without them no
+  fortune is drawn, and "You feel blessed!" is in English.
 - `/state` has `strings`, the number the mod holds. Send them whenever it's 0:
   on first connect, and again after the game restarts. A mod reload keeps them.
 - Until they arrive, the mod makes do: names become words from their codes

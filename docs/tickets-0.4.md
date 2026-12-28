@@ -1031,3 +1031,42 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - Mod version 0.8.2; CHANGELOG: a `### Mod 0.8.2` `#### Fixed` bullet above `### Mod 0.8.1` (0.8.1 is already uploaded), "Needs the Schoolbag mod" line per convention.
 - `docs/thor-queue.md`: new run, smelt two trinkets one at a time (higher-numbered first), quit and continue; order matches the game's.
 - Do **not** commit, push or upload.
+
+### T192 Mod 0.8.3: fortunes on the top screen while the HUD is hidden `built` (builder, Sonnet medium; mod, tools/artbundle, art repo, tests, docs)
+**Report (Sean, Dec 27, on the Thor):** the fortune machine's fortunes never show while Schoolbag hides the game's HUD. The game draws them with its HUD, and the mod has nothing in its place. Lost the same way: Fortune Cookie, Rules Card, "You feel blessed!".
+
+**Decided (Sean, Dec 27):** the mod draws the game's own fortune paper, exactly as the game does (mock-up A, exempt from more mock-ups). Not by showing the game's HUD, not even briefly. Mods can't read which line the game picked, so the mod picks at random from the same list. Picture and numbers: `schoolbag-art` `tools/mockups/3dsplus/fortunes-top-screen-2026-12-27/` (`out/A *.png`, README, `scripts/draw.py`).
+
+**Words** (`tools/artbundle/build_bundle.py`, then `schoolbag-art/art/strings/*.json`)
+- Bundle the string table's `Fortune_General` (64), `Fortune_Rules` (8) and `Fortune_Seeds` (69) categories, and the key `YOU_FEEL_BLESSED`. The three categories share the key names (`Entry_1`...), so store them as `FORTUNE_GENERAL_1`, `FORTUNE_RULES_1`, `FORTUNE_SEEDS_1`... `Fortune_Seeds` is empty in French: use the English. `|` in a string is a line break; keep it.
+- Only `art/strings/` may change in the art repo. If a full bundle run changes anything else, take only the strings.
+- The app sends every string in the file with `POST /strings`, so no Java change is expected. Confirm it.
+- An older app doesn't send them: then no fortune is drawn. "You feel blessed!" falls back to that English text.
+
+**Telling when** (from a decompile of the game, version not stated, so each has a fallback)
+- **Fortune machine** (slot 6.3): in the "Prize" animation it rolls its drop RNG once; low means a fortune, and nothing else happens. Any prize rolls at least twice more, plays `SOUND_SLOTSPAWN` and spawns a pickup, or explodes. So keep each machine's `GetDropRNG():GetSeed()` from the last update. When it changes while "Prize" plays and the machine is still there, it's a fortune if the new seed is exactly one `RNG:Next()` from the old one. The RNG's shift index isn't readable: try 0 to 80 with a scratch `RNG()` and remember the one that matched. If none matches, it's still a fortune if `SOUND_SLOTSPAWN` isn't playing and no pickup appeared that update.
+- With one step, new seed x 2.3283061589829401e-10 is the roll: under 0.02 is a line from `FORTUNE_SEEDS`, otherwise `FORTUNE_GENERAL`. In the fallback always `FORTUNE_GENERAL`.
+- **Fortune Cookie** (item 557, `MC_USE_ITEM`): a fortune, or one pickup, never both or neither. A fortune if the use spawned no pickup. `FORTUNE_GENERAL`.
+- **Rules Card** (card 44, `MC_USE_CARD`): always, `FORTUNE_RULES`. The card's name banner stays as it is; the paper goes over it.
+- **"You feel blessed!"**: `Level:GetAngelRoomChance()` goes up (by 0.1 or more; allow for rounding) between two updates in the same room, in a sacrifice room or a room with a confessional (slot 6.17). Entering a room or floor sets the baseline and shows nothing.
+- Pick with `math.random` or a scratch RNG. Never advance the game's own RNGs (the machine's, the item's, the seeds').
+- A new fortune replaces one still showing. Only drawn while the HUD is hidden, like the other banners. Move the offline reminder aside (`reminderStepAside`).
+
+**Drawing** (measured from Sean's Thor video, in game points)
+- `gfx/ui/ui_fortunepaper.anm2`, loaded from the player's game as the banner art is (ship nothing). Animation `Text`, `Text2` or `Text3` for 1, 2 or 3 lines (60, 81, 105 frames at 30 a second, the game's update rate). Position: middle of the screen, y 64. Its own see-through tint (200 of 255) comes with the file; don't add another.
+- Words in `font/upheaval.fnt` at scale 1, ink `INK`, each line centred on the middle of the screen. The first line's `DrawString` y is the paper's y less 16, then 21 lower for each line. A line wider than 270 points in that font is broken at the space that leaves the halves most even, so it takes the next paper size up; never more than 3 lines, and a line with no space stays as it is.
+- The words fly with the paper, as in the game: follow the .anm2's null, including its interpolated frames. Scale about the paper's anchor.
+- Hidden by the pause menu as the other banners are (`hiddenByPause`).
+- **Sound:** the game may or may not still play the paper's swish with its HUD hidden (unknown). The frame after the `SlideIn` event (frame 2) and `SlideOut` (6 frames before the end: 55, 76, 100), play `SOUND_PAPER_IN` (17) or `SOUND_PAPER_OUT` (18) only if it isn't already playing, and only while we're drawing.
+- If the sprite or font can't be loaded, show plain text as the other banners do.
+
+**Limits:** all new code in a function of its own or its own file (main chunk locals). Look for machines only when the room has them, and allocate nothing per update in rooms without one.
+
+**Acceptance**
+- A new `tests/check_fortunes.lua` covers: a machine fortune, a special seed (roll under 0.02), each kind of prize and an explosion (no paper), the fallback when no shift index matches, a cookie with and without a drop, the Rules Card, "You feel blessed!" in both rooms, no paper on entering a room or for a chance change elsewhere, nothing drawn with the HUD showing, no words from an older app, right animation, y and line positions for 1, 2 and 3 lines, one swish at most, and that the game's RNGs aren't advanced. The tests fail without the change.
+- `tools/check.sh all` passes. Say how many locals are left.
+- `art/strings/*.json`: only additions; all eight files have the 141 fortunes and `YOU_FEEL_BLESSED`.
+- Mod version 0.8.3 (`main.lua`, `metadata.xml`). CHANGELOG `## 0.8.1`: a `### Mod 0.8.3` block above `### Mod 0.8.2` with one `#### Fixed` bullet, and the "Needs the Schoolbag mod" line.
+- `docs/protocol.md`: the new strings. `ROADMAP.md`: the fortunes half of its "Fortunes and the Boss Rush wave count" line goes. README only if it lists this as a known problem.
+- `docs/thor-queue.md`: replace the fortune teller line with: a fortune shows and looks like the game's (compare with Game HUD on, 1 to 3 lines); a prize shows none; Fortune Cookie; Rules Card with its name banner; "You feel blessed!" from a sacrifice room and a confessional; the swish plays once.
+- Do **not** commit, push or upload, in either repo.

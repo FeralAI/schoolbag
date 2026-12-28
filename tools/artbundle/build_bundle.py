@@ -41,6 +41,41 @@ LANGS = {'English': 'en', 'Japanese': 'ja', 'Korean': 'ko', 'Chinese (Simple)': 
 CATEGORIES = {'Items', 'PocketItems', 'Stages', 'Curses', 'Players', 'Entities'}
 
 
+# T192: the mod draws the fortune paper. Each of these categories names its
+# keys Entry_1, Entry_2..., so the number gets the category's own prefix.
+FORTUNES = {'Fortune_General': 'FORTUNE_GENERAL_', 'Fortune_Rules': 'FORTUNE_RULES_',
+            'Fortune_Seeds': 'FORTUNE_SEEDS_'}
+
+
+def write_strings(table, out):
+    """The game's words, one file per language: <out>/strings/<lang>.json."""
+    st = ET.parse(table).getroot()
+    langs = {l.get('index'): l.get('name') for l in st.find('languages')}
+    words = {code: {} for code in LANGS.values()}
+    for cat in st.iter('category'):
+        fortune = FORTUNES.get(cat.get('name'))
+        for key in cat.iter('key'):
+            k = key.get('name')
+            if fortune:
+                k = fortune + k[len('Entry_'):]
+            # the mod's transformation banner (T175), whichever category they're in, and its
+            # "You feel blessed!" (T192)
+            elif cat.get('name') not in CATEGORIES and not k.startswith('TRANSFORMATION_') and k != 'YOU_FEEL_BLESSED':
+                continue
+            english = None
+            for i, s in enumerate(key.iter('string')):
+                code = LANGS.get(langs.get(str(i + 1)))  # index 0 is the key itself
+                if code == 'en':
+                    english = s.text
+                # a fortune a language lacks (the French seeds) is shown in English
+                text = s.text or (english if fortune else None)
+                if code and text:
+                    words[code][k] = text
+    for code, w in words.items():
+        json.dump(w, open(os.path.join(out, 'strings', code + '.json'), 'w'), ensure_ascii=False)
+    return words
+
+
 def anm2_frames(path):
     """{animation: (x, y, w, h)} for the first frame of each animation's first layer."""
     s = open(path, encoding='utf-8', errors='replace').read()
@@ -214,22 +249,7 @@ def main():
             data['pills'][e.get('id')] = {'name': e.get('name'), 'class': e.get('class')}
     json.dump(data, open(os.path.join(out, 'data', 'items.json'), 'w'), ensure_ascii=False)
 
-    # the game's words, one file per language
-    st = ET.parse(find(a.data, 'stringtable.sta')).getroot()
-    langs = {l.get('index'): l.get('name') for l in st.find('languages')}
-    words = {code: {} for code in LANGS.values()}
-    for cat in st.iter('category'):
-        for key in cat.iter('key'):
-            k = key.get('name')
-            # the mod's transformation banner (T175), whichever category they're in
-            if cat.get('name') not in CATEGORIES and not k.startswith('TRANSFORMATION_'):
-                continue
-            for i, s in enumerate(key.iter('string')):
-                code = LANGS.get(langs.get(str(i + 1)))  # index 0 is the key itself
-                if code and s.text:
-                    words[code][k] = s.text
-    for code, w in words.items():
-        json.dump(w, open(os.path.join(out, 'strings', code + '.json'), 'w'), ensure_ascii=False)
+    words = write_strings(find(a.data, 'stringtable.sta'), out)
 
     json.dump(regions, open(os.path.join(out, 'regions.json'), 'w'))
     # the welcome page's art and the hand lettering (adds to regions.json)

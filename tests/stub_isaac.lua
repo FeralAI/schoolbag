@@ -103,6 +103,7 @@ ModCallbacks = {
   MC_POST_GAME_STARTED = 15, MC_POST_GAME_END = 16, MC_PRE_GAME_EXIT = 17,
   MC_POST_NEW_LEVEL = 18, MC_USE_CARD = 5, MC_USE_PILL = 10,
   MC_POST_NEW_ROOM = 19, MC_PRE_PICKUP_COLLISION = 38,
+  MC_USE_ITEM = 3, MC_PRE_USE_ITEM = 23, MC_POST_PICKUP_INIT = 34,
 }
 CollectibleType = { COLLECTIBLE_HOLY_MANTLE = 313, COLLECTIBLE_GUPPYS_COLLAR = 212, COLLECTIBLE_BLANKET = 535,
   COLLECTIBLE_BAG_OF_CRAFTING = 710 }
@@ -402,6 +403,33 @@ function game:GetHUD() return hud end
 
 function Game() return game end
 function GetPtrHash(e) return e.hash or e end
+-- An xorshift RNG with the game's shape: SetSeed(seed, shift index 0..80), Next()
+-- gives the new seed. The shift triples are made up, one set per index. As in the
+-- game, a seed of 0 is refused.
+function RNG()
+  local seed, shift = 2853650767, 35
+  local r = {}
+  function r:SetSeed(s, i)
+    assert(math.type(s) == "integer" and s > 0 and s <= 0xffffffff, "RNG seed out of range")
+    assert(math.type(i) == "integer" and i >= 0 and i <= 80, "RNG shift index out of range")
+    seed, shift = s, i
+  end
+  function r:GetSeed() return seed end
+  function r:Next()
+    seed = seed ~ (seed >> (1 + shift % 9))
+    seed = (seed ~ (seed << (11 + shift // 9))) & 0xffffffff
+    seed = seed ~ (seed >> 7)
+    return seed
+  end
+  return r
+end
+-- W.sounds = { [SoundEffect] = true } are playing; W.played lists what the mod played
+function SFXManager()
+  return {
+    IsPlaying = function(_, id) return (W.sounds or {})[id] == true end,
+    Play = function(_, id) W.played = W.played or {} table.insert(W.played, id) end,
+  }
+end
 -- Like the game: a trigger the game has already read (its own Map press) isn't
 -- reported to mods, so only IsActionPressed sees the Map button; and mods never
 -- see the pause button.
@@ -420,6 +448,7 @@ Input = {
 -- the methods real pickups, slots and their sprites have (W.pickups and W.slots entries)
 ENTITY_MT = { __index = {
   Exists = function(e) return not e.removed end,
+  GetDropRNG = function(e) e.rng = e.rng or RNG() return e.rng end, -- every entity has one
   IsDead = function(e) return e.dead == true end,
   ToPickup = function(e)
     if e.Variant == nil or e.Variant >= 1000 then return nil end
@@ -436,6 +465,14 @@ Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
   GetItemConfig = function() return itemConfig end,
+  -- (spawner, type, variant, subtype); only the slots are counted here
+  CountEntities = function(_, t, v)
+    local n = 0
+    for _, e in ipairs(t == 6 and W.slots or {}) do
+      if v == nil or v == -1 or e.Variant == v then n = n + 1 end
+    end
+    return n
+  end,
   FindByType = function(t, v, sub)
     local out = {}
     if t == 894 or t == 960 then -- the Christmas present and tree (W.xmas: { type, variant }), T182

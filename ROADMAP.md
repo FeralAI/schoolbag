@@ -22,7 +22,7 @@ No dates are promised. Plans can change after testing on a real Thor.
 
 **The rest of the game's HUD**
 
-- Fortunes and the Boss Rush wave count, if hiding the game's HUD loses them.
+- The Boss Rush wave count, if hiding the game's HUD loses it.
 - More items whose picture changes.
 
 **Ideas, not designed yet**
