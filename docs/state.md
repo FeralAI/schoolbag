@@ -10,7 +10,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
 - T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
 ## Verified
-- T192: `check.sh mod` 28 passed, `check.sh app` 39 passed, CI's Mod workflow passed on 07121d6; stills match mock-up A pixel for pixel. Not run on the Thor.
+- T192: `check.sh mod` 28 passed, `check.sh app` 39 passed, CI's Mod workflow passed on 07121d6; stills match mock-up A pixel for pixel. On the Thor (Sean, Dec 27): a fortune machine's fortune shows with the HUD hidden (one play).
 - T187, T188: `check.sh app` 39 passed, CI's App workflow passed on 1ac0dd1, stills compared with the picks. A verifier found two touch bugs in T187, both fixed afterwards (not re-verified). Neither has run on the Thor.
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
@@ -28,7 +28,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `STATE_FULL_MAP_EFFECT` isn't read, so The World and the like may not light the map icons.
 - `check_boss_layout`, `check_mod`, SpotCheck and TuckCheck have each failed once and passed on reruns.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
-- T192 unproven: spotting a machine's fortune (one step of its drop RNG) comes from a decompile of unknown version; whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
+- T192 unproven: that a machine's prize never brings up the paper (the rule comes from a decompile of unknown version; one fortune was spotted on the Thor); whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
 - T192: Sean's saved run beside a fortune machine: a fortune and a prize, HUD hidden, with mod 0.8.3 and test build 190. Players on app 0.8.0 only get "You feel blessed!" until 0.8.1 is released.

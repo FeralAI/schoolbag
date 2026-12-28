@@ -113,7 +113,7 @@ Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-
 - [ ] T147: in the Void, every boss room is one small room on the Map (compare with the game's map), Delirium's too, also after entering it.
 
 ## What hiding the game's HUD loses (any build)
-- [ ] T192 (mod 0.8.3 and test build 190), fortunes with the HUD hidden: a fortune machine's fortune shows and looks like the game's (compare with Game HUD on; 1, 2 and 3 lines); a prize shows none; the swish plays once.
+- [ ] T192 (mod 0.8.3 and test build 190), fortunes with the HUD hidden: a fortune machine's fortune shows and looks like the game's (compare with Game HUD on; 1, 2 and 3 lines); a prize shows none; the swish plays once. (Sean, Dec 27: one play, one fortune, and the paper came up. Its look, the swish and a prize aren't reported yet.)
 - [ ] T192 (same): a Fortune Cookie that drops nothing shows a fortune; the Rules Card shows one over its name banner; "You feel blessed!" shows from a sacrifice room and from a confessional.
 - [ ] With Schoolbag running, start Boss Rush: does the wave count show on the top screen?
 
