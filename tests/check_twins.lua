@@ -300,6 +300,37 @@ h = hearts(mix({ GetMaxHearts = ret(4), GetHearts = ret(4), GetEternalHearts = r
 white = whiteOf(last)
 check(#white == 1 and white[1].anim == "Left" and plainDraw(white[1]) and near(white[1].x, 349)
   and near(white[1].x, h[2].x) and near(white[1].y, h[2].y), "Esau's, on the left: the white half's left side")
+h = hearts(mix({ GetSoulHearts = ret(4), GetEternalHearts = ret(1) }), "esau")
+white = whiteOf(last)
+check(#white == 1 and white[1].anim == "Left" and plainDraw(white[1]) and near(white[1].x, h[1].x) and near(white[1].y, h[1].y),
+  "Esau with soul hearts only: the white half's left side on his first heart")
+do -- each twin his own count
+  local function eternal(o, n) o.GetEternalHearts = ret(n) return o end
+  local mine = eternal(mix({ GetSoulHearts = ret(4) }), 0)
+  for k, v in pairs(mine) do esau[k] = v end
+  hearts(eternal(mix({ GetSoulHearts = ret(2) }), 1))
+  white = whiteOf(last)
+  check(#white == 1 and white[1].anim == "Right", "Jacob has an eternal heart, Esau none: one white half, Jacob's (" .. #white .. ")")
+  for k in pairs(mine) do esau[k] = nil end
+  for k, v in pairs(eternal(mix({ GetSoulHearts = ret(2) }), 1)) do esau[k] = v end
+  hearts(eternal(mix({ GetSoulHearts = ret(2) }), 0))
+  white = whiteOf(last)
+  check(#white == 1 and white[1].anim == "Left", "and Esau's alone (" .. #white .. ")")
+  for k in pairs(mine) do esau[k] = nil end
+  esau.GetEternalHearts = nil
+  W.curses = 8
+  hearts(eternal(mix({ GetMaxHearts = ret(4), GetHearts = ret(4), GetExtraLives = ret(2) }), 1))
+  local all = heartsOf(last) -- Jacob's, then Esau's
+  check(bodies(all) == "CurseHeart CurseHeart" and all[1].x < 200 and all[2].x > 200 and #whiteOf(last) == 0,
+    "Curse of the Unknown: one ? heart each, nothing of their health (" .. bodies(all) .. ")")
+  check(all[1].flip == false and all[2] and all[2].flip == false, "neither ? is mirrored")
+  local said = 0
+  for _, x in ipairs(last) do if x.text and x.text:sub(1, 1) == "x" then said = said + 1 end end
+  check(said == 0, "and no extra lives")
+  W.curses = 0
+  h = hearts(eternal(mix({ GetMaxHearts = ret(4), GetHearts = ret(4) }), 1))
+  check(bodies(h) == "RedHeartFull RedHeartFull" and #whiteOf(last) >= 1, "the curse gone: back (" .. bodies(h) .. ")")
+end
 h = hearts(mix({ GetSoulHearts = ret(3), GetBlackHearts = ret(2), GetBoneHearts = ret(1), GetMaxHearts = ret(2), GetHearts = ret(3),
   IsBoneHeart = function(_, k) return k == 1 end }))
 check(bodies(h) == "RedHeartFull BlueHeartFull BoneHeartHalf BlackHeartHalf", "bone and soul hearts in the order picked up: " .. bodies(h))

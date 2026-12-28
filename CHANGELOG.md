@@ -8,7 +8,14 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 28, 2026.
 
-Needs the Schoolbag mod 0.8.6 (Workshop).
+Needs the Schoolbag mod 0.8.7 (Workshop).
+
+### Mod 0.8.7
+
+#### Fixed
+
+- The eternal heart now shows on your first heart when you have only soul or black hearts and the game’s HUD is hidden.
+- Curse of the Unknown now hides Jacob and Esau’s hearts and extra lives when the game’s HUD is hidden.
 
 ### Mod 0.8.6
 

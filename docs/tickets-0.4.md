@@ -1181,3 +1181,16 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - Mod version 0.8.6 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a new `## 0.8.3` above `## 0.8.2`, "Needs the Schoolbag mod 0.8.6 (Workshop).", a `### Mod 0.8.6` block with one Fixed bullet. The app and its `versionName` don't change.
 - `docs/thor-queue.md`: replace the Issue #3 eternal heart line with a check for mod 0.8.6 (HUD hidden, white on the right half of the last red heart, nothing sticking out; also with that heart full).
 - Do **not** commit, push or upload.
+
+### T197 Mod 0.8.7: eternal heart with no red or bone containers `built` (Dec 28; builder, Sonnet medium; mod, tests, docs)
+
+**Evidence** (Sean on the Thor, Dec 28, mod 0.8.5): with only soul hearts and one eternal heart, the game's HUD shows the eternal half on the **right side of the first soul heart**. Schoolbag draws nothing. `heartRow` in `main.lua` only marks an entry in `redSlots`, so with none the eternal heart is dropped. 0.8.6 (T196) changed only the drawing, not this.
+
+**Fix.** With an eternal heart, no red or bone container, and a heart in the row: mark the **first** heart in the row. With containers, as now (the last one). The Keeper rule stays. Shields are not hearts and are never marked. A black heart in first place is treated like a soul heart (assumed, not seen in the game). The mark must survive the gold and rotten passes. Also check whether the app's `Hearts.java` has the same rule for older mods; report it, don't change the app.
+
+**Acceptance**
+- `tests/check_hearts.lua`: soul only, black only, several soul hearts (only the first), shields with no hearts (none marked), with containers unchanged, Keeper unchanged. Esau (`check_twins.lua`) if cheap: the flipped side.
+- Anything that treats eternal entries specially (such as the draining-heart pulse) still behaves.
+- `tools/check.sh mod` passes. Mod version 0.8.7 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a `### Mod 0.8.7` block above `### Mod 0.8.6` under `## 0.8.3`, one Fixed bullet; the "Needs the Schoolbag mod" line says 0.8.7.
+- `docs/thor-queue.md`: add the soul-hearts-only case (mod 0.8.7) to the eternal heart line.
+- Do **not** commit, push or upload.

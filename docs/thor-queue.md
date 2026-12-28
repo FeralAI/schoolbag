@@ -9,7 +9,8 @@ Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
-- [ ] Issue #3, eternal heart (mod 0.8.6): with the HUD hidden, the white half shows on the right half of the last red heart and nothing sticks out past the heart; also with that heart full. Fate, Act of Contrition or `spawn 5.10.4` give one.
+- [ ] Issue #3, eternal heart (mod 0.8.7, after upload): with the HUD hidden, the white half shows on the right half of the last red heart and nothing sticks out past the heart; also with that heart full. And with only soul hearts (mod 0.8.7): the white half is on the right half of the first one. Fate, Act of Contrition or `spawn 5.10.4` give one.
+- [ ] T197 (mod 0.8.7, after upload): Jacob and Esau under Curse of the Unknown with the HUD hidden show one ? heart each and no extra lives (`--luadebug` console: `curse 8`).
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
 - [ ] Issue #3, pocket active with a pill or card (such as Tainted Magdalene's Yum Heart, HUD showing): screenshot both screens, press Drop, screenshot again. How does the game show which one is in use, and does anything change on the bottom screen?
 - [ ] T190 (mod 0.8.1, after upload): smelt Lazy Worm and Petrified Poop; both show on My Stuff! after the items, and stay after quit and continue. With Mom's Box and a golden trinket held, nothing you don't have shows.

@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.6"
+local VERSION = "0.8.7"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -5109,8 +5109,12 @@ local function heartRow(h, keeper)
     local at = fullRed[#fullRed + 1 - i]
     row[at] = { name = row[at].name:sub(1, 4) == "Bone" and "RottenBoneHeartFull" or "RottenHeartFull" }
   end
-  -- an eternal heart sits on the last container or bone heart
-  if h.eternalHearts > 0 and #redSlots > 0 and not keeper then row[redSlots[#redSlots][1]].eternal = true end
+  -- an eternal heart sits on the last container or bone heart; with neither, on
+  -- the first heart (a soul or black one), as the game shows it
+  if h.eternalHearts > 0 and not keeper then
+    local at = #redSlots > 0 and redSlots[#redSlots][1] or 1
+    if row[at] then row[at].eternal = true end
+  end
   -- gold hearts: an outline over the rightmost hearts
   local g = h.goldenHearts
   for i = #row, 1, -1 do
@@ -5288,20 +5292,24 @@ local function sameList(a, b)
   return true
 end
 
-local function buildCorner(p, prev)
+local function buildCorner(p, prev, unknown)
   local c = { p = p, row = nil, lives = 0 }
   for _, a in ipairs(activesInfo(p)) do
     if a.slot == 0 then c.main = a elseif a.slot == 1 then c.second = a end
   end
-  local h, kinds = healthInfo(p), shieldsInfo(p)
-  if prev and sameHealth(prev.h, h) and sameList(prev.kinds, kinds) then
-    c.row = prev.row
+  if unknown then -- the game hides the health, so one `?` heart, no lives
+    c.row = { { name = "CurseHeart" } }
   else
-    c.row = heartRow(h)
-    for _, kind in ipairs(kinds) do c.row[#c.row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+    local h, kinds = healthInfo(p), shieldsInfo(p)
+    if prev and prev.h and sameHealth(prev.h, h) and sameList(prev.kinds, kinds) then
+      c.row = prev.row
+    else
+      c.row = heartRow(h)
+      for _, kind in ipairs(kinds) do c.row[#c.row + 1] = { name = SHIELD_ART[kind] or "HolyMantle" } end
+    end
+    c.h, c.kinds = h, kinds
+    c.lives = p:GetExtraLives()
   end
-  c.h, c.kinds = h, kinds
-  c.lives = p:GetExtraLives()
   -- the row (T148): trinkets and pocket items, a pocket active left out
   c.trinkets = try(trinketsInfo, p) or {}
   c.pockets = try(pocketsInfo, p) or {}
@@ -5322,8 +5330,11 @@ local function buildCorners(frame, prev)
       if t == PLAYER_JACOB then jacob = jacob or p elseif t == PLAYER_ESAU then esau = esau or p end
     end
   end
-  if jacob then m.jacob = buildCorner(jacob, prev and prev.jacob) end
-  if esau then m.esau = buildCorner(esau, prev and prev.esau) end
+  local level = callOf(game.GetLevel, game)
+  local curses = level and callOf(level.GetCurses, level) or 0
+  local unknown = curses & K.CURSE_UNKNOWN ~= 0
+  if jacob then m.jacob = buildCorner(jacob, prev and prev.jacob, unknown) end
+  if esau then m.esau = buildCorner(esau, prev and prev.esau, unknown) end
   return m
 end
 
@@ -5521,7 +5532,9 @@ local function drawCorner(art, side, c)
   end
   local flip = side == "esau"
   local row = c.row
-  for i = 1, #row do drawHeart(art.hearts, row[i], sp.hearts[i], flip) end
+  for i = 1, #row do -- (the `?` is never mirrored)
+    drawHeart(art.hearts, row[i], sp.hearts[i], flip and row[i].name ~= "CurseHeart")
+  end
   -- extra lives, beside the first row's end
   if sp.text then
     art.font:DrawString(sp.text, sp.textX, sp.textY, WHITE_K, 0, false)

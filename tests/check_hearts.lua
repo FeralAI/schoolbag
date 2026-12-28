@@ -234,6 +234,30 @@ local white = whiteOf()
 check(names(h) == "RedHeartFull RedHeartFull" and #white == 1 and white[1].anim == "Right" and plainDraw(white[1])
   and near(white[1].x, h[2].x) and near(white[1].y, h[2].y) and near(white[1].scale, K4),
   "eternal: our white half's right side at the last container, at the same scale, not flipped or clamped")
+-- with no red or bone containers the eternal heart is on the first heart in the row
+local function onFirst(list, what)
+  local w = whiteOf()
+  check(#w == 1 and w[1].anim == "Right" and plainDraw(w[1]) and near(w[1].x, list[1].x) and near(w[1].y, list[1].y),
+    "eternal with no containers, " .. what .. ": the white half on the first heart only (" .. #w .. ")")
+end
+h = kinds({ GetSoulHearts = ret(2), GetEternalHearts = ret(1) })
+check(names(h) == "BlueHeartFull", "one soul heart: " .. names(h))
+onFirst(h, "one soul heart")
+h = kinds({ GetSoulHearts = ret(1), GetEternalHearts = ret(1) })
+onFirst(h, "half a soul heart")
+h = kinds({ GetSoulHearts = ret(6), GetEternalHearts = ret(1) })
+check(#h == 3, "three soul hearts: " .. names(h))
+onFirst(h, "three soul hearts")
+h = kinds({ GetSoulHearts = ret(4), GetBlackHearts = ret(3), GetEternalHearts = ret(1) })
+check(names(h) == "BlackHeartFull BlackHeartFull", "black only: " .. names(h))
+onFirst(h, "black hearts")
+h = kinds({ GetSoulHearts = ret(2), GetGoldenHearts = ret(1), GetEternalHearts = ret(1) })
+check(has(h, "GoldHeartOverlay"), "with a gold heart too: " .. names(h))
+onFirst(h, "a gold soul heart")
+W.items[313], W.effectsMantle = 1, 1
+h = kinds({ GetEternalHearts = ret(1) })
+check(names(h) == "HolyMantle" and #whiteOf() == 0, "shields with no hearts are not marked: " .. names(h))
+W.items[313], W.effectsMantle = nil, 0
 h = kinds({ GetSoulHearts = ret(3), GetBlackHearts = ret(2), GetBoneHearts = ret(1), GetMaxHearts = ret(2), GetHearts = ret(3),
   IsBoneHeart = function(_, k) return k == 1 end })
 check(names(h) == "RedHeartFull BlueHeartFull BoneHeartHalf BlackHeartHalf", "soul, black and bone in the order picked up: " .. names(h))
@@ -243,6 +267,63 @@ W.items[313], W.effectsMantle = 1, 1
 h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
 check(names(h) == "RedHeartFull HolyMantle", "shield: " .. names(h))
 W.items[313], W.effectsMantle = nil, 0
+
+print("the eternal heart in every other layout (T197)")
+do
+  local function marked(over, at, what)
+    over.GetEternalHearts = over.GetEternalHearts or ret(1)
+    local hh = kinds(over)
+    local w, bare = whiteOf(), {}
+    for _, x in ipairs(hh) do if x.anim ~= "GoldHeartOverlay" then bare[#bare + 1] = x end end
+    hh = bare
+    check(#w == 1 and hh[at] and near(w[1].x, hh[at].x) and near(w[1].y, hh[at].y) and w[1].anim == "Right" and plainDraw(w[1]),
+      what .. ": the white half on heart " .. at .. " only (" .. names(hh) .. "; " .. #w .. ")")
+    return hh
+  end
+  marked({ GetMaxHearts = ret(6), GetHearts = ret(6) }, 3, "full red")
+  marked({ GetMaxHearts = ret(6), GetHearts = ret(5) }, 3, "half red last")
+  marked({ GetMaxHearts = ret(6), GetHearts = ret(2) }, 3, "empty last container")
+  marked({ GetMaxHearts = ret(4), GetHearts = ret(4), GetSoulHearts = ret(4), GetBlackHearts = ret(2) }, 2,
+    "red, then soul and black: the last container")
+  marked({ GetBoneHearts = ret(2), GetHearts = ret(4), IsBoneHeart = ret(true) }, 2, "full bone hearts, no containers")
+  marked({ GetBoneHearts = ret(2), IsBoneHeart = ret(true) }, 2, "empty bone hearts")
+  marked({ GetBoneHearts = ret(1), GetHearts = ret(2), GetRottenHearts = ret(1), IsBoneHeart = ret(true) }, 1, "a rotten bone heart")
+  marked({ GetMaxHearts = ret(4), GetHearts = ret(4), GetRottenHearts = ret(1) }, 2, "a rotten heart")
+  marked({ GetMaxHearts = ret(4), GetHearts = ret(4), GetGoldenHearts = ret(2) }, 2, "gold hearts")
+  marked({ GetMaxHearts = ret(4), GetHearts = ret(4), GetBrokenHearts = ret(2) }, 2, "broken hearts after it")
+  marked({ GetSoulHearts = ret(2), GetBrokenHearts = ret(2) }, 1, "soul and broken hearts")
+  -- the game's order when bone and soul hearts mix and there are no red containers: an assumption, not seen
+  marked({ GetSoulHearts = ret(2), GetBoneHearts = ret(1), IsBoneHeart = function(_, k) return k == 1 end }, 2,
+    "soul then bone: the bone heart")
+  W.items[313], W.effectsMantle = 1, 1
+  marked({ GetSoulHearts = ret(4) }, 1, "soul hearts and a shield")
+  W.items[313], W.effectsMantle = nil, 0
+  marked({ GetMaxHearts = ret(16), GetHearts = ret(16) }, 8, "a second row")
+  marked({ GetSoulHearts = ret(16) }, 1, "two rows of soul hearts")
+  local hh = marked({ GetSoulHearts = ret(2), GetExtraLives = ret(2) }, 1, "with extra lives")
+  local lives = texts(calls)
+  kinds({ GetSoulHearts = ret(2), GetExtraLives = ret(2) })
+  local plain = texts(calls)
+  check(#lives == 1 and #plain == 1 and lives[1].text == "x2" and near(lives[1].x, plain[1].x) and near(lives[1].y, plain[1].y),
+    "and the xN text stays where it was")
+  hh = kinds({ GetSoulHearts = ret(2) })
+  check(#whiteOf() == 0, "no eternal heart, no white half")
+  W.playerType = 22
+  marked({ GetMaxHearts = ret(8), GetHearts = ret(8) }, 4, "Tainted Magdalene's draining hearts")
+  marked({ GetSoulHearts = ret(4) }, 1, "Tainted Magdalene with soul hearts only")
+  W.playerType = 0
+  W.curses = 1 | 8
+  hh = kinds({ GetSoulHearts = ret(2), GetEternalHearts = ret(1) })
+  check(#hh == 1 and hh[1].anim == "CurseHeart" and #whiteOf() == 0, "Curse of the Unknown: no white half")
+  W.curses = 1
+  local t = 1000
+  Isaac.GetTime = function() t = t + 1000 return t end
+  W.nullEffect, W.effectsMantle = true, 1
+  marked({ GetSoulHearts = ret(4) }, 2, "the white-fire form: after the mantle")
+  W.nullEffect, W.effectsMantle = false, 0
+  kinds({ GetSoulHearts = ret(4) })
+  Isaac.GetTime = function() return 0 end
+end
 
 print("The Lost's Holy Mantle (H1b)")
 local NOHEART = { GetMaxHearts = ret(0), GetHearts = ret(0), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0) }
@@ -275,6 +356,8 @@ W.playerType = 14
 h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(3), GetBrokenHearts = ret(1), GetEternalHearts = ret(1) })
 check(names(h) == "CoinHeartFull CoinHeartHalf CoinEmpty BrokenCoinHeart", "full, half, empty coin and a broken one, no eternal: " .. names(h))
 check(#whiteOf() == 0, "Keeper gets no eternal overlay")
+h = kinds({ GetSoulHearts = ret(2), GetEternalHearts = ret(1) })
+check(#whiteOf() == 0, "not even with no coins")
 W.playerType = 33
 h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
 check(names(h) == "CoinHeartFull", "Tainted Keeper too: " .. names(h))
@@ -429,6 +512,20 @@ do
   soulHealth = 4
   hh = with(forgotten, function() return hearts(frame()) end)
   check(#hh == 6, "a change to the other form alone redraws the row (" .. #hh .. ")")
+  -- each form's own count marks its own row (what the game reports for the other form is not verified)
+  local function whites() local o = {} for _, x in ipairs(calls) do if x.path == "gfx/ui/schoolbag_white_half.anm2" then o[#o + 1] = x end end return o end
+  forgotten.GetEternalHearts = ret(1)
+  function sub:GetEternalHearts() return 0 end
+  hh = with(forgotten, function() return hearts(frame()) end)
+  local w = whites()
+  check(#w == 1 and near(w[1].x, hh[4].x) and near(w[1].y, hh[4].y), "The Forgotten's eternal heart: on his last bone heart")
+  forgotten.GetEternalHearts = ret(0)
+  function sub:GetEternalHearts() return 1 end
+  hh = with(forgotten, function() return hearts(frame()) end)
+  w = whites()
+  check(#w == 1 and near(w[1].x, hh[5].x) and near(w[1].y, hh[5].y) and near(w[1].color.a, 0.45),
+    "the Soul's eternal heart: on his first heart, faded with it (" .. #w .. ")")
+  function sub:GetEternalHearts() return 0 end
   W.curses = 1 | 8
   hh = with(forgotten, function() return hearts(frame()) end)
   check(#hh == 1 and hh[1].anim == "CurseHeart", "Curse of the Unknown: only the ? heart")
