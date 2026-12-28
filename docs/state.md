@@ -31,6 +31,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
+- 0.9.0: T207 (pocket actives), T208 (stat notice), T209 (colour picker) are written, picks made Dec 28, not started. First: Sean's go on uploading 0.8.9 and releasing 0.8.3.
 - Upload 0.8.9 only on Sean's go (run the verifier first if he asks). Then a second boss in one session, to see whether the first-draw spike is a one-time load.
 - Sean: Continues passed (five, Dec 28); the `timings` line after a fresh launch is still welcome. App 0.8.2 was released without a test build; it runs well on the Thor so far (Dec 28). Still to confirm: banners have their words after reopening Schoolbag mid-run, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only).
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).

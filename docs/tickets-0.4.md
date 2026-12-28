@@ -1300,3 +1300,35 @@ Sean, Dec 28: going into the Member Card shop (the gold card; down from a shop a
 - If something can't be told apart without the device, say so and don't guess; put it in `docs/thor-queue.md`.
 - Acceptance: tests that fail without the change for the card shop in and out and for each other case fixed; a real pause still gives `pauseScreen`. `tools/check.sh mod` passes (`check_boss_layout` takes about 9 minutes: background, long limit), `check_perf` ceilings not raised.
 - Version stays mod 0.8.9 (pushed, **not uploaded**; do not upload). CHANGELOG `#### Fixed` bullet in `### Mod 0.8.9`, player words. Add to the 0.8.9 block of `docs/thor-queue.md`; update the `pauseScreen` row in `docs/protocol.md` if the rule changes. Commit and push to `main`.
+
+## 0.9.0 (Sean, Dec 28 2026)
+
+Picks were made from mock-ups in `schoolbag-art` `tools/mockups/3dsplus/` (folders end `-2026-12-28`). Each ticket: `tools/check.sh app` passes, look at a `Render` still (hearts left out), CHANGELOG bullet under `## 0.9.0` in player words. Version: the plan is to release 0.8.3 first; then the first of these raises `versionName` to 0.9.0 (`versionCode` with it). If 0.8.3 is not released when work starts, ask Sean whether to fold it into 0.9.0. No release without his word.
+
+### T207 App: pocket actives in the pocket spot, row under `open` (builder, Sonnet high; app, dev checks, docs)
+Today the pocket active sits above the trinkets (`core/PocketActive.java`, `Hud.pocketActive`, T160) and nothing shows whether it or a pill or card is in use.
+- Order: as `docs/spec-hud-gaps.md` item 4: new `core/Pockets.list(player)` walks pocket slots 0 to 3, using the `pockets[]` entry with that `slot`, else the next active from `actives[]` slots 2 then 3. App only; don't change what the mod sends. Use it everywhere item 4 lists. The T160 spot goes. The order still needs a Thor check (below).
+- Layout: the first entry is large in the top-right pocket spot; the others are in one row beneath it (24 px under, 14 px apart, 4x), right-aligned, the next in line leftmost. A pill or card in the large spot keeps today's size (9x).
+- Active in the large spot: per item, the largest whole zoom from 9x down to 6x at which item and bar leave at least 10 px clear of the parchment's black outline; right edge 1228, top 24. Charge bar on its left, 8 px away, as tall as the item. Below 6x only for art that doesn't fit at 6x. Bag of Crafting, Hold and the Dice Bag die have no bar.
+- Expected (schoolbag-art `pocket-stack-2026-12-28/out/pocket-best-fit.png`, `scripts/fit.py`): 45 Yum Heart and 706 Abyss 6x; 705 Dark Arts, 722 Anima Sola, 712 Lemegeton 7x; 711 Flip and 710 Bag 8x; 713 Sumptorium and 715 Hold 9x.
+- An active waiting in the row is 4x and keeps a small bar.
+- No title when an active is in the large spot. Pills, cards, runes and Cracked Key keep theirs.
+- Passive icons start below the row. The switch animation covers any mix of actives, pills and cards.
+- Acceptance: a dev check that lists the order for: active alone; active + 1 and + 2 pills/cards (pocket in each position); Dice Bag die beside an active; no active (unchanged from today). The nine sizes above, checked against the parchment. Stills for Yum Heart with two pills, Dark Arts with a card, and no active.
+- Thor (add to `docs/thor-queue.md`): as Tainted Magdalene with a pill, both screens match; press Drop, they still match.
+
+### T208 App: a stat change takes over the time line `open` (builder, Sonnet medium; app, docs)
+- When damage, speed, tears, range, shot speed or luck changes, the time line under the sheet shows icon + signed change (`+1.00`) for about 2.5 s with a short fade, then the time returns. Stat icons are the Notes tab's (`stat_*` regions); changes are already tracked in `core/Chances.java` (`track`, `ui.changes`).
+- One change: 4x, centred on the sheet, clock font. Several: side by side (icon gap 3×zoom, between stats 14×zoom); if the line is wider than 700 px drop to 3x. More than three: three, then the rest.
+- Up in the clock's ink `#463A38`, down `#8E2A22`. Nothing near the sheet's edges. Mock-up: `stat-time-line-2026-12-28/` (B).
+- No notice on a new run, character switch or continue. Jacob & Esau: Jacob's changes only (Esau's stay on Notes). Deal and planetarium chances stay on Notes.
+- In Greed, or when the Map's info line has the place, keep the info line and show no notice unless the spot is free (check the Greed still; say what you did).
+- The long-press area (`TIME_AREA`) keeps working.
+- Acceptance: stills for one up, one down, three at once; a check that the three-change line stays inside 700 px.
+
+### T209 App: colour picker on the parchment `open` (builder, Sonnet medium; app, dev checks, docs)
+Replaces the `paint_popup` scrap (`core/Palette.java`, `core/Ink.java`, T187/T188). The paint scrap with its blots stays.
+- The rainbow blot fades out what's on the main parchment and fades the picker in on it (about 150 ms each); closing reverses it.
+- Look: `colour-picker-doodle-2026-12-28/out/doodle-pencil.png`, script `scripts/pickers2.py`. Screen px: square 300,288 to 840,762 (18×16 cells), hue strip 888,288 to 960,762 (12 steps), colour bar 348,810 to 816,870. Each is filled to a hand-wobbled outline in pencil `#806C5E` (6 px blocks, two passes, 30 px overshoot). Markers: a square on the field (30×30) and a rectangle on the strip (84×34), 4 px black outside 6 px pale. Keep it clear of the active item and its bar. No random change between frames.
+- Choosing: the hue strip keeps it open; lifting from the square or tapping the colour bar picks and closes; a tap outside or the rainbow blot again closes without drawing a mark.
+- Acceptance: the existing popup touch checks updated to the new boxes; stills closed, open, and open with an active item held.
