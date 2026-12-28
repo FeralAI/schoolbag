@@ -137,7 +137,7 @@ Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage W
 ## What hiding the game's HUD loses (any build)
 - [ ] T192 (mod 0.8.3 and test build 190), fortunes with the HUD hidden: a fortune machine's fortune shows and looks like the game's (compare with Game HUD on; 1, 2 and 3 lines); a prize shows none; the swish plays once. (Sean, Dec 27: fortunes show and look good, a prize shows no paper. Left: the swish, and a 3-line one.) With mod 0.8.4 (T193): is the paper solid enough now?
 - [ ] T192 (same): a Fortune Cookie that drops nothing shows a fortune; the Rules Card shows one over its name banner; "You feel blessed!" shows from a sacrifice room and from a confessional.
-- [ ] With Schoolbag running, start Boss Rush: does the wave count show on the top screen?
+- [x] With Schoolbag running, start Boss Rush: does the wave count show on the top screen? No, it is hidden (Sean, Dec 28).
 
 ## Jacob & Esau's trinkets and pocket items (needs mod 0.7.16 uploaded)
 - [ ] T148: compare with the game's own HUD, in both "Jacob+Esau Controls" settings, with and without Drop: one and two trinkets (order), two pocket items (the tiny one), a pill (unknown "???" and known, its picture), a rune or soul stone (its picture), names in place, hearts clear of the bars, HUD Offset 0 and 10.

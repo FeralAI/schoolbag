@@ -29,7 +29,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - `check_boss_layout`, `check_mod`, SpotCheck and TuckCheck have each failed once and passed on reruns.
 - T148: pickup animation names, two-trinket order and fading come from code and other mods. T125: no early fade on the first run after launch; closing on the death screen leaves that run showing.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
-- The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
+- The Boss Rush wave count is hidden with the game's HUD (Sean, Dec 28). Boss Rush and Hush countdowns are dropped (Sean, Dec 28). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
 - 0.9.0: Thor tests for T207 to T210 (`thor-queue.md`); test build only when Sean asks. Release docs pass: README still mentions the paint scrap and the Greed wave; `cut_paint.py` still cuts art nothing draws.
 - Thor test of 0.8.9; then a second boss in one session, to see whether the first-draw spike is a one-time load.

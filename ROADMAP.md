@@ -34,13 +34,12 @@ Built, being tested before release.
 
 **The rest of the game's HUD**
 
-- The Boss Rush wave count, if hiding the game's HUD loses it.
+- The Boss Rush wave count, which is hidden along with the game's HUD.
 - More items whose picture changes.
 - The Greed Mode wave number, in a new place.
 
 **Ideas, not designed yet**
 
-- Boss Rush and Hush countdowns.
 - Jacob and Esau's flashes for hits and full charges.
 
 ## Known issues
