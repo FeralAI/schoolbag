@@ -1327,7 +1327,7 @@ The pocket active sat above the trinkets (T160) and nothing showed whether it or
 - The long-press area (`TIME_AREA`) keeps working.
 - Acceptance: stills for one up, one down, three at once; a check that the three-change line stays inside 700 px.
 
-### T209 App: colour picker on the parchment `open` (builder, Sonnet medium; app, dev checks, docs)
+### T209 App: colour picker on the parchment `built` (builder, Sonnet medium; app, dev checks, docs)
 Replaces the `paint_popup` scrap (`core/Palette.java`, `core/Ink.java`, T187/T188). The paint scrap with its blots stays.
 - The rainbow blot fades out what's on the main parchment and fades the picker in on it (about 150 ms each); closing reverses it.
 - Look: `colour-picker-doodle-2026-12-28/out/doodle-pencil.png`, script `scripts/pickers2.py`. Screen px: square 300,288 to 840,762 (18×16 cells), hue strip 888,288 to 960,762 (12 steps), colour bar 348,810 to 816,870. Each is filled to a hand-wobbled outline in pencil `#806C5E` (6 px blocks, two passes, 30 px overshoot). Markers: a square on the field (30×30) and a rectangle on the strip (84×34), 4 px black outside 6 px pale. Keep it clear of the active item and its bar. No random change between frames.

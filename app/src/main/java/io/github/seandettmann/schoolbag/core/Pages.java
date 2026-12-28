@@ -101,10 +101,15 @@ final class Pages {
     static void draw(Hud h) {
         Painter p = h.p();
         Hand.Kit k = Hand.kit(p);
-        if (k == null) { plain(h, true); return; }
-        wall(h, k, 1f);
-        Hud.sheet(p);
-        contents(h, k);
+        if (k != null) {
+            wall(h, k, 1f);
+            Hud.sheet(p);
+        }
+        float onPage = h.pickerStep(false);   // T209: the icons stay as they are
+        if (onPage < 1f) p.group(onPage);
+        if (k == null) plain(h, true); else contents(h, k);
+        if (onPage < 1f) p.endGroup();
+        if (k != null) icons(h);   // after the page, so its own taps come first
     }
 
     /**
@@ -122,6 +127,7 @@ final class Pages {
         Hand.Kit k = Hand.kit(p);
         if (alpha < 1f) p.group(alpha);
         if (k == null) plain(h, false); else contents(h, k);
+        if (k != null) icons(h);
         if (alpha < 1f) p.endGroup();
     }
 
@@ -146,7 +152,6 @@ final class Pages {
             case "details": PerfPages.details(h); break;
             default: home(h, k);
         }
-        icons(h);   // after the page, so its own taps come first
     }
 
     /** Without the welcome art in the bundle: the wall's colour and Isaac's line. */

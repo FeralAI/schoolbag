@@ -73,7 +73,8 @@ import java.util.Map;
  *                     (Esau's own: tears/1:0.5)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
  *   color=RRGGBB      T187: the chosen colour (with draw=1); strokes drawn by these arguments take it
- *   popup=1           T187: the any-colour popup open (with draw=1; color= is left as it says)
+ *   popup=1           T187: the any-colour picker open (with draw=1; color= is left as it says)
+ *   popupms=<ms>      T209: with popup=1, how long ago it was opened (default 1000: faded in; 100 is the page going, 200 the picker coming)
  *   strokes=ay        T187: the draw-colour mock-up's marks (red, one black; color= then applies to nothing else);
  *                     strokes=ayz adds its orange zigzag
  *   lang=<code>       the game's words in that language (strings/<code>.json); English otherwise
@@ -371,6 +372,8 @@ public final class Render {
                 int c = ink.color;
                 ink.pickBlot(5);
                 if (opt.containsKey("color")) ink.color = c;
+                // T209: a frame as the fade starts, popupms before the one saved (300 and up: all in)
+                Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(opt.getOrDefault("popupms", "1000")));
             }
             if (opt.containsKey("ring")) { String[] c = opt.get("ring").split(","); ink.previewRing(Float.parseFloat(c[0]), Float.parseFloat(c[1])); }
         }

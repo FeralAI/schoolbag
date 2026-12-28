@@ -25,7 +25,7 @@ import java.util.Map;
  *
  * T187: lines are hard-edged blocks on a BLOCK point grid (a block is filled when about half of it is covered), fixed to the
  * screen or, on the Map's rooms, to the drawing. Each line keeps the colour it was drawn in; the colour chosen (one for all pages,
- * black at the app's start) is picked from the paint scrap and its popup (Palette).
+ * black at the app's start) is picked from the paint scrap and its picker (Palette).
  *
  * T155: each layer keeps its strokes (tool, mode or size, points) as well as its pixels, so a two-finger tap in draw mode undoes
  * the last one by drawing the rest again. The history goes when the layer clears; there is no redo.
@@ -359,13 +359,20 @@ public final class Ink {
 
     // ---- the colour (T187; Palette draws it): in memory only ----
 
-    /** The colour new lines are drawn in, and the last custom one, with its hue (0 to 11) and cell in the popup. */
+    /** The colour new lines are drawn in, and the last custom one, with its hue (0 to 11) and cell in the picker. */
     public int color = Style.INK_1, custom = Style.CUSTOM_START;
-    int hue = 1, cellI = 12, cellJ = 1;
+    int hue = 1, cellI = 15, cellJ = 2;
     /** The popup is open, on this layer key; the paint scrap was drawn by the last frame (so it keeps its touches). */
     boolean popup, scrapShown;
     private String popupKey;
-    private int picking;   // the popup's part the finger went down in (Palette.SQUARE...), or 0
+    private int picking;   // the picker's part the finger went down in (Palette.SQUARE...), or 0
+    private boolean onBar;   // that finger went down on the colour bar and is still on it
+
+    // T209: the cross-fade, in ms from the page's contents (0) to the picker (2 * FADE_MS): the one fades out, then the other in
+    static final int FADE_MS = 150;
+    private int fade;
+    private boolean fadeTo;
+    private long fadeAt;
 
     public boolean popupOpen() { return popup; }
 
@@ -382,14 +389,36 @@ public final class Ink {
     /** Closes the popup; a finger still down from it picks nothing more. */
     private void closePopup() { popup = false; picking = 0; }
 
+    /**
+     * Moves the cross-fade on; once a frame, before the page is drawn (scrap: whether this frame shows it). Closing with the picker
+     * reverses it; another page, or something taking the screen over, ends it at once. True while it has further to go.
+     */
+    boolean stepPicker(boolean scrap, long now) {
+        if (popup && !key().equals(popupKey)) closePopup();
+        if (!settled || !scrap && drawing() || popupKey != null && !key().equals(popupKey)) {
+            closePopup();
+            fade = 0;
+        }
+        long dt = popup == fadeTo ? Math.max(0, now - fadeAt) : 0;   // a change starts from this frame, however old the last one
+        fadeTo = popup;
+        fadeAt = now;
+        int end = popup ? 2 * FADE_MS : 0;
+        fade = popup ? (int) Math.min(end, fade + dt) : (int) Math.max(end, fade - dt);
+        return fade != end;
+    }
+
+    /** The opacities of the page's contents and of the picker, as the last step left them. */
+    float pageAlpha() { return 1f - Math.min(fade, FADE_MS) / (float) FADE_MS; }
+    float pickerAlpha() { return Math.max(0, fade - FADE_MS) / (float) FADE_MS; }
+
     /** Whether a touch starting at (x, y) may swipe the tabs or scroll the page: not one on the paint scrap. */
     public boolean swipes(float x, float y) { return !(scrapShown && Palette.onScrap(x, y)); }
 
-    /** Takes the popup's colour under (x, y), held inside the part the finger started in. */
+    /** Takes the picker's colour under (x, y), held inside the part the finger started in. */
     private void pickAt(float x, float y) {
         if (picking == Palette.HUE) hue = Palette.hueAt(y);
         else if (picking == Palette.SQUARE) { cellI = Palette.cellI(x); cellJ = Palette.cellJ(y); }
-        else return;
+        else { onBar = Palette.part(x, y) == Palette.BAR; return; }
         color = custom = Palette.cell(hue, cellI, cellJ);
     }
 
@@ -453,7 +482,7 @@ public final class Ink {
     }
 
     /** Draw mode off out of a run (a page opened over the waiting page). */
-    public void leavePage() { drawOut = false; closePopup(); if (!inRun) end(); }
+    public void leavePage() { drawOut = false; closePopup(); fade = 0; if (!inRun) end(); }
 
     /** The eraser's diameter as picked. */
     public int eraserSize() { return SIZES[size]; }
@@ -563,7 +592,8 @@ public final class Ink {
         if (!drawing() || !settled) return false;
         boolean onScrap = scrapShown && Palette.onScrap(x, y);   // its cells' taps are the frame's
         if (popup) {
-            if (Palette.inPopup(x, y)) { picking = Palette.part(x, y); pickAt(x, y); return true; }
+            int part = Palette.part(x, y);
+            if (part != 0) { picking = part; pickAt(x, y); return true; }
             if (onScrap) return false;
             closePopup();
             return !onControls(x, y);
@@ -596,8 +626,16 @@ public final class Ink {
         ringX = x; ringY = y;
     }
 
-    /** The finger went up or the touch was cancelled. */
-    public void end() { down = false; picking = 0; }
+    /** The finger went up: off the picker's square, or a tap on its colour bar, that picks the colour and closes it. */
+    public void end() {
+        boolean picked = popup && (picking == Palette.SQUARE || picking == Palette.BAR && onBar);
+        down = false;
+        picking = 0;
+        if (picked) { color = custom; closePopup(); }
+    }
+
+    /** The touch was cancelled: nothing is picked by it. */
+    public void cancel() { picking = 0; end(); }
 
     /** A stroke is in progress. */
     public boolean stroking() { return down; }

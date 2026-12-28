@@ -542,7 +542,7 @@ final class HudView extends View implements Poller.Listener {
                 ui.restart.up(System.currentTimeMillis());
                 invalidate();
                 removeCallbacks(longTick);
-                if (stroking) { stroking = false; ui.ink.noTap(); ui.ink.end(); invalidate(); }
+                if (stroking) { stroking = false; ui.ink.noTap(); ui.ink.cancel(); invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP:
                 if (stroking) {

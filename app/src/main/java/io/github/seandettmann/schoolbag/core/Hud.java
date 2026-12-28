@@ -74,6 +74,8 @@ public final class Hud {
         boolean scrap = Palette.shows(ui, live(state, ui), nowMs);   // T187
         ui.ink.frame(scrap);
         if (scrap) Palette.draw(p, ui);   // over the page, its strokes and the map
+        float picker = ui.ink.pickerAlpha();   // T209: also while it fades away after draw mode went off
+        if (picker > 0f) Palette.picker(p, ui.ink, picker);
         if (ui.focusNoteUntil > nowMs) h.focusNote();
         ui.ink.paintRing(p);   // W2: the eraser's ring follows the finger, over everything
     }
@@ -186,6 +188,12 @@ public final class Hud {
         ui.wake(lf.wakeAt(now));
     }
 
+    /** T209: moves the colour picker's cross-fade on and gives the opacity of what is on the parchment. */
+    float pickerStep(boolean live) {
+        if (ui.ink.stepPicker(Palette.shows(ui, live, now), now)) ui.wake(now + 16);
+        return ui.ink.pageAlpha();
+    }
+
     /** The HUD of a live run (or of the run fading out). */
     private void hud(Json.J s) {
         Json.J player = s.get("players").at(0);
@@ -199,7 +207,14 @@ public final class Hud {
         Chances.track(this, s);   // on every tab, so the Notes tab can show a change (T135)
         // on every tab too: the order transformations came in (T176), for each brother on his own (T177)
         for (Json.J pl : twins == null ? new Json.J[]{player} : twins) ItemForms.ordered(ui, pl);
+        float onPage = pickerStep(true);
+        boolean faded = onPage < 1f;   // T209: never during a transition, which has drawn the sheet itself
         // the parchment first: the header, pickups and tabs overlap its edge and draw over it (T60)
+        if (faded) {
+            sheet(p);
+            sheetDone = true;
+            p.group(onPage);
+        }
         p.save();
         p.translate(MX, MY);
         switch (ui.tab) {
@@ -209,18 +224,28 @@ public final class Hud {
             default: TabItems.draw(this, s, player);
         }
         p.restore();
+        if (faded) {
+            p.endGroup();
+            sheetDone = false;
+        }
         activeBars.clear();
         if (twins != null) headerTwins(s); else header(s, player);
         pickups(player);
         trinkets(player);
         passiveIcons(s, player);
         for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
+        if (faded) p.group(onPage);
         ui.ink.paint(p, ui.ink.keyFor(ui.tab));   // W2: this page's strokes, over everything but the icon column
+        if (faded) p.endGroup();
         rightColumn(player);
         p.save();
         p.translate(MX, MY);
         clockOnSheet(s);
-        if (infoUp) ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
+        if (infoUp) {
+            if (faded) p.group(onPage);
+            ChallengeInfo.draw(this, s, challenge); // in the page's coordinates, over the strip
+            if (faded) p.endGroup();
+        }
         p.restore();
     }
 
