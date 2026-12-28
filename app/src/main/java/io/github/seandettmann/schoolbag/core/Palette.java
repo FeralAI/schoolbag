@@ -1,109 +1,104 @@
 package io.github.seandettmann.schoolbag.core;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * T187: the paint scrap shown in draw mode, its picker for any colour, and the tinted pencil, in the HUD's points. The choice itself
- * is Ink's. The scrap's paper is the art bundle's paint_scrap (T188, cut_paint.py); the blots and picker are our own.
+ * Draw mode's colour, in the HUD's points: Rainbow Baby (T210), who opens and closes the picker, the picker itself and the crayon
+ * the draw icon and the presets are. The choice is Ink's.
  *
- * The scrap has six blots in two columns (black, red, blue, green, white, any colour); each cell is one tap target, and no mark
- * says which is chosen (the pencil icon shows the colour). The picker (T209) is drawn on the parchment like a filled-in doodle: a
- * square of SV_W x SV_H cells of one hue (saturation left to right, brightness top to bottom), a strip of HUES hues at its right
- * and a bar of the colour, each filled to a hand-wobbled pencil outline. The page's contents fade out under it (Ink.stepPicker).
+ * The picker (T209, T210) is drawn on the parchment like a filled-in doodle: a strip of HUES hues across the top, a square of
+ * SV_W x SV_H cells of one hue (saturation left to right, brightness top to bottom), an upright bar of the colour at its right, each
+ * filled inside a hand-wobbled pencil outline, and five crayons under them. The page's contents fade out under it
+ * (Ink.stepPicker).
  */
 public final class Palette {
     private Palette() {}
 
-    /** The paper's art is drawn at this zoom. */
-    private static final int PAPER_ZOOM = 4;
-    /** The scrap's box: its sprite without the shadow (45 x 56 art pixels). */
-    static final int X0 = 1052, Y0 = 294, X1 = X0 + 45 * PAPER_ZOOM, Y1 = Y0 + 56 * PAPER_ZOOM;
+    /** Rainbow Baby (collectible 174) at this zoom, its drawn pixels centred here. */
+    private static final int BABY = 174, BABY_ZOOM = 4;
+    static final int BABY_CX = 1160, BABY_CY = 450;
+    /** His tap box; the passive icons end above it while drawing. */
+    static final int BABY_X0 = BABY_CX - 75, BABY_Y0 = 396, BABY_X1 = BABY_CX + 75, BABY_Y1 = 520;
     /** The picker's three boxes, as x0, y0, x1, y1: the square, the hue strip and the colour bar. */
-    private static final int[][] BOXES = {{300, 288, 840, 762}, {888, 288, 960, 762}, {348, 810, 816, 870}};
-    /** The fills' cells start this far outside their box and end as far past it; the outline cuts them. */
+    private static final int[][] BOXES = {{300, 306, 838, 780}, {384, 186, 856, 246}, {868, 306, 940, 780}};
+    /** The preset crayons' centres (COLOURS' order), and each one's tap box round it. */
+    static final int CRAYON_X = 340, CRAYON_STEP = 140, CRAYON_Y = 858, CRAYON_HALF = 48;
+    private static final int CRAYON_ZOOM = 5;
+    /** The fills' end cells reach this far outside their box; the outline cuts them. */
     private static final int BLEED = 12;
     static final int SV_W = 18, SV_H = 16, HUES = 12;
     /** How far round a box a finger still counts as on it. */
     private static final int REACH = 24;
     /** The picker's parts a finger can go down in. */
-    static final int SQUARE = 1, HUE = 2, BAR = 3;
-    /** The pencil's block, its overshoot past the first corner, and the markers' inner sizes. */
-    private static final int BLOCK = 6, OVER = 30, MARK = 30, STRIP_MARK_W = 84, STRIP_MARK_H = 34;
+    static final int SQUARE = 1, HUE = 2, BAR = 3, CRAYONS = 4;
+    /** The pencil's block and the markers' inner sizes. */
+    private static final int BLOCK = 6, MARK = 30, STRIP_MARK_W = 34, STRIP_MARK_H = 72;
 
     /** Each box's two pencil passes, their corners clockwise as x, y (the picked mock-up's own, so nothing moves between frames). */
     private static final float[][][] PASSES = {
             {
-                    {300.0f, 287.5f, 377.1f, 288.6f, 454.3f, 292.2f, 531.4f, 287.7f, 608.6f, 288.1f, 685.7f, 288.9f, 762.9f, 284.8f, 839.9f, 288.0f, 838.7f, 367.0f, 837.1f, 446.0f, 844.1f, 525.0f, 842.0f, 604.0f, 844.1f, 683.0f, 840.0f, 758.9f, 762.9f, 760.1f, 685.7f, 766.6f, 608.6f, 757.2f, 531.4f, 757.4f, 454.3f, 760.5f, 377.1f, 760.8f, 296.6f, 762.0f, 295.2f, 683.0f, 300.3f, 604.0f, 295.6f, 525.0f, 296.9f, 446.0f, 297.4f, 367.0f},
-                    {300.0f, 289.4f, 377.1f, 283.3f, 454.3f, 285.8f, 531.4f, 285.2f, 608.6f, 290.4f, 685.7f, 289.8f, 762.9f, 291.9f, 844.1f, 288.0f, 840.8f, 367.0f, 844.7f, 446.0f, 842.8f, 525.0f, 839.9f, 604.0f, 844.7f, 683.0f, 840.0f, 765.0f, 762.9f, 760.5f, 685.7f, 761.6f, 608.6f, 764.8f, 531.4f, 761.1f, 454.3f, 758.9f, 377.1f, 766.9f, 303.1f, 762.0f, 302.0f, 683.0f, 298.4f, 604.0f, 296.6f, 525.0f, 304.6f, 446.0f, 298.4f, 367.0f},
+                    {300.0f, 305.6f, 376.9f, 306.5f, 453.7f, 309.4f, 530.6f, 305.7f, 607.4f, 306.1f, 684.3f, 306.7f, 761.1f, 303.5f, 837.9f, 306.0f, 837.0f, 385.0f, 835.7f, 464.0f, 841.2f, 543.0f, 839.6f, 622.0f, 841.3f, 701.0f, 838.0f, 777.5f, 761.1f, 778.5f, 684.3f, 783.7f, 607.4f, 776.1f, 530.6f, 776.3f, 453.7f, 778.8f, 376.9f, 779.1f, 297.3f, 780.0f, 296.1f, 701.0f, 300.2f, 622.0f, 296.5f, 543.0f, 297.5f, 464.0f, 297.9f, 385.0f},
+                    {300.0f, 307.1f, 376.9f, 302.2f, 453.7f, 304.2f, 530.6f, 303.8f, 607.4f, 307.9f, 684.3f, 307.4f, 761.1f, 309.1f, 841.3f, 306.0f, 838.6f, 385.0f, 841.8f, 464.0f, 840.3f, 543.0f, 838.0f, 622.0f, 841.8f, 701.0f, 838.0f, 782.4f, 761.1f, 778.8f, 684.3f, 779.6f, 607.4f, 782.2f, 530.6f, 779.3f, 453.7f, 777.5f, 376.9f, 783.9f, 302.4f, 780.0f, 301.6f, 701.0f, 298.7f, 622.0f, 297.2f, 543.0f, 303.7f, 464.0f, 298.7f, 385.0f},
             },
             {
-                    {888.0f, 284.8f, 924.0f, 289.6f, 961.7f, 288.0f, 963.0f, 367.0f, 960.1f, 446.0f, 960.1f, 525.0f, 960.2f, 604.0f, 960.4f, 683.0f, 960.0f, 764.4f, 924.0f, 764.5f, 889.9f, 762.0f, 886.2f, 683.0f, 889.7f, 604.0f, 890.9f, 525.0f, 891.7f, 446.0f, 892.4f, 367.0f},
-                    {888.0f, 283.7f, 924.0f, 287.1f, 963.9f, 288.0f, 957.5f, 367.0f, 959.9f, 446.0f, 964.5f, 525.0f, 964.6f, 604.0f, 957.6f, 683.0f, 960.0f, 765.5f, 924.0f, 759.7f, 889.3f, 762.0f, 888.0f, 683.0f, 891.6f, 604.0f, 889.0f, 525.0f, 888.7f, 446.0f, 887.0f, 367.0f},
+                    {384.0f, 183.5f, 462.7f, 187.3f, 541.3f, 184.7f, 620.0f, 183.6f, 698.7f, 185.9f, 777.3f, 186.0f, 856.2f, 186.0f, 856.3f, 216.0f, 856.0f, 247.9f, 777.3f, 248.0f, 698.7f, 244.5f, 620.0f, 247.4f, 541.3f, 244.6f, 462.7f, 243.7f, 386.9f, 246.0f, 387.6f, 216.0f},
+                    {384.0f, 182.5f, 462.7f, 185.3f, 541.3f, 182.9f, 620.0f, 188.0f, 698.7f, 186.1f, 777.3f, 182.4f, 859.6f, 186.0f, 854.1f, 216.0f, 856.0f, 248.8f, 777.3f, 244.1f, 698.7f, 245.0f, 620.0f, 246.0f, 541.3f, 243.2f, 462.7f, 245.2f, 384.6f, 246.0f, 383.2f, 216.0f},
             },
             {
-                    {348.0f, 808.8f, 426.0f, 814.3f, 504.0f, 813.4f, 582.0f, 807.1f, 660.0f, 813.7f, 738.0f, 811.4f, 820.6f, 810.0f, 811.5f, 840.0f, 816.0f, 872.4f, 738.0f, 871.9f, 660.0f, 870.8f, 582.0f, 869.1f, 504.0f, 873.8f, 426.0f, 868.1f, 351.3f, 870.0f, 348.1f, 840.0f},
-                    {348.0f, 814.7f, 426.0f, 810.6f, 504.0f, 809.7f, 582.0f, 810.2f, 660.0f, 812.7f, 738.0f, 814.9f, 816.8f, 810.0f, 818.7f, 840.0f, 816.0f, 871.3f, 738.0f, 874.3f, 660.0f, 868.6f, 582.0f, 865.1f, 504.0f, 872.9f, 426.0f, 867.4f, 345.1f, 870.0f, 352.3f, 840.0f},
+                    {868.0f, 305.0f, 904.0f, 309.4f, 937.3f, 306.0f, 942.3f, 385.0f, 937.0f, 464.0f, 938.9f, 543.0f, 943.7f, 622.0f, 936.4f, 701.0f, 940.0f, 782.0f, 904.0f, 781.6f, 867.4f, 780.0f, 868.7f, 701.0f, 865.0f, 622.0f, 869.5f, 543.0f, 870.7f, 464.0f, 868.1f, 385.0f},
+                    {868.0f, 309.7f, 904.0f, 306.5f, 940.2f, 306.0f, 939.8f, 385.0f, 937.9f, 464.0f, 936.1f, 543.0f, 940.6f, 622.0f, 942.2f, 701.0f, 940.0f, 781.0f, 904.0f, 783.5f, 869.1f, 780.0f, 871.9f, 701.0f, 865.7f, 622.0f, 870.1f, 543.0f, 865.7f, 464.0f, 871.4f, 385.0f},
             },
     };
-    /** Each box's inside (the first pass's polygon) as rects for Painter.clipRects, and both passes' pencil blocks. */
+    /** Each box's inside (within the first pass's blocks) as rects for Painter.clipRects, and both passes' pencil blocks. */
     private static final float[][] INSIDE = new float[3][], PENCIL = new float[3][];
     static {
         for (int k = 0; k < BOXES.length; k++) {
-            INSIDE[k] = inside(PASSES[k][0]);
-            PENCIL[k] = blocks(PASSES[k]);
+            INSIDE[k] = inside(cells(PASSES[k][0]));
+            TreeSet<Integer> both = cells(PASSES[k][0]);
+            both.addAll(cells(PASSES[k][1]));
+            PENCIL[k] = runs(both);
         }
     }
 
-    /** The any-colour blot's number; the five before it are COLOURS'. */
-    static final int ANY = 5;
     static final int[] COLOURS = {Style.INK_1, Style.BLOT_RED, Style.BLOT_BLUE, Style.BLOT_GREEN, Style.BLOT_WHITE};
-    static final int[][] CENTRES = {{1110, 342}, {1182, 342}, {1110, 408}, {1182, 408}, {1110, 474}, {1182, 474}};
-    /** Between the two columns, and between the rows. */
-    private static final int MID_X = 1146;
-    private static final int[] ROWS = {Y0, 375, 441, Y1};
 
-    /** A blot's art pixels, drawn at BLOT_ZOOM. */
-    private static final String[] BLOT = {
-            "........###.",
-            "....########",
-            "...#########",
-            ".###########",
-            "###########.",
-            "##########..",
-            "###########.",
-            ".###########",
-            ".###########",
-            ".###########",
-            "..###..####.",
-    };
-    private static final int BLOT_ZOOM = 4;
-
-    /**
-     * Whether the scrap shows: draw mode, nothing moving, and in a run the game not paused (the Gamekid has the place until it has
-     * faded out), out of one the waiting page.
-     */
-    static boolean shows(Ui ui, boolean live, long now) {
+    /** Whether Rainbow Baby shows: draw mode, nothing moving, in a run (paused too: he has the Gamekid's place) or on the waiting page. */
+    static boolean shows(Ui ui, boolean live) {
         if (!ui.ink.settled || !ui.ink.drawing() || ui.ink.inRun != live) return false;
-        return live ? !ui.gkShown && ui.gkAlpha(now) == 0f : "none".equals(ui.settings);
+        return live || "none".equals(ui.settings);
     }
 
-    static boolean onScrap(float x, float y) { return x >= X0 && x < X1 && y >= Y0 && y < Y1; }
+    static boolean onBaby(float x, float y) { return x >= BABY_X0 && x < BABY_X1 && y >= BABY_Y0 && y < BABY_Y1; }
 
-    /** The picker's part at a point (within REACH of its box), or 0 for none. */
+    /** The picker's part at a point (the nearest box within REACH, or a crayon), or 0 for none. */
     static int part(float x, float y) {
+        if (crayonAt(x, y) >= 0) return CRAYONS;
+        int best = 0;
+        float near = REACH;
         for (int k = 0; k < BOXES.length; k++) {
             int[] b = BOXES[k];
-            if (x >= b[0] - REACH && x < b[2] + REACH && y >= b[1] - REACH && y < b[3] + REACH) return k + 1;
+            float far = Math.max(Math.max(b[0] - x, x - b[2]), Math.max(b[1] - y, y - b[3]));   // outside the box by this much
+            if (far < near || best == 0 && far == near) { near = far; best = k + 1; }
         }
-        return 0;
+        return best;
+    }
+
+    /** The preset crayon at a point (COLOURS' index), or -1. Their boxes meet side by side. */
+    static int crayonAt(float x, float y) {
+        int left = CRAYON_X - CRAYON_STEP / 2;
+        if (y < CRAYON_Y - CRAYON_HALF || y >= CRAYON_Y + CRAYON_HALF || x < left || x >= left + COLOURS.length * CRAYON_STEP) return -1;
+        return (int) ((x - left) / CRAYON_STEP);
     }
 
     /** Where cell n of count starts in box k, across (axis 0) or down (axis 1). */
     private static float edge(int k, int axis, int count, float n) {
-        return BOXES[k][axis] - BLEED + n * (BOXES[k][axis + 2] - BOXES[k][axis] + 2 * BLEED) / count;
+        return BOXES[k][axis] + n * (BOXES[k][axis + 2] - BOXES[k][axis]) / count;
     }
 
     private static int at(int k, int axis, int count, float v) {
@@ -111,7 +106,7 @@ public final class Palette {
         return clamp((int) Math.floor((v - from) / step), count);
     }
 
-    static int hueAt(float y) { return at(1, 1, HUES, y); }
+    static int hueAt(float x) { return at(1, 0, HUES, x); }
     static int cellI(float x) { return at(0, 0, SV_W, x); }
     static int cellJ(float y) { return at(0, 1, SV_H, y); }
     private static int clamp(int v, int n) { return Math.max(0, Math.min(n - 1, v)); }
@@ -138,31 +133,12 @@ public final class Palette {
 
     // ---- drawing ----
 
-    /** The scrap with its blots and tap targets. */
+    /** Rainbow Baby and his tap box. */
     static void draw(Painter p, Ui ui) {
-        Ink ink = ui.ink;
-        p.sprite("paint_scrap", X0, Y0, PAPER_ZOOM, 1f);
-        for (int k = 0; k < CENTRES.length; k++) {
-            blot(p, k, CENTRES[k][0] - BLOT[0].length() * BLOT_ZOOM / 2, CENTRES[k][1] - BLOT.length * BLOT_ZOOM / 2);
-            final int which = k;
-            float x = k % 2 == 0 ? X0 : MID_X, y = ROWS[k / 2];
-            ui.hit(x, y, k % 2 == 0 ? MID_X - X0 : X1 - MID_X, ROWS[k / 2 + 1] - y, () -> ink.pickBlot(which));
-        }
-    }
-
-    private static void blot(Painter p, int k, int left, int top) {
-        int w = BLOT[0].length(), h = BLOT.length;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                if (BLOT[y].charAt(x) != '#') continue;
-                int c;
-                if (k < ANY) c = COLOURS[k];
-                else {   // six wedges of hues round the middle
-                    double turn = Math.atan2(y - h / 2.0, x - w / 2.0) / (2 * Math.PI);
-                    c = hsv((int) ((turn - Math.floor(turn)) * 6) / 6f, 0.75f, 0.85f);
-                }
-                p.rect(left + x * BLOT_ZOOM, top + y * BLOT_ZOOM, BLOT_ZOOM, BLOT_ZOOM, c);
-            }
+        int[] b = p.pictureBounds("items", BABY);
+        if (b == null) b = new int[]{0, 0, 32, 32};
+        p.picture("items", BABY, BABY_CX - b[2] * BABY_ZOOM / 2f, BABY_CY - b[3] * BABY_ZOOM / 2f, BABY_ZOOM, 1f, true);
+        ui.hit(BABY_X0, BABY_Y0, BABY_X1 - BABY_X0, BABY_Y1 - BABY_Y0, ui.ink::tapBaby);
     }
 
     /** The picker on the parchment, at an opacity. */
@@ -175,23 +151,25 @@ public final class Palette {
                 for (int i = 0; i < SV_W; i++)
                     for (int j = 0; j < SV_H; j++) fill(p, k, SV_W, i, SV_H, j, cell(ink.hue, i, j));
             else if (k == 1)
-                for (int h = 0; h < HUES; h++) fill(p, k, 1, 0, HUES, h, hsv(h / (float) HUES, 0.85f, 0.9f));
-            else fill(p, k, 1, 0, 1, 0, ink.custom);
+                for (int h = 0; h < HUES; h++) fill(p, k, HUES, h, 1, 0, hsv(h / (float) HUES, 0.85f, 0.9f));
+            else fill(p, k, 1, 0, 1, 0, ink.color);
             p.restore();
             float[] r = PENCIL[k];
             for (int n = 0; n < r.length; n += 4) p.rect(r[n], r[n + 1], r[n + 2], r[n + 3], Style.PICKER_PENCIL);
         }
         int mx = Math.round(edge(0, 0, SV_W, ink.cellI + 0.5f)), my = Math.round(edge(0, 1, SV_H, ink.cellJ + 0.5f));
         marker(p, mx - MARK / 2, my - MARK / 2, MARK, MARK);
-        int hy = Math.round(edge(1, 1, HUES, ink.hue + 0.5f));
-        marker(p, (BOXES[1][0] + BOXES[1][2] - STRIP_MARK_W) / 2, hy - STRIP_MARK_H / 2, STRIP_MARK_W, STRIP_MARK_H);
+        int hx = Math.round(edge(1, 0, HUES, ink.hue + 0.5f));
+        marker(p, hx - STRIP_MARK_W / 2, (BOXES[1][1] + BOXES[1][3] - STRIP_MARK_H) / 2, STRIP_MARK_W, STRIP_MARK_H);
+        for (int k = 0; k < COLOURS.length; k++) preset(p, COLOURS[k], CRAYON_X + k * CRAYON_STEP, CRAYON_Y);
         if (alpha < 1f) p.endGroup();
     }
 
     /** Cell (i of across, j of down) of box k, on whole points so no seam shows. */
     private static void fill(Painter p, int k, int across, int i, int down, int j, int color) {
-        int x = Math.round(edge(k, 0, across, i)), y = Math.round(edge(k, 1, down, j));
-        p.rect(x, y, Math.round(edge(k, 0, across, i + 1)) - x, Math.round(edge(k, 1, down, j + 1)) - y, color);
+        int x = Math.round(edge(k, 0, across, i)) - (i == 0 ? BLEED : 0), y = Math.round(edge(k, 1, down, j)) - (j == 0 ? BLEED : 0);
+        int x1 = Math.round(edge(k, 0, across, i + 1)) + (i == across - 1 ? BLEED : 0), y1 = Math.round(edge(k, 1, down, j + 1)) + (j == down - 1 ? BLEED : 0);
+        p.rect(x, y, x1 - x, y1 - y, color);
     }
 
     /** A marker round a w x h hole: 6 points pale, 4 black outside it. */
@@ -207,56 +185,45 @@ public final class Palette {
         p.rect(x + w - t, y + t, t, h - 2 * t, color);
     }
 
-    /** A polygon (x, y pairs, corners snapped to the pencil's blocks) as one rect per run of equal rows. */
-    private static float[] inside(float[] poly) {
-        int n = poly.length / 2;
-        int[] xs = new int[n], ys = new int[n];
-        int top = Integer.MAX_VALUE, bottom = Integer.MIN_VALUE;
-        for (int i = 0; i < n; i++) {
-            xs[i] = (int) Math.floor(poly[2 * i] / BLOCK) * BLOCK;
-            ys[i] = (int) Math.floor(poly[2 * i + 1] / BLOCK) * BLOCK;
-            top = Math.min(top, ys[i]);
-            bottom = Math.max(bottom, ys[i]);
-        }
-        List<float[]> out = new ArrayList<>();
-        float[] last = null;
-        for (int y = top; y < bottom; y++) {
-            float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;   // the outline never folds back on a row
-            for (int i = 0; i < n; i++) {
-                int j = (i + 1) % n;
-                float mid = y + 0.5f;
-                if ((ys[i] < mid) == (ys[j] < mid)) continue;
-                float x = xs[i] + (xs[j] - xs[i]) * (mid - ys[i]) / (ys[j] - ys[i]);
-                left = Math.min(left, x);
-                right = Math.max(right, x);
+    /** The pencil blocks along a closed pass, as row * 1000 + column, in blocks. */
+    private static TreeSet<Integer> cells(float[] c) {
+        TreeSet<Integer> cells = new TreeSet<>();
+        for (int s = 0; s < c.length; s += 2) {
+            float ax = c[s], ay = c[s + 1], bx = c[(s + 2) % c.length], by = c[(s + 3) % c.length];
+            int steps = (int) (Math.hypot(bx - ax, by - ay) / 3) + 1;
+            for (int i = 0; i <= steps; i++) {
+                int gx = (int) Math.floor((ax + (bx - ax) * i / steps - BLOCK / 2f) / BLOCK);
+                int gy = (int) Math.floor((ay + (by - ay) * i / steps - BLOCK / 2f) / BLOCK);
+                cells.add(gy * 1000 + gx);
             }
-            int l = Math.round(left), w = Math.round(right) - l;
-            if (last != null && last[0] == l && last[2] == w) last[3]++;
-            else out.add(last = new float[]{l, y, w, 1});
         }
-        return flat(out);
+        return cells;
     }
 
-    /** The pencil's blocks along both passes (each closed, then overshooting its first corner), as rects a row's run long. */
-    private static float[] blocks(float[][] passes) {
-        TreeSet<Integer> cells = new TreeSet<>();   // row * 1000 + column, in blocks
-        for (float[] c : passes) {
-            int n = c.length / 2;
-            float[] pts = Arrays.copyOf(c, c.length + 4);
-            pts[2 * n] = c[0];
-            pts[2 * n + 1] = c[1];
-            pts[2 * n + 2] = c[2];
-            pts[2 * n + 3] = c[3] - OVER;
-            for (int s = 0; s + 3 < pts.length; s += 2) {
-                float ax = pts[s], ay = pts[s + 1], bx = pts[s + 2], by = pts[s + 3];
-                int steps = (int) (Math.hypot(bx - ax, by - ay) / 3) + 1;
-                for (int i = 0; i <= steps; i++) {
-                    int gx = (int) Math.floor((ax + (bx - ax) * i / steps - BLOCK / 2f) / BLOCK);
-                    int gy = (int) Math.floor((ay + (by - ay) * i / steps - BLOCK / 2f) / BLOCK);
-                    cells.add(gy * 1000 + gx);
-                }
-            }
+    /**
+     * The blocks a closed line holds, itself included, as rects: all that a flood from outside does not reach, so a fill clipped to
+     * them never shows past the line.
+     */
+    private static float[] inside(TreeSet<Integer> line) {
+        int x0 = 999, x1 = 0, y0 = line.first() / 1000 - 1, y1 = line.last() / 1000 + 1;
+        for (int c : line) { x0 = Math.min(x0, c % 1000 - 1); x1 = Math.max(x1, c % 1000 + 1); }
+        Set<Integer> out = new HashSet<>();
+        Deque<Integer> todo = new ArrayDeque<>();
+        todo.add(y0 * 1000 + x0);
+        while (!todo.isEmpty()) {
+            int c = todo.pop(), x = c % 1000, y = c / 1000;
+            if (x < x0 || x > x1 || y < y0 || y > y1 || line.contains(c) || !out.add(c)) continue;
+            todo.add(c - 1); todo.add(c + 1); todo.add(c - 1000); todo.add(c + 1000);
         }
+        TreeSet<Integer> in = new TreeSet<>();
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+                if (!out.contains(y * 1000 + x)) in.add(y * 1000 + x);
+        return runs(in);
+    }
+
+    /** Blocks as rects a row's run long. */
+    private static float[] runs(TreeSet<Integer> cells) {
         List<float[]> out = new ArrayList<>();
         float[] last = null;
         int before = -2;
@@ -274,21 +241,70 @@ public final class Palette {
         return out;
     }
 
-    /** The lit pencil in a colour: its wood and lead take the colour at their own shade, its dark outline stays. */
-    static void pencil(Painter p, int color, float left, float top, int zoom) {
-        int[] size = p.size("draw_pencil3ds");
-        if (size == null) return;
-        for (int y = 0; y < size[1]; y++)
-            for (int x = 0; x < size[0]; x++) {
-                int q = p.regionArgb("draw_pencil3ds", x, y);
-                if (q >>> 24 == 0) continue;
-                float light = ((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)) / 3f;
-                if (light > 70) {
-                    float f = Math.min(1.3f, light / 190);
-                    q = q & Style.BLACK | Math.min(255, (int) ((color >> 16 & 255) * f)) << 16
-                            | Math.min(255, (int) ((color >> 8 & 255) * f)) << 8 | Math.min(255, (int) ((color & 255) * f));
-                }
-                p.rect(left + x * zoom, top + y * zoom, zoom, zoom, q);
+    // ---- the crayon (T210): the pencil art's body with a rounded tip, drawn in code ----
+
+    /** The grid's side and the art cell's place in it: the tip and its outline reach past the 16 x 16 cell. */
+    private static final int GRID = 22, OFF = 3;
+    /** The tip starts this far up the diagonal (x - y in art pixels). */
+    private static final int TIP = 6;
+
+    /**
+     * The crayon's pixels (0 see-through), or null without the art: lit, the lit pencil's body and a tip in `color`; dim, the dark
+     * pencil's body and a tip in its dark tones.
+     */
+    private static int[][] crayon(Painter p, int color, boolean lit) {
+        String region = lit ? "draw_pencil3ds" : "draw_pencil3ds_dark";
+        if (p.size(region) == null) return null;
+        int[][] g = new int[GRID][GRID];
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++) {
+                int q = p.regionArgb(region, x, y);
+                if (x - y < TIP && q >>> 24 != 0) g[y + OFF][x + OFF] = q;
             }
+        boolean[][] tip = new boolean[GRID][GRID];
+        for (int gy = 0; gy < GRID; gy++)
+            for (int gx = 0; gx < GRID; gx++) {
+                int a = gx - gy, w = gx - OFF + gy - OFF - 15;
+                double u = (a - TIP) / 6.5, v = w / 4.6;
+                if (a < TIP || u * u + v * v > 1) continue;
+                tip[gy][gx] = true;
+                g[gy][gx] = !lit ? (w > 1 ? Style.CRAYON_DIM_SHADE : Style.CRAYON_DIM) : w > 1 ? shade(color) : color;
+            }
+        for (int gy = 0; gy < GRID; gy++)
+            for (int gx = 0; gx < GRID; gx++) {
+                if (!tip[gy][gx]) continue;
+                for (int y = Math.max(0, gy - 1); y <= Math.min(GRID - 1, gy + 1); y++)
+                    for (int x = Math.max(0, gx - 1); x <= Math.min(GRID - 1, gx + 1); x++)
+                        if (g[y][x] == 0) g[y][x] = lit ? Style.CRAYON_EDGE : Style.CRAYON_DIM_EDGE;
+            }
+        return g;
+    }
+
+    private static int shade(int c) {
+        return Style.BLACK | (int) ((c >> 16 & 255) * 0.72f) << 16 | (int) ((c >> 8 & 255) * 0.72f) << 8 | (int) ((c & 255) * 0.72f);
+    }
+
+    private static void paint(Painter p, int[][] g, float left, float top, int zoom) {
+        for (int y = 0; y < GRID; y++)
+            for (int x = 0; x < GRID; x++)
+                if (g[y][x] != 0) p.rect(left + (x - OFF) * zoom, top + (y - OFF) * zoom, zoom, zoom, g[y][x]);
+    }
+
+    /** The draw icon: the crayon with the art's 16 x 16 cell at left, top. False without that art. */
+    static boolean icon(Painter p, int color, boolean lit, float left, float top, int zoom) {
+        int[][] g = crayon(p, color, lit);
+        if (g != null) paint(p, g, left, top, zoom);
+        return g != null;
+    }
+
+    /** A preset: the lit crayon with its drawn pixels centred on cx, cy. */
+    private static void preset(Painter p, int color, int cx, int cy) {
+        int[][] g = crayon(p, color, true);
+        if (g == null) return;
+        int x0 = GRID, x1 = 0, y0 = GRID, y1 = 0;
+        for (int y = 0; y < GRID; y++)
+            for (int x = 0; x < GRID; x++)
+                if (g[y][x] != 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+        paint(p, g, cx - (x1 - x0) * CRAYON_ZOOM / 2 - (x0 - OFF) * CRAYON_ZOOM, cy - (y1 - y0) * CRAYON_ZOOM / 2 - (y0 - OFF) * CRAYON_ZOOM, CRAYON_ZOOM);
     }
 }

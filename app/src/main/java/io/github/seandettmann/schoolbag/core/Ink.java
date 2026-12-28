@@ -19,13 +19,13 @@ import java.util.Map;
  * own start (nothing is kept on disk). A mod that sends no session never clears it.
  *
  * The modes: draw mode is separate out of a run (drawOut) and in one (drawIn); the pencil (and its mode), and the eraser (and its
- * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 18
- * point line; Bold, a 30 point one; and Shade, 56 points of grey with a lighter grain fixed to the screen, which never covers a
+ * size), are one choice for both. The eraser's three sizes are 24, 48 and 96 points. The pencil has three modes (T153): Fine, an 8
+ * point line; Bold, an 18 point one (T210); and Shade, 56 points of grey with a lighter grain fixed to the screen, which never covers a
  * line (a line drawn over shade covers it).
  *
- * T187: lines are hard-edged blocks on a BLOCK point grid (a block is filled when about half of it is covered), fixed to the
+ * T187: lines are hard-edged blocks on a grid, 4 points for Fine and 6 for Bold (a block is filled when about half of it is covered), fixed to the
  * screen or, on the Map's rooms, to the drawing. Each line keeps the colour it was drawn in; the colour chosen (one for all pages,
- * black at the app's start) is picked from the paint scrap and its picker (Palette).
+ * black at the app's start) is picked from the picker Rainbow Baby opens (Palette).
  *
  * T155: each layer keeps its strokes (tool, mode or size, points) as well as its pixels, so a two-finger tap in draw mode undoes
  * the last one by drawing the rest again. The history goes when the layer clears; there is no redo.
@@ -41,13 +41,13 @@ public final class Ink {
     public static final int PENCIL = 0, ERASER = 1;
     /** The pencil's modes, in the order a tap on the pencil goes through them, and each one's width (points). */
     public static final int FINE = 0, BOLD = 1, SHADE = 2;
-    public static final int[] WIDTHS = {18, 30, 56};
+    public static final int[] WIDTHS = {8, 18, 56};
     /** The eraser's sizes (diameter, points): Small, Medium, Large. */
     public static final int[] SIZES = {24, 48, 96};
     /** The pale edge each side of the eraser's ring (lines have none). */
     public static final int EDGE = 4;
-    /** The side of a line's blocks: screen points, or drawing points for a stroke tied to the map. */
-    static final int BLOCK = 6;
+    /** The side of a mode's line blocks: screen points, or drawing points for a stroke tied to the map. */
+    static int blockSize(int pen) { return pen == FINE ? 4 : 6; }
     static final byte NONE = 0, STROKE = 1, SHADED = 3, GRAIN = 4;
     /** The grain's cell (points), and the share of cells that are the lighter grey (percent). */
     static final int GRAIN_CELL = 4, GRAIN_SHARE = 42;
@@ -241,31 +241,32 @@ public final class Ink {
             double ax = s.x(i), ay = s.y(i), bx = s.x(j), by = s.y(j), r = WIDTHS[s.how] / 2.0;
             // only the blocks that can be on screen
             double sx0 = v == null ? 0 : v.a(0), sx1 = v == null ? W : v.a(W), sy0 = v == null ? 0 : v.b(0), sy1 = v == null ? H : v.b(H);
-            double minA = Math.max(Math.min(ax, bx) - r, Math.min(sx0, sx1) - BLOCK), maxA = Math.min(Math.max(ax, bx) + r, Math.max(sx0, sx1) + BLOCK);
-            double minB = Math.max(Math.min(ay, by) - r, sy0 - BLOCK), maxB = Math.min(Math.max(ay, by) + r, sy1 + BLOCK);
+            int size = blockSize(s.how);   // T210: each stroke keeps its own
+            double minA = Math.max(Math.min(ax, bx) - r, Math.min(sx0, sx1) - size), maxA = Math.min(Math.max(ax, bx) + r, Math.max(sx0, sx1) + size);
+            double minB = Math.max(Math.min(ay, by) - r, sy0 - size), maxB = Math.min(Math.max(ay, by) + r, sy1 + size);
             boolean changed = false;
-            for (int q = (int) Math.floor(minB / BLOCK); q * BLOCK < maxB; q++)
-                for (int p = (int) Math.floor(minA / BLOCK); p * BLOCK < maxA; p++)
-                    if (covered(p, q, ax, ay, bx, by, r)) changed |= block(p, q, s.color, v);
+            for (int q = (int) Math.floor(minB / size); q * size < maxB; q++)
+                for (int p = (int) Math.floor(minA / size); p * size < maxA; p++)
+                    if (covered(p, q, size, ax, ay, bx, by, r)) changed |= block(p, q, size, s.color, v);
             return changed;
         }
 
         /** Paints block (p, q) in a colour: the points whose centres are in it. */
-        private boolean block(int p, int q, int color, View v) {
+        private boolean block(int p, int q, int size, int color, View v) {
             int x0, x1, y0, y1;   // x1 and y1 exclusive
             if (v == null) {
-                x0 = p * BLOCK; x1 = x0 + BLOCK; y0 = q * BLOCK; y1 = y0 + BLOCK;
+                x0 = p * size; x1 = x0 + size; y0 = q * size; y1 = y0 + size;
             } else {
                 double k = v.scale();
                 if (v.mirrored) {   // right to left: a in [pB, pB + B) is x + 0.5 in (ax - (p + 1)Bk, ax - pBk]
-                    x0 = (int) Math.floor(v.ax - (p + 1) * BLOCK * k - 0.5) + 1;
-                    x1 = (int) Math.floor(v.ax - p * BLOCK * k - 0.5) + 1;
+                    x0 = (int) Math.floor(v.ax - (p + 1) * size * k - 0.5) + 1;
+                    x1 = (int) Math.floor(v.ax - p * size * k - 0.5) + 1;
                 } else {
-                    x0 = (int) Math.ceil(v.ax + p * BLOCK * k - 0.5);
-                    x1 = (int) Math.ceil(v.ax + (p + 1) * BLOCK * k - 0.5);
+                    x0 = (int) Math.ceil(v.ax + p * size * k - 0.5);
+                    x1 = (int) Math.ceil(v.ax + (p + 1) * size * k - 0.5);
                 }
-                y0 = (int) Math.ceil(v.ay + q * BLOCK * k - 0.5);
-                y1 = (int) Math.ceil(v.ay + (q + 1) * BLOCK * k - 0.5);
+                y0 = (int) Math.ceil(v.ay + q * size * k - 0.5);
+                y1 = (int) Math.ceil(v.ay + (q + 1) * size * k - 0.5);
             }
             x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
             if (x0 >= x1 || y0 >= y1) return false;
@@ -328,19 +329,19 @@ public final class Ink {
     }
 
     /**
-     * Whether a line of radius r from (ax, ay) to (bx, by) fills block (p, q): more than half of its 16 sample points are within r,
+     * Whether a line of radius r from (ax, ay) to (bx, by) fills block (p, q) of side size: more than half of its 16 sample points are within r,
      * or exactly half and the block is above (or, level, left of) the line, so a line along the grid keeps its width.
      */
-    static boolean covered(int p, int q, double ax, double ay, double bx, double by, double r) {
-        double cx = (p + 0.5) * BLOCK, cy = (q + 0.5) * BLOCK;
+    static boolean covered(int p, int q, int size, double ax, double ay, double bx, double by, double r) {
+        double cx = (p + 0.5) * size, cy = (q + 0.5) * size;
         double ux = bx - ax, uy = by - ay, len = ux * ux + uy * uy;
         double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((cx - ax) * ux + (cy - ay) * uy) / len));
-        double ox = cx - (ax + t * ux), oy = cy - (ay + t * uy), far = Math.hypot(ox, oy), half = BLOCK * Math.sqrt(2) / 2;
+        double ox = cx - (ax + t * ux), oy = cy - (ay + t * uy), far = Math.hypot(ox, oy), half = size * Math.sqrt(2) / 2;
         if (far > r + half) return false;
         if (far < r - half) return true;
         int in = 0;
         for (int n = 0; n < 16; n++) {
-            double x = p * BLOCK + (n % 4 + 0.5) * BLOCK / 4.0, y = q * BLOCK + (n / 4 + 0.5) * BLOCK / 4.0;
+            double x = p * size + (n % 4 + 0.5) * size / 4.0, y = q * size + (n / 4 + 0.5) * size / 4.0;
             double k = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / len));
             double dx = x - ax - k * ux, dy = y - ay - k * uy;
             if (dx * dx + dy * dy <= r * r) in++;
@@ -359,14 +360,15 @@ public final class Ink {
 
     // ---- the colour (T187; Palette draws it): in memory only ----
 
-    /** The colour new lines are drawn in, and the last custom one, with its hue (0 to 11) and cell in the picker. */
-    public int color = Style.INK_1, custom = Style.CUSTOM_START;
+    /** The colour new lines are drawn in, and the picker's hue (0 to 11) and cell. */
+    public int color = Style.INK_1;
     int hue = 1, cellI = 15, cellJ = 2;
-    /** The popup is open, on this layer key; the paint scrap was drawn by the last frame (so it keeps its touches). */
-    boolean popup, scrapShown;
+    /** The popup is open, on this layer key; Rainbow Baby was drawn by the last frame (so he keeps his touches). */
+    boolean popup, babyShown;
     private String popupKey;
     private int picking;   // the picker's part the finger went down in (Palette.SQUARE...), or 0
-    private boolean onBar;   // that finger went down on the colour bar and is still on it
+    private int crayon;    // the preset crayon it went down on
+    private boolean on;    // that finger went down on the colour bar or a crayon and is still on it
 
     // T209: the cross-fade, in ms from the page's contents (0) to the picker (2 * FADE_MS): the one fades out, then the other in
     static final int FADE_MS = 150;
@@ -376,13 +378,10 @@ public final class Ink {
 
     public boolean popupOpen() { return popup; }
 
-    /** A scrap cell was tapped (0 to 4 the colours, Palette.ANY the rainbow blot): picks it, back to the pencil; the rainbow opens or closes the popup. */
-    public void pickBlot(int k) {
-        boolean open = k == Palette.ANY;
-        if (open && popup) { closePopup(); return; }
-        color = open ? custom : Palette.COLOURS[k];
-        tool = PENCIL;
-        if (open) popup = true; else closePopup();
+    /** Rainbow Baby was tapped: opens or closes the picker. The colour stays. */
+    public void tapBaby() {
+        if (popup) { closePopup(); return; }
+        popup = true;
         popupKey = key();
     }
 
@@ -390,12 +389,12 @@ public final class Ink {
     private void closePopup() { popup = false; picking = 0; }
 
     /**
-     * Moves the cross-fade on; once a frame, before the page is drawn (scrap: whether this frame shows it). Closing with the picker
+     * Moves the cross-fade on; once a frame, before the page is drawn (baby: whether this frame shows him). Closing with the picker
      * reverses it; another page, or something taking the screen over, ends it at once. True while it has further to go.
      */
-    boolean stepPicker(boolean scrap, long now) {
+    boolean stepPicker(boolean baby, long now) {
         if (popup && !key().equals(popupKey)) closePopup();
-        if (!settled || !scrap && drawing() || popupKey != null && !key().equals(popupKey)) {
+        if (!settled || !baby && drawing() || popupKey != null && !key().equals(popupKey)) {
             closePopup();
             fade = 0;
         }
@@ -411,21 +410,22 @@ public final class Ink {
     float pageAlpha() { return 1f - Math.min(fade, FADE_MS) / (float) FADE_MS; }
     float pickerAlpha() { return Math.max(0, fade - FADE_MS) / (float) FADE_MS; }
 
-    /** Whether a touch starting at (x, y) may swipe the tabs or scroll the page: not one on the paint scrap. */
-    public boolean swipes(float x, float y) { return !(scrapShown && Palette.onScrap(x, y)); }
+    /** Whether a touch starting at (x, y) may swipe the tabs or scroll the page: not one on Rainbow Baby. */
+    public boolean swipes(float x, float y) { return !(babyShown && Palette.onBaby(x, y)); }
 
     /** Takes the picker's colour under (x, y), held inside the part the finger started in. */
     private void pickAt(float x, float y) {
-        if (picking == Palette.HUE) hue = Palette.hueAt(y);
+        if (picking == Palette.HUE) hue = Palette.hueAt(x);
         else if (picking == Palette.SQUARE) { cellI = Palette.cellI(x); cellJ = Palette.cellJ(y); }
-        else { onBar = Palette.part(x, y) == Palette.BAR; return; }
-        color = custom = Palette.cell(hue, cellI, cellJ);
+        else { on = picking == Palette.BAR ? Palette.part(x, y) == Palette.BAR : Palette.crayonAt(x, y) == crayon; return; }
+        color = Palette.cell(hue, cellI, cellJ);
+        tool = PENCIL;
     }
 
-    /** A frame has been drawn: whether it shows the scrap; the popup closes without it, or on another page. */
-    void frame(boolean scrap) {
-        scrapShown = scrap;
-        if (!scrap || !key().equals(popupKey)) closePopup();
+    /** A frame has been drawn: whether it shows Rainbow Baby; the popup closes without him, or on another page. */
+    void frame(boolean baby) {
+        babyShown = baby;
+        if (!baby || !key().equals(popupKey)) closePopup();
     }
 
     /** What the frame last drawn showed: a live run (else the waiting page), and nothing moving (no run start or end in between). */
@@ -582,7 +582,7 @@ public final class Ink {
     }
 
     /**
-     * A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons or the paint scrap), or
+     * A finger went down at (x, y): true if it starts a stroke (draw mode, nothing moving, not on the icons or Rainbow Baby), or
      * is the popup's (a pick in it, or the touch outside that closes it), so it is not a tap.
      */
     public boolean begin(float x, float y) {
@@ -590,15 +590,15 @@ public final class Ink {
         pair = false;
         picking = 0;
         if (!drawing() || !settled) return false;
-        boolean onScrap = scrapShown && Palette.onScrap(x, y);   // its cells' taps are the frame's
+        boolean onBaby = babyShown && Palette.onBaby(x, y);   // his tap is the frame's
         if (popup) {
             int part = Palette.part(x, y);
-            if (part != 0) { picking = part; pickAt(x, y); return true; }
-            if (onScrap) return false;
+            if (part != 0) { picking = part; crayon = Palette.crayonAt(x, y); pickAt(x, y); return true; }
+            if (onBaby) return false;
             closePopup();
             return !onControls(x, y);
         }
-        if (onScrap || onControls(x, y)) return false;
+        if (onBaby || onControls(x, y)) return false;
         down = true;
         still = true;
         recorded = false;
@@ -626,12 +626,13 @@ public final class Ink {
         ringX = x; ringY = y;
     }
 
-    /** The finger went up: off the picker's square, or a tap on its colour bar, that picks the colour and closes it. */
+    /** The finger went up: off the picker's square, or a tap on its colour bar or a crayon, that picks and closes it. */
     public void end() {
-        boolean picked = popup && (picking == Palette.SQUARE || picking == Palette.BAR && onBar);
+        boolean picked = popup && (picking == Palette.SQUARE || (picking == Palette.BAR || picking == Palette.CRAYONS) && on);
+        if (picked && picking == Palette.CRAYONS) color = Palette.COLOURS[crayon];
         down = false;
         picking = 0;
-        if (picked) { color = custom; closePopup(); }
+        if (picked) { tool = PENCIL; closePopup(); }
     }
 
     /** The touch was cancelled: nothing is picked by it. */

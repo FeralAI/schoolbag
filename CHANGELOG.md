@@ -17,7 +17,10 @@ Needs the Schoolbag mod 0.8.9 (Workshop).
 #### Changed
 
 - Pocket actives now sit in the top right corner with your pills and cards, with the one in use shown large.
-- The rainbow paint blot now fades a doodled colour picker in on the parchment, and picking a colour from it closes it.
+- While drawing, Rainbow Baby replaces the paint scrap, taking the Settings icon’s place in the pause menu, and opens the colour picker.
+- The picker is doodled on the parchment, with a hue strip, shade square, current colour and five crayons; picking a colour closes it.
+- The pencil icon is now a crayon with a rounded tip in your chosen colour.
+- Fine and Bold lines are much thinner than before.
 - Greed Mode no longer shows its name or wave number in the header; the icon at the side still shows the mode.
 
 #### Fixed

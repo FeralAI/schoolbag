@@ -70,9 +70,9 @@ public final class Hud {
         Hud h = new Hud(p, ui, words, nowMs);
         h.background = background;
         h.frame(state);
-        boolean scrap = Palette.shows(ui, live(state, ui), nowMs);   // T187
-        ui.ink.frame(scrap);
-        if (scrap) Palette.draw(p, ui);   // over the page, its strokes and the map
+        boolean baby = Palette.shows(ui, live(state, ui));   // T210
+        ui.ink.frame(baby);
+        if (baby) Palette.draw(p, ui);   // over the page, its strokes and the map
         float picker = ui.ink.pickerAlpha();   // T209: also while it fades away after draw mode went off
         if (picker > 0f) Palette.picker(p, ui.ink, picker);
         if (ui.focusNoteUntil > nowMs) h.focusNote();
@@ -189,7 +189,7 @@ public final class Hud {
 
     /** T209: moves the colour picker's cross-fade on and gives the opacity of what is on the parchment. */
     float pickerStep(boolean live) {
-        if (ui.ink.stepPicker(Palette.shows(ui, live, now), now)) ui.wake(now + 16);
+        if (ui.ink.stepPicker(Palette.shows(ui, live), now)) ui.wake(now + 16);
         return ui.ink.pageAlpha();
     }
 
@@ -1088,10 +1088,11 @@ public final class Hud {
         int[] ws = new int[widths.size()];
         for (int i = 0; i < ws.length; i++) ws[i] = widths.get(i);
         float top = ui.passiveTop(passiveTop(p, Pockets.list(player), twins != null), now);
-        float bottom = ui.ink.drawing() ? Palette.Y0 : PASSIVE_BOTTOM;   // T187: above the paint scrap while drawing
+        boolean drawing = ui.ink.drawing();   // T210: above Rainbow Baby, who stands where the Gamekid would be paused
+        float bottom = drawing ? Palette.BABY_Y0 : PASSIVE_BOTTOM;
         PassiveIcons.Layout play = PassiveIcons.layout(ws, top, bottom, PassiveIcons.LEFT, PassiveIcons.RIGHT, 4);
         PassiveIcons.Layout paused = PassiveIcons.layout(ws, top, gamekidTop(p), PassiveIcons.LEFT, PassiveIcons.RIGHT, PASSIVE_PAUSED_MAX_ZOOM);
-        float t = ui.gkAlpha(now);
+        float t = drawing ? 0 : ui.gkAlpha(now);
         float[] box = gamekidBox(p);
         for (int i = 0; i < names.size(); i++) {
             float[] f = PassiveIcons.frame(play, paused, i, t, box);
@@ -1178,7 +1179,7 @@ public final class Hud {
 
     private void settingsIcon(long since) {
         float alpha = ui.gkAlpha(now);
-        if (alpha <= 0f) return;
+        if (alpha <= 0f || Palette.shows(ui, true)) return;   // T210: Rainbow Baby has its place while drawing
         boolean selected = "settings".equals(ui.tab), leaving = "settings".equals(ui.tabPrev) && !selected;
         float light = selected ? Pop.lighting(TAB_DIM, since) : leaving ? Pop.dimming(TAB_DIM, since) : TAB_DIM;
         p.save();
@@ -1202,11 +1203,9 @@ public final class Hud {
         Ink ink = ui.ink;
         float ex = ERASER_LEFT, px = PENCIL_LEFT;
         boolean pencil = ink.tool == Ink.PENCIL;
-        // an art bundle from before the dark pencil: the lit one dimmed
-        String dark = p.size("draw_pencil3ds_dark") != null ? "draw_pencil3ds_dark" : null;
-        if (pencil && ink.color != Style.INK_1) Palette.pencil(p, ink.color, px, DRAW_Y, DRAW_ZOOM);   // T187
-        else if (pencil || dark != null) p.sprite(pencil ? "draw_pencil3ds" : dark, px, DRAW_Y, DRAW_ZOOM, 1f);
-        else { p.save(); p.brightness(TAB_DIM); p.sprite("draw_pencil3ds", px, DRAW_Y, DRAW_ZOOM, 1f); p.restore(); }
+        // T210: the crayon; an art bundle from before the dark pencil has the lit one dimmed
+        if (p.size("draw_pencil3ds_dark") != null) Palette.icon(p, ink.color, pencil, px, DRAW_Y, DRAW_ZOOM);
+        else { p.save(); if (!pencil) p.brightness(TAB_DIM); Palette.icon(p, ink.color, true, px, DRAW_Y, DRAW_ZOOM); p.restore(); }
         p.sprite(pencil ? "draw_eraser3ds_dark" : "draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
         if (onPage ? ink.drawOut : ink.drawIn) {
             float x0 = (pencil ? px : ex) + (16 * DRAW_ZOOM - (3 * PIP_OUTER + 2 * PIP_GAP)) / 2, y0 = DRAW_Y - PIP_UP;

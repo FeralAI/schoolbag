@@ -63,10 +63,11 @@ public final class Style {
     /** A stat that went up or down, over the wall (outlined): 5.0 / 4.4 and 4.6 / 4.0. */
     public static final int PLUS = 0xFF1A5510, MINUS = 0xFF971A14;
 
-    // ---- the paint scrap (T187): its blots (black is INK_1), and the custom colour before one is picked ----
+    // ---- the preset crayons (T210; black is INK_1) ----
 
     public static final int BLOT_RED = 0xFFC4262E, BLOT_BLUE = 0xFF2B5CB8, BLOT_GREEN = 0xFF2F8636, BLOT_WHITE = 0xFFF5F0EA;
-    public static final int CUSTOM_START = 0xFFE06A1E;
+    /** The crayon's tip outline, and the unlit one's tip, shade and outline (the dark pencil's tones). */
+    public static final int CRAYON_EDGE = 0xFF080101, CRAYON_DIM = 0xFF54483C, CRAYON_DIM_SHADE = 0xFF45382D, CRAYON_DIM_EDGE = 0xFF030000;
     /** T209: the picker's doodled outlines, and the pale ring inside its markers' black one. */
     public static final int PICKER_PENCIL = 0xFF806C5E, PICKER_PALE = 0xFFF0E8DC;
 

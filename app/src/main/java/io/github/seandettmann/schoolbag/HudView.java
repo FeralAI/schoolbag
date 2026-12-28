@@ -456,7 +456,7 @@ final class HudView extends View implements Poller.Listener {
     private float hudX(float x) { return (x - ox) / scale - shift[0]; }
     private float hudY(float y) { return (y - oy) / scale - shift[1]; }
 
-    private boolean swipeTouch;   // T187: the touch began off the paint scrap, so it may swipe or scroll
+    private boolean swipeTouch;   // T187: the touch began off Rainbow Baby, so it may swipe or scroll
     private boolean launchTouch;   // T141: the touch began during the launch fade: it does nothing but end the black hold
 
     @Override public boolean onTouchEvent(MotionEvent e) {

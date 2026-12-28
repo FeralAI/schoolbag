@@ -12,7 +12,7 @@ import java.util.List;
  * Items, back on the Map again), pause and resume, a run's end, the 10 s grace, the waiting page's strokes (kept across a run
  * starting and ending, cleared on a different session id, kept when there is none, empty on a fresh start), draw mode and its
  * toggle out of a run, the eraser's sizes and what each clears, the size pips (only with draw mode on), the ring's size, and the
- * strokes' whole-pixel steps and width. T187: lines' blocks and colours, the paint scrap; T209: its picker.
+ * strokes' whole-pixel steps and width. T187: lines' blocks and colours; T209, T210: the picker, Rainbow Baby and the crayons.
  *
  *   java -cp <classes> io.github.seandettmann.schoolbag.core.InkCheck <art bundle> <state.json (mod.heartsOnTop true)>
  */
@@ -29,14 +29,17 @@ public final class InkCheck {
         final List<Ink.Layer> inks = new ArrayList<>();
         final List<String> sprites = new ArrayList<>();
         final List<float[]> rects = new ArrayList<>();
-        final List<String> papers = new ArrayList<>();   // T188: the paint papers, "name x y zoom"
+        final List<String> pictures = new ArrayList<>();   // "id x y zoom"
         int[] colours;
         Rec(File art) throws Exception { super(art); }
-        void reset() { inks.clear(); sprites.clear(); rects.clear(); papers.clear(); }
+        void reset() { inks.clear(); sprites.clear(); rects.clear(); pictures.clear(); }
         @Override public void ink(Ink.Layer l, int shade, int grain) { inks.add(l); colours = new int[]{shade, grain}; }
         @Override public void sprite(String r, float x, float y, float z, float a) {
             sprites.add(r);
-            if (r.startsWith("paint_")) papers.add(r + " " + (int) x + " " + (int) y + " " + (int) z);
+        }
+        @Override public boolean picture(String kind, int id, float x, float y, float zoom, float alpha, boolean trim) {
+            pictures.add(id + " " + (int) x + " " + (int) y + " " + (int) zoom);
+            return super.picture(kind, id, x, y, zoom, alpha, trim);
         }
         /** Whether a veil was drawn over all the screen (T209: the picker has none). */
         boolean veiled() {
@@ -44,9 +47,9 @@ public final class InkCheck {
             return false;
         }
         @Override public void rect(float x, float y, float w, float h, int argb) { rects.add(new float[]{x, y, w, h, argb}); }
-        /** T209: whether the picker's pencil was drawn, and the paint scrap. */
+        /** T209: whether the picker's pencil was drawn; T210: Rainbow Baby. */
         boolean picker() { for (float[] r : rects) if ((int) r[4] == Style.PICKER_PENCIL) return true; return false; }
-        boolean scrap() { for (String s : papers) if (s.startsWith("paint_scrap")) return true; return false; }
+        boolean baby() { for (String s : pictures) if (s.startsWith("174 ")) return true; return false; }
         boolean drewDrawing() { for (String s : sprites) if (s.startsWith("dr") && !s.startsWith("draw_")) return true; return false; }
         /** The first pip's left edge, or -1 with no pips. */
         float pipX() {
@@ -65,10 +68,10 @@ public final class InkCheck {
 
     static Rec p;
     // T209: the picker's cells and hue steps, at their middles
-    static final float HUE_X = 924;
-    static float cellX(int i) { return 288 + (i + 0.5f) * 564 / 18; }
-    static float cellY(int j) { return 276 + (j + 0.5f) * 498 / 16; }
-    static float hueY(int h) { return 276 + (h + 0.5f) * 498 / 12; }
+    static final float HUE_Y = 216;
+    static float cellX(int i) { return 300 + (i + 0.5f) * 538 / 18; }
+    static float cellY(int j) { return 306 + (j + 0.5f) * 474 / 16; }
+    static float hueX(int h) { return 384 + (h + 0.5f) * 472 / 12; }
 
     /** Frames until the picker's fade has ended. */
     static void show(Ui ui, Json.J s) {
@@ -163,7 +166,7 @@ public final class InkCheck {
         frame(ui, rooms(at(file, 72), 0, 12));
         float[] whole = {287 + (7 * 17 + 9) * 3, 381 + (5 * 15 + 4) * 3};
         int[] n = column(map, (int) whole[0], (int) whole[1] - 20, (int) whole[1] + 20);
-        ok(n[1] >= 12 && n[1] <= 13 && n[2] == 0, "Select's whole floor: the line is in the same room, thinner with it: " + n[1] + " (30 at 3 / 7)");
+        ok(n[1] >= 6 && n[1] <= 9 && n[2] == 0, "Select's whole floor: the line is in the same room, thinner with it: " + n[1] + " (18 at 3 / 7)");
         frame(ui, rooms(at(file, 72), 0, 12));
         ui.tap(ERASER_X, ICON_Y);
         ok(ui.ink.ringSize() == Math.round(48 * 3 / 7f) && ui.ink.eraserSize() == 48, "the eraser's ring scales with the rooms: " + ui.ink.ringSize());
@@ -265,16 +268,38 @@ public final class InkCheck {
         ok(ui.ink.shown("map") == null, "a new floor clears the screen strokes too");
     }
 
-    // ---- T187: blocks, colours, the paint scrap and the popup ----
+    // ---- T187: blocks and colours; T210: Rainbow Baby and the picker ----
 
-    static final float[] BLACK_BLOT = {1110, 342}, RED_BLOT = {1182, 342}, BLUE_BLOT = {1110, 408}, ANY_BLOT = {1182, 474};
+    static final float[] BABY = {1160, 450}, BLACK_CRAYON = {340, 858}, RED_CRAYON = {480, 858}, BLUE_CRAYON = {620, 858},
+            GREEN_CRAYON = {760, 858}, WHITE_CRAYON = {900, 858};
+    static final int CUSTOM = 0xFFE06A1E;
 
-    /** Whether every 6 x 6 block of the grid from (ox, oy) in the box is all drawn or all blank. */
-    static boolean blocky(Ink.Layer l, int ox, int oy, int across, int down) {
+    /** Opens the picker and waits for it. */
+    static void open(Ui ui, Json.J s) {
+        frame(ui, s);
+        ui.tap(BABY[0], BABY[1]);
+        show(ui, s);
+    }
+
+    /** A finger down and up at a place. */
+    static void touch(Ui ui, float[] at) {
+        ui.ink.begin(at[0], at[1]);
+        ui.ink.end();
+    }
+
+    /** Picks a preset as the player does: the Baby, then the crayon. */
+    static void pick(Ui ui, Json.J s, float[] at) {
+        open(ui, s);
+        touch(ui, at);
+        show(ui, s);
+    }
+
+    /** Whether every block of the grid of side n from (ox, oy) in the box is all drawn or all blank. */
+    static boolean blocky(Ink.Layer l, int n, int ox, int oy, int across, int down) {
         for (int q = 0; q < down; q++)
             for (int i = 0; i < across; i++) {
-                int c = l.at(ox + i * 6, oy + q * 6);
-                for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) if (l.at(ox + i * 6 + x, oy + q * 6 + y) != c) return false;
+                int c = l.at(ox + i * n, oy + q * n);
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (l.at(ox + i * n + x, oy + q * n + y) != c) return false;
             }
         return true;
     }
@@ -289,59 +314,72 @@ public final class InkCheck {
                 draw(ui, new float[]{300, y}, new float[]{500, y});
                 even &= column(ui.ink.shown(Ink.OUT), 400, 350, 460)[1] == w;
             }
-            ok(even && w == (pen == Ink.FINE ? 18 : 30), "a level line is " + w + " wide wherever it falls on the grid");
+            ok(even && w == (pen == Ink.FINE ? 8 : 18), "a level line is " + w + " wide wherever it falls on the grid");
             Ui ui = pencil(null, seed);
             ui.ink.pen = pen;
             draw(ui, new float[]{203, 205}, new float[]{517, 431});
             draw(ui, new float[]{900, 201}, new float[]{900, 201});
             Ink.Layer l = ui.ink.shown(Ink.OUT);
-            ok(blocky(l, 180, 180, 60, 50) && blocky(l, 876, 180, 10, 10) && l.at(900, 201) == 1, "width " + w + ": a slant and a dot are whole blocks of the 6 point grid");
+            int n = pen == Ink.FINE ? 4 : 6;
+            ok(blocky(l, n, 180, 180, 360 / n, 300 / n) && blocky(l, n, 876, 180, 60 / n, 60 / n) && l.at(900, 201) == 1, "width " + w + ": a slant and a dot are whole blocks of the " + n + " point grid");
+            ok(n == 6 || !blocky(l, 6, 180, 180, 60, 50), "Fine's blocks are finer than the 6 point grid");
         }
     }
 
     static void colourChecks(String file, Json.J run, String seed) throws Exception {
         Ui ui = pencil(run, seed);
-        ok(ui.ink.color == Style.INK_1 && ui.ink.custom == Style.CUSTOM_START, "the colour is black at the start, the custom one E06A1E");
-        frame(ui, run);
-        ok(!ui.ink.begin(RED_BLOT[0], RED_BLOT[1]), "a touch on the paint scrap is a tap, not a stroke");
-        ok(!ui.ink.swipes(RED_BLOT[0], RED_BLOT[1]) && ui.ink.swipes(300, 400), "a drag from the scrap neither swipes nor scrolls; one from the page may");
-        ui.tap(RED_BLOT[0], RED_BLOT[1]);
-        ok(ui.ink.color == Style.BLOT_RED, "a tap on the red blot picks red");
+        ok(ui.ink.color == Style.INK_1, "the colour is black at the start");
+        pick(ui, run, RED_CRAYON);
+        ok(ui.ink.color == Style.BLOT_RED && !ui.ink.popupOpen() && ui.ink.shown("map") == null, "the red crayon picks red and closes, drawing nothing");
         draw(ui, new float[]{300, 300}, new float[]{500, 300});
         Ink.Layer l = ui.ink.shown("map");
-        ui.tap(BLUE_BLOT[0], BLUE_BLOT[1]);
+        pick(ui, run, BLUE_CRAYON);
         draw(ui, new float[]{300, 500}, new float[]{500, 500});
         ok(l.colorAt(400, 300) == Style.BLOT_RED && l.colorAt(400, 500) == Style.BLOT_BLUE, "a line keeps its colour after the choice changes");
-        ui.tap(BLACK_BLOT[0], BLACK_BLOT[1]);
+        pick(ui, run, BLACK_CRAYON);
         draw(ui, new float[]{400, 200}, new float[]{400, 600});
         ok(l.colorAt(400, 300) == Style.INK_1, "a later line goes over an earlier one in its own colour");
         twoFingers(ui, 700, 700);
         ok(l.colorAt(400, 300) == Style.BLOT_RED && l.colorAt(400, 500) == Style.BLOT_BLUE, "undo redraws the rest in their own colours");
+        pick(ui, run, GREEN_CRAYON);
+        ok(ui.ink.color == Style.BLOT_GREEN, "the green crayon");
+        pick(ui, run, WHITE_CRAYON);
+        ok(ui.ink.color == Style.BLOT_WHITE, "the white crayon");
         ui.tap(ERASER_X, ICON_Y); frame(ui, run);
-        ui.tap(RED_BLOT[0], RED_BLOT[1]);
+        pick(ui, run, RED_CRAYON);
         ok(ui.ink.tool == Ink.PENCIL && ui.ink.pen == Ink.FINE, "picking a colour with the eraser out goes back to the pencil");
 
-        // T188: the papers, their areas and the veil
+        // a preset is a crayon with only its tip in the colour, black included
+        ui = pencil(run, seed);
+        open(ui, run);
+        int[] tips = {Style.INK_1, Style.BLOT_RED, Style.BLOT_BLUE, Style.BLOT_GREEN, Style.BLOT_WHITE};
+        boolean tipped = true;
+        for (int k = 0; k < tips.length; k++) {
+            int cx = 340 + 140 * k, n = 0;
+            for (float[] r : p.rects) if ((int) r[4] == tips[k] && r[2] == 5 && Math.abs(r[0] - cx) < 50 && Math.abs(r[1] - 858) < 50) n++;
+            tipped &= n > 10;
+        }
+        ok(tipped, "five crayons centred on x 340 to 900, y 858, each tip in its colour");
+
+        // T210: Rainbow Baby
         ui = pencil(run, seed);
         frame(ui, run);
-        ok(p.papers.equals(java.util.Arrays.asList("paint_scrap 1052 294 4")) && !p.veiled(), "the scrap's paper at 1052,294, no veil");
-        ok(!ui.ink.swipes(1052, 294) && !ui.ink.swipes(1231, 517) && ui.ink.swipes(1051, 400) && ui.ink.swipes(1100, 293) && ui.ink.swipes(1100, 518),
-                "no swipe on the paper, one from just off it");
-        ok(!ui.ink.begin(1053, 295) && !ui.ink.begin(1231, 517), "no stroke from the paper's corners");
-        boolean cells = true;
-        float[][] edges = {{1053, 295}, {1145, 295}, {1147, 295}, {1231, 374}, {1053, 376}, {1147, 440}, {1145, 442}, {1231, 517}};
-        int[] picks = {Style.INK_1, Style.INK_1, Style.BLOT_RED, Style.BLOT_RED, Style.BLOT_BLUE, Style.BLOT_GREEN, Style.BLOT_WHITE, Style.CUSTOM_START};
-        for (int i = 0; i < edges.length; i++) { ui.tap(edges[i][0], edges[i][1]); cells &= ui.ink.color == picks[i]; }
-        ok(cells, "the six cells fill the paper with no gaps");
+        ok(p.baby() && !p.picker() && !p.veiled(), "draw mode: Rainbow Baby, no picker, no veil");
+        ok(!ui.ink.swipes(1085, 396) && !ui.ink.swipes(1234, 519) && ui.ink.swipes(1084, 450) && ui.ink.swipes(1160, 395) && ui.ink.swipes(1160, 520),
+                "no swipe on the Baby, one from just off him");
+        ok(!ui.ink.begin(1086, 397) && !ui.ink.begin(1234, 519), "no stroke from his corners");
         show(ui, run);
-        ok(p.papers.equals(java.util.Arrays.asList("paint_scrap 1052 294 4")) && p.picker() && !p.veiled(), "picker open: no second paper, no veil");
+        ui.tap(BABY[0], BABY[1]);
+        show(ui, run);
+        ok(ui.ink.popupOpen() && p.baby() && p.picker() && !p.veiled() && ui.ink.color == Style.INK_1, "he opens the picker, and the colour stays");
         ok(ui.ink.pageAlpha() == 0f && ui.ink.pickerAlpha() == 1f, "the page is faded out, the picker in");
         boolean reach = true;
-        for (float[] at : new float[][]{{277, 265}, {863, 785}, {865, 265}, {983, 785}, {325, 787}, {839, 893}}) {
+        // square 300,306-838,780, strip 384,186-856,246, bar 868,306-940,780, crayons 270-970 x 810-906
+        for (float[] at : new float[][]{{277, 283}, {861, 803}, {361, 163}, {879, 269}, {963, 803}, {270, 810}, {969, 905}}) {
             reach &= ui.ink.begin(at[0], at[1]) && ui.ink.popupOpen();
             ui.ink.cancel();
         }
-        ok(reach, "a touch just round each box is the picker's");
+        ok(reach, "a touch just round each box, or on the crayons' row, is the picker's");
         ok(ui.ink.begin(200, 500) && !ui.ink.popupOpen(), "one further out closes it");
         ui.ink.end();
         show(ui, run);
@@ -349,7 +387,7 @@ public final class InkCheck {
 
         // T209: the cross-fade, and its reverse
         frame(ui, run);
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]);
+        ui.tap(BABY[0], BABY[1]);
         frame(ui, run);
         ok(ui.ink.pageAlpha() == 1f && ui.ink.pickerAlpha() == 0f && ui.wakeAt < Long.MAX_VALUE, "the fade starts from the page, and asks for frames");
         frame(ui, run); frame(ui, run);
@@ -358,15 +396,15 @@ public final class InkCheck {
         ok(ui.ink.pageAlpha() == 0f && Math.abs(ui.ink.pickerAlpha() - 1f / 3) < 0.01f, "200 ms: the picker is coming");
         frame(ui, run); frame(ui, run);
         ok(ui.ink.pickerAlpha() == 1f, "300 ms: all in");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]);
+        ui.tap(BABY[0], BABY[1]);
         frame(ui, run); frame(ui, run); frame(ui, run);
         ok(ui.ink.pageAlpha() == 0f && Math.abs(ui.ink.pickerAlpha() - 1f / 3) < 0.01f && p.picker(), "closing: the picker goes first");
         frame(ui, run); frame(ui, run); frame(ui, run); frame(ui, run);
         ok(ui.ink.pageAlpha() == 1f && ui.ink.pickerAlpha() == 0f && !p.picker(), "then the page is back");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); show(ui, run);
+        ui.tap(BABY[0], BABY[1]); show(ui, run);
         ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y);   // Bold, Shade, off
         frame(ui, run);
-        ok(!ui.ink.drawing() && !p.scrap() && p.picker(), "draw mode off: the scrap goes, the picker still fades");
+        ok(!ui.ink.drawing() && !p.baby() && p.picker(), "draw mode off: the Baby goes, the picker still fades");
         show(ui, run);
         ok(!p.picker() && ui.ink.pageAlpha() == 1f, "away");
 
@@ -395,36 +433,36 @@ public final class InkCheck {
 
         // the picker
         ui = pencil(run, seed);
-        frame(ui, run);
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]);
-        ok(ui.ink.popupOpen() && ui.ink.color == Style.CUSTOM_START, "the rainbow blot picks the custom colour and opens the picker");
-        show(ui, run);
+        open(ui, run);
         ok(ui.ink.popupOpen(), "it stays open over frames");
-        ui.ink.begin(HUE_X, hueY(8));
-        ui.ink.move(HUE_X, hueY(7));
+        ui.ink.begin(hueX(8), HUE_Y);
+        ui.ink.move(hueX(7), HUE_Y);
         ui.ink.end();
         ok(ui.ink.color == Palette.cell(7, 15, 2) && ui.ink.popupOpen(), "a touch and drag on the strip changes the hue and keeps it open");
         ok(ui.ink.begin(cellX(0), cellY(0)), "a touch in the square is the picker's");
         ok(ui.ink.color == Palette.cell(7, 0, 0) && ui.ink.popupOpen(), "its top left cell is picked");
         ui.ink.move(cellX(7), cellY(6));
-        ok(ui.ink.color == Palette.cell(7, 7, 6) && ui.ink.custom == ui.ink.color, "a drag changes the colour live");
+        ok(ui.ink.color == Palette.cell(7, 7, 6), "a drag changes the colour live");
         ui.ink.move(2000, 2000);
         ok(ui.ink.color == Palette.cell(7, 17, 15), "dragged outside, it holds at the square's edge");
         ui.ink.end();
         ok(!ui.ink.popupOpen() && ui.ink.color == Palette.cell(7, 17, 15), "lifting from the square picks and closes");
         ok(ui.ink.shown("map") == null, "nothing was drawn by the picker's touches");
         show(ui, run);
-        ui.ink.color = Style.BLOT_RED;
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); show(ui, run);
-        ok(ui.ink.begin(580, 840) && ui.ink.popupOpen(), "a finger on the colour bar waits for the lift");
+        float[] bar = {904, 500};
+        open(ui, run);
+        ok(ui.ink.begin(bar[0], bar[1]) && ui.ink.popupOpen(), "a finger on the colour bar waits for the lift");
         ui.ink.move(580, 700);
         ui.ink.end();
         ok(ui.ink.popupOpen(), "slid off it: no pick");
-        ui.ink.begin(580, 840);
-        ui.ink.end();
+        touch(ui, bar);
         ok(!ui.ink.popupOpen() && ui.ink.color == Palette.cell(7, 17, 15), "a tap on the bar picks its colour and closes");
         show(ui, run);
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); show(ui, run);
+        open(ui, run);
+        ok(ui.ink.begin(RED_CRAYON[0], RED_CRAYON[1]) && ui.ink.popupOpen() && ui.ink.color == Palette.cell(7, 17, 15), "a finger on a crayon waits for the lift");
+        ui.ink.move(BLUE_CRAYON[0], BLUE_CRAYON[1]);
+        ui.ink.end();
+        ok(ui.ink.popupOpen() && ui.ink.color == Palette.cell(7, 17, 15), "slid onto the next one: no pick");
         ok(ui.ink.begin(200, 700) && !ui.ink.popupOpen(), "a touch outside closes it");
         ui.ink.move(500, 700);
         ui.ink.end();
@@ -432,29 +470,36 @@ public final class InkCheck {
         ok(ui.ink.begin(300, 700), "the next one draws");
         ui.ink.move(500, 700);
         ui.ink.end();
-        ok(ui.ink.shown("map").colorAt(400, 700) == Palette.cell(7, 17, 15), "in the custom colour");
+        ok(ui.ink.shown("map").colorAt(400, 700) == Palette.cell(7, 17, 15), "in the colour picked");
         show(ui, run);
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); show(ui, run);
-        ok(!ui.ink.begin(ANY_BLOT[0], ANY_BLOT[1]), "the rainbow blot's touch is a tap");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]);
+        open(ui, run);
+        ok(!ui.ink.begin(BABY[0], BABY[1]), "the Baby's touch is a tap");
+        ui.tap(BABY[0], BABY[1]);
         ok(!ui.ink.popupOpen() && ui.ink.color == Palette.cell(7, 17, 15), "which closes the picker");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); show(ui, run);
-        ok(!ui.ink.begin(RED_BLOT[0], RED_BLOT[1]), "another blot, picker open: a tap");
-        ui.tap(RED_BLOT[0], RED_BLOT[1]);
-        ok(!ui.ink.popupOpen() && ui.ink.color == Style.BLOT_RED && ui.ink.custom == Palette.cell(7, 17, 15), "picks its colour and closes; the custom one is kept");
+
+        // T210: each line keeps its own block through undo and replay
+        ui = pencil(null, seed);
+        draw(ui, new float[]{203, 205}, new float[]{517, 431});
+        ui.ink.pen = Ink.BOLD;
+        draw(ui, new float[]{203, 505}, new float[]{517, 731});
+        l = ui.ink.shown(Ink.OUT);
+        byte[] mixed = pixels(l);
+        draw(ui, new float[]{600, 200}, new float[]{700, 300});
+        twoFingers(ui, 800, 700);
+        ok(same(mixed, l) && blocky(l, 4, 180, 180, 90, 70) && blocky(l, 6, 180, 480, 60, 50) && !blocky(l, 6, 180, 180, 60, 45),
+                "undo redraws Fine on 4 point blocks and Bold on 6");
 
         // a popup drag stops picking when the popup closes under it
-        for (int how = 0; how < 3; how++) {
+        for (int how = 1; how < 3; how++) {
             Ui u = pencil(run, seed);
-            frame(u, run); u.tap(ANY_BLOT[0], ANY_BLOT[1]); show(u, run);
+            open(u, run);
             u.ink.begin(cellX(0), cellY(0));
             int before = u.ink.color;
-            if (how == 0) { Json.J s = at(file, 72); put(s, "pauseMenu", Boolean.TRUE); frame(u, s); }
-            else if (how == 1) { u.selectTab("items"); frame(u, run); }
+            if (how == 1) { u.selectTab("items"); frame(u, run); }
             else { u.ink.tapDraw(false); }
             u.ink.move(cellX(7), cellY(6));
             u.ink.end();
-            ok(!u.ink.popupOpen() && u.ink.color == before && u.ink.custom == before && u.ink.shown(u.ink.key()) == null,
+            ok(!u.ink.popupOpen() && u.ink.color == before && u.ink.shown(u.ink.key()) == null,
                     "closed mid-drag (" + new String[]{"pause", "tab", "draw mode off"}[how] + "): the drag picks and draws nothing more");
         }
 
@@ -462,12 +507,11 @@ public final class InkCheck {
         ui = pencil(run, seed);
         java.util.Set<Integer> picked = new java.util.HashSet<>();
         List<int[]> where = new ArrayList<>();
-        ui.ink.color = Style.BLOT_RED;
         frame(ui, run);
         for (int i = 0; i < 300; i++) {
-            ui.tap(ANY_BLOT[0], ANY_BLOT[1]);
+            ui.tap(BABY[0], BABY[1]);
             frame(ui, run);
-            ui.ink.begin(HUE_X, hueY((i / 150) * 4));
+            ui.ink.begin(hueX((i / 150) * 4), HUE_Y);
             ui.ink.end();
             ui.ink.begin(cellX(i % 15), cellY(i / 15 % 10));
             ui.ink.end();
@@ -485,41 +529,42 @@ public final class InkCheck {
         for (int i = 0; i < where.size() - 1; i++) kept &= l.colorAt(where.get(i)[0] + 3, where.get(i)[1] + 3) == where.get(i)[2];
         ok(kept, "and after an undo");
 
-        // the popup closes: page, pause, draw mode, run
+        // the popup closes: page, draw mode, run
         ui = pencil(run, seed);
-        frame(ui, run); ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, run);
+        frame(ui, run); ui.tap(BABY[0], BABY[1]); frame(ui, run);
         ui.tap(1160, 742); frame(ui, run);
         ok(!ui.ink.popupOpen(), "another tab closes the popup");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, run);
+        ui.tap(BABY[0], BABY[1]); frame(ui, run);
         ok(ui.ink.begin(PENCIL_X, ICON_Y) == false && !ui.ink.popupOpen(), "a touch on the pencil icon closes it and is still a tap");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, run);
+        ui.tap(BABY[0], BABY[1]); frame(ui, run);
         ui.ink.tapDraw(false); ui.ink.tapDraw(false); ui.ink.tapDraw(false);
         ok(!ui.ink.drawIn && !ui.ink.popupOpen(), "draw mode off closes it");
         frame(ui, run);
-        ok(p.rects.stream().noneMatch(r -> (int) r[4] == Style.BLOT_RED), "and the scrap is gone");
+        ok(!p.baby(), "and the Baby is gone");
         ui.ink.tapDraw(false); frame(ui, run);
-        ok(p.rects.stream().anyMatch(r -> (int) r[4] == Style.BLOT_RED), "draw mode on shows the scrap");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, run);
+        ok(p.baby(), "draw mode on shows him");
+
+        // T210: paused, he has the Gamekid's place while draw mode is on
         Json.J paused = at(file, 72);
         put(paused, "pauseMenu", Boolean.TRUE);
+        frame(ui, paused); now += 500; frame(ui, paused);
+        ok(p.baby() && !p.sprites.contains("gamekid"), "paused in draw mode: the Baby, no Gamekid");
+        ui.tap(BABY[0], BABY[1]); show(ui, paused);
+        ok(ui.ink.popupOpen() && ui.tab.equals("items") && p.picker(), "and his tap opens the picker, not Settings");
+        ui.tap(BABY[0], BABY[1]); show(ui, paused);
+        ui.ink.tapDraw(false); ui.ink.tapDraw(false); ui.ink.tapDraw(false);
         frame(ui, paused);
-        ok(!ui.ink.popupOpen() && p.rects.stream().noneMatch(r -> (int) r[4] == Style.BLOT_RED), "paused: the scrap and popup are hidden");
-        ok(ui.ink.begin(RED_BLOT[0], RED_BLOT[1]), "paused, the scrap's place draws");
-        ui.ink.end();
-        ok(ui.ink.shown(ui.ink.key()) != null, "in the last colour");
-        frame(ui, paused);
-        now += 500;
-        frame(ui, run);
-        now += 500;
-        frame(ui, run);
-        ok(p.rects.stream().anyMatch(r -> (int) r[4] == Style.BLOT_RED), "unpaused: the scrap is back");
-        ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, run);
+        ok(!ui.ink.drawIn && !p.baby() && p.sprites.contains("gamekid"), "draw mode off: the Gamekid is back");
+        frame(ui, run); now += 500; frame(ui, run);
+
+        ui.ink.tapDraw(false); frame(ui, run);
+        ui.tap(BABY[0], BABY[1]); frame(ui, run);
         ui.ink.track("S1", false, null);
         ok(!ui.ink.popupOpen(), "a run's end closes it");
         frame(ui, null);
         ui = pencil(null, seed);
-        frame(ui, null); ui.tap(ANY_BLOT[0], ANY_BLOT[1]); frame(ui, null);
-        ok(ui.ink.popupOpen() && p.rects.stream().anyMatch(r -> (int) r[4] == Style.BLOT_RED), "the waiting page has the scrap and popup");
+        frame(ui, null); ui.tap(BABY[0], BABY[1]); frame(ui, null);
+        ok(ui.ink.popupOpen() && p.baby(), "the waiting page has the Baby and the picker");
         ui.ink.track("S1", true, seed);
         ok(!ui.ink.popupOpen(), "a run starting closes it");
     }
@@ -691,7 +736,7 @@ public final class InkCheck {
         Ink.Layer l = ui.ink.shown("map");
         int line = 0, other = 0;
         for (int y = 400; y < 600; y++) { int c = l.at(450, y); if (c == 1) line++; else if (c != 0) other++; }
-        ok(line == 18 && other == 0, "in a run: the line is " + line + " points wide (18) with no edge");
+        ok(line == 8 && other == 0, "in a run: the line is " + line + " points wide (8) with no edge");
         ui = new Ui();
         ui.ink.track("S1", false, null);
         frame(ui, null);
@@ -700,7 +745,7 @@ public final class InkCheck {
         l = ui.ink.shown(Ink.OUT);
         line = 0; other = 0;
         for (int y = 400; y < 600; y++) { int c = l.at(450, y); if (c == 1) line++; else if (c != 0) other++; }
-        ok(line == 18 && other == 0, "out of a run: " + line + " wide and no edge");
+        ok(line == 8 && other == 0, "out of a run: " + line + " wide and no edge");
         stroke(ui, 300, 600, 500, 700);   // a diagonal: no half-covered points, only 0, 1 (all bytes are codes)
         boolean codes = true;
         for (int y = 590; y < 720; y++) for (int x = 290; x < 520; x++) if (l.at(x, y) > 1) codes = false;
@@ -726,7 +771,7 @@ public final class InkCheck {
         stroke(ui, 300, 300, 700, 300);
         l = ui.ink.shown("map");
         int[] n = column(l, 500, 250, 350);
-        ok(n[1] == 30 && n[2] + n[3] + n[4] == 0, "Bold in a run: " + n[1] + " of line, no edge (30)");
+        ok(n[1] == 18 && n[2] + n[3] + n[4] == 0, "Bold in a run: " + n[1] + " of line, no edge (18)");
         ui.ink.pen = Ink.SHADE;
         stroke(ui, 300, 500, 700, 500);
         n = column(l, 500, 440, 560);
@@ -757,7 +802,7 @@ public final class InkCheck {
             Ink.Layer q = u.ink.shown("map");
             int line18 = 0, shade = 0;
             for (int x = 470; x < 530; x++) { int c = q.at(x, 500); if (c == 1) line18++; else if (c >= 3) shade++; }
-            ok(line18 == 18 && shade == 42, (shadeFirst ? "a line drawn over shade covers it" : "shade never covers a line") + " (" + line18 + " line, " + shade + " shade)");
+            ok(line18 == 8 && shade == 52, (shadeFirst ? "a line drawn over shade covers it" : "shade never covers a line") + " (" + line18 + " line, " + shade + " shade)");
         }
         // the eraser takes lines, edges and shade alike
         ui.ink.tool = Ink.ERASER; ui.ink.size = 2;
@@ -772,7 +817,7 @@ public final class InkCheck {
         ui.tap(PENCIL_X, ICON_Y); ui.tap(PENCIL_X, ICON_Y);
         stroke(ui, 300, 500, 600, 500);
         n = column(ui.ink.shown(Ink.OUT), 450, 450, 550);
-        ok(n[1] == 30 && n[2] == 0, "Bold out of a run: 30 wide, no edge");
+        ok(n[1] == 18 && n[2] == 0, "Bold out of a run: 18 wide, no edge");
 
         // ---- the eraser ----
         ui = new Ui();
