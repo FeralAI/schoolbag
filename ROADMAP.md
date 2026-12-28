@@ -3,9 +3,18 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.8.2, mod 0.8.9 · **Next:** 1.0
+**Now:** app 0.8.2, mod 0.8.9 · **Next:** 0.9.0, then 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
+
+## 0.9.0
+
+Built, being tested before release.
+
+- **Pocket actives** in the top right corner with your pills and cards.
+- **Stat changes** shown for a moment where the time is.
+- **A new drawing colour picker,** a crayon icon and finer lines.
+- **A tidier Greed Mode header,** without the mode's name and wave number.
 
 ## Before 1.0
 
@@ -14,7 +23,10 @@ No dates are promised. Plans can change after testing on a real Thor.
   checked on a computer.
 - **Clearer help when something's wrong,** such as a missing `--luadebug` or
   an old mod.
-- **Performance and polish** for Android 13, the Thor's version.
+- **Smoother performance:** steadier animations, lighter redraws while you hold
+  a trinket and new floors drawn without a stall.
+- **Find the hitch** when boss health bars first appear.
+- **Polish for Android 13,** the Thor's version.
 - **Remove the temporary testing pages.**
 - **Real photos and captures** in place of the rendered placeholders.
 
@@ -24,6 +36,7 @@ No dates are promised. Plans can change after testing on a real Thor.
 
 - The Boss Rush wave count, if hiding the game's HUD loses it.
 - More items whose picture changes.
+- The Greed Mode wave number, in a new place.
 
 **Ideas, not designed yet**
 
