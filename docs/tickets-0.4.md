@@ -1096,7 +1096,7 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 
 **Order:** T194 (mod) first. It must end the loop on its own, because the Workshop reaches players still on app 0.8.0 and 0.8.1. Then T195 (app), then one verifier for both (protocol, persistence). Nothing is pushed, uploaded or released without Sean's say-so.
 
-### T194 Mod 0.8.5: nothing at a run's start may hold the game up `built` (Dec 27), pushed, mod 0.8.5 not uploaded (builder, Sonnet medium; then verifier with T195: protocol, persistence; mod, tests, docs)
+### T194 Mod 0.8.5: nothing at a run's start may hold the game up `built` (Dec 27), pushed, mod 0.8.5 uploaded (builder, Sonnet medium; then verifier with T195: protocol, persistence; mod, tests, docs)
 
 **1. The words (`POST /strings`)**
 - Answer `200` as soon as the whole body has arrived and looks like an object (first and last non-blank characters are `{` and `}`; otherwise `400` as now), **before** reading it. The answer's text is `ok`; no app reads the count.
