@@ -1070,3 +1070,20 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - `docs/protocol.md`: the new strings. `ROADMAP.md`: the fortunes half of its "Fortunes and the Boss Rush wave count" line goes. README only if it lists this as a known problem.
 - `docs/thor-queue.md`: replace the fortune teller line with: a fortune shows and looks like the game's (compare with Game HUD on, 1 to 3 lines); a prize shows none; Fortune Cookie; Rules Card with its name banner; "You feel blessed!" from a sacrifice room and a confessional; the swish plays once.
 - Do **not** commit, push or upload, in either repo.
+
+### T193 Mod 0.8.4: the fortune paper less see-through `built` (builder, Sonnet medium; mod, tools, tests, docs)
+**Sean (Dec 27, after T192 on the Thor):** the paper looks good but is a little too see-through. It is drawn at the game's own 200 of 255. He picked **1**, 230 of 255 (mock-up: `schoolbag-art` `tools/mockups/3dsplus/fortunes-top-screen-2026-12-27/out/Paper how solid.png`, `solid 1 *.png`, `scripts/solid.py`).
+
+**Change**
+- The see-through amount is the root `AlphaTint` in the game's `ui_fortunepaper.anm2`. Ship an animation file of our own, `gfx/ui/schoolbag_fortune.anm2`, that points at the game's sheet (`Effect_024.2_FortunePaper.png`, from the player's copy) with root `AlphaTint` 230, written by a new `tools/make_fortune_anm2.py` in the way of `tools/make_paper_anm2.py`. Same three animations, frames, crops, pivots and in-between frames as the game's; no PNG.
+- Don't get there with a `Color` alpha above 1 or by drawing twice (the shadow would double).
+- If our file can't be loaded, use the game's `ui_fortunepaper.anm2` as now, then the plain text.
+- Words, position, timing and sound stay as they are.
+
+**Acceptance**
+- `tests/check_fortunes.lua`: our file is the one drawn, the game's is the fallback, and every frame of all three animations matches the game's except the tint. The game's file isn't in this repo, so put the expected numbers in the test, not the file.
+- `tools/check.sh mod` passes; `python3 tests/check_workshop.py` passes with the new file.
+- A still of the 2-line paper at 230 matches `solid 1 Planetarium.png`.
+- Mod version 0.8.4 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG `## 0.8.1`: a `### Mod 0.8.4` block above `### Mod 0.8.3` with one `#### Changed` bullet, and the "Needs the Schoolbag mod" line.
+- README's list of tools gets the new script. `docs/thor-queue.md`: the T192 fortune line also asks whether the paper is solid enough now (mod 0.8.4).
+- Do **not** commit, push or upload.

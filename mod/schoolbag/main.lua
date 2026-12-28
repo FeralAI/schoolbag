@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.3"
+local VERSION = "0.8.4"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -3984,7 +3984,9 @@ end
   local CHANCE_STEP = 0.0999          -- "blessed" raises the angel chance by 0.1, less rounding
   local BLESSED = "You feel blessed!" -- for an app too old to send the game's words
 
-  -- gfx/ui/ui_fortunepaper.anm2, by number of lines: its animation and length
+  -- the paper's animations, by number of lines, and their lengths. Ours is the
+  -- game's ui_fortunepaper.anm2 drawn less see-through (tools/make_fortune_anm2.py)
+  -- on the game's own sheet; the game's stands in if ours won't load.
   local ANIMS, LENGTH = { "Text", "Text2", "Text3" }, { 60, 81, 105 }
   local PAPER_Y = 64                  -- the paper's anchor, in the middle of the screen
   local LINE_TOP, LINE_GAP = -16, 21  -- the lines, from that anchor
@@ -4004,7 +4006,8 @@ end
   local function playing(sound) return try(function() return sfx():IsPlaying(sound) end) == true end
 
   local function loadArt()
-    art = art or { paper = loadSprite("gfx/ui/ui_fortunepaper.anm2"), font = (loadFont({ { "font/upheaval.fnt", 0 } })) }
+    art = art or { paper = loadSprite("gfx/ui/schoolbag_fortune.anm2") or loadSprite("gfx/ui/ui_fortunepaper.anm2"),
+      font = (loadFont({ { "font/upheaval.fnt", 0 } })) }
     return art
   end
 

@@ -397,6 +397,7 @@ mod/schoolbag/          the Workshop mod: main.lua + metadata.xml, and resources
                         strip (they point at the game's own images)
 tools/make_bossbar_anm2.py  writes the boss bar's animation file
 tools/make_paper_anm2.py    writes the paper strip's animation file
+tools/make_fortune_anm2.py  writes the fortune paper's animation file
 tools/artbundle/        builds the app's art bundle from the game's extracted files
                         (the bundle is game art: it lives in a private repo);
                         build_bundle.py runs it, and cut_*.py scripts cut the

@@ -24,7 +24,7 @@ Isaac.GetTextWidth = function(s) return #s * 6 end
 Sprite = function()
   local spr = {}
   function spr:Load(path) self.path = path end
-  function spr:IsLoaded() return true end
+  function spr:IsLoaded() return not (W.unloadable or {})[self.path] end
   function spr:SetFrame(anim, f) self.anim, self.frame = anim, f end
   function spr:Render(pos) calls[#calls + 1] = { kind = "sprite", path = self.path, anim = self.anim, frame = self.frame, x = pos.X, y = pos.Y } end
   function spr:RenderLayer(_, pos) self:Render(pos) end
@@ -84,7 +84,7 @@ local function run(n)
   end
 end
 
-local PAPER = "gfx/ui/ui_fortunepaper.anm2"
+local PAPER, GAMES = "gfx/ui/schoolbag_fortune.anm2", "gfx/ui/ui_fortunepaper.anm2"
 local function paper()
   for _, x in ipairs(calls) do if x.path == PAPER then return x end end
 end
@@ -431,6 +431,92 @@ check(W.hudVisible == true, "the HUD is showing")
 fire(ModCallbacks.MC_USE_CARD, 44, PLAYER, 0)
 frames(5)
 check(none() and W.played == nil, "nothing drawn or played with the HUD showing")
+
+print("our animation file: the game's, less see-through")
+-- The game's ui_fortunepaper.anm2 (not in this repo), in numbers. Keyframes:
+-- x, x and y scale, delay, in-between.
+local GAME = {
+  { name = "Text", frames = 60, y = 0, w = 416, h = 64, last = "true", out = 55, hold = 42 },
+  { name = "Text2", frames = 81, y = 64, w = 304, h = 80, last = "false", out = 76, hold = 63 },
+  { name = "Text3", frames = 105, y = 144, w = 304, h = 112, last = "false", out = 100, hold = 87 },
+}
+local function expected(a)
+  return { { -800, 300, 20, 1, "true" }, { -639, 260, 36, 1, "false" }, { -450, 220, 52, 1, "false" },
+    { -250, 180, 68, 1, "false" }, { -70, 140, 84, 1, "false" }, { 10, 95, 105, 3, "true" },
+    { 0, 100, 100, a.hold, "false" }, { 0, 100, 100, 4, "true" }, { -20, 95, 110, 5, "true" },
+    { 800, 300, 20, 1, a.last } }
+end
+local file = io.open("mod/schoolbag/resources/" .. PAPER)
+local xml = file and file:read("a") or ""
+if file then file:close() end
+local function attrs(tag)
+  local t = {}
+  for k, v in tag:gmatch('(%w+)="([^"]*)"') do t[k] = v end
+  return t
+end
+local function frameList(block)
+  local out = {}
+  for tag in (block or ""):gmatch("<Frame (.-)/>") do out[#out + 1] = attrs(tag) end
+  return out
+end
+-- everything a frame has besides what the keyframe itself says
+local function plain(f, alpha)
+  return f.YPosition == "0" and f.Visible == "true" and f.Rotation == "0" and f.AlphaTint == alpha
+    and f.RedTint == "255" and f.GreenTint == "255" and f.BlueTint == "255"
+    and f.RedOffset == "0" and f.GreenOffset == "0" and f.BlueOffset == "0"
+end
+local function same(f, k)
+  return f ~= nil and tonumber(f.XPosition) == k[1] and tonumber(f.XScale) == k[2] and tonumber(f.YScale) == k[3]
+    and tonumber(f.Delay) == k[4] and f.Interpolated == k[5]
+end
+check(xml:find('<Spritesheet Path="Effect_024.2_FortunePaper.png" Id="0"/>', 1, true) ~= nil
+  and select(2, xml:gsub("<Animation Name=", "")) == 3, "the game's own sheet, three animations")
+check(xml:find('<Event Name="SlideIn" Id="0"/><Event Name="SlideOut" Id="1"/>', 1, true) ~= nil
+  and xml:find('<Null Name="Center" Id="0"/>', 1, true) ~= nil, "the same events and null")
+for _, a in ipairs(GAME) do
+  local block = xml:match('<Animation Name="' .. a.name .. '" FrameNum="' .. a.frames .. '" Loop="false">(.-)</Animation>')
+  DIAG = a.name
+  local root = frameList(block and block:match("<RootAnimation>(.-)</RootAnimation>"))
+  check(#root == 1 and plain(root[1], "230") and same(root[1], { 0, 100, 100, a.frames, "false" }),
+    a.name .. ": " .. a.frames .. " frames, the whole paper at 230 of 255")
+  local layer = frameList(block and block:match("<LayerAnimations>(.-)</LayerAnimations>"))
+  local centre = frameList(block and block:match("<NullAnimations>(.-)</NullAnimations>"))
+  local keys, good = expected(a), #layer == 10 and #centre == 10
+  for i, k in ipairs(keys) do
+    local f = layer[i]
+    good = good and same(f, k) and plain(f, "255") and f.XPivot == "144" and f.YPivot == "30" and f.XCrop == "0"
+      and tonumber(f.YCrop) == a.y and tonumber(f.Width) == a.w and tonumber(f.Height) == a.h
+    good = good and same(centre[i], k) and plain(centre[i], "255")
+  end
+  check(good, a.name .. ": every frame, crop, pivot and in-between as the game's")
+  check(block ~= nil and block:find('<Trigger EventId="0" AtFrame="2"/><Trigger EventId="1" AtFrame="' .. a.out .. '"/>', 1, true) ~= nil,
+    a.name .. ": the slides' events")
+end
+
+print("when our file won't load")
+-- the mod loaded afresh (as luamod does), so the art is loaded again
+local function reload(unloadable)
+  fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+  CALLBACKS, W.unloadable, W.hudVisible = {}, unloadable, nil
+  dofile("mod/schoolbag/main.lua")
+  fire(ModCallbacks.MC_POST_GAME_STARTED, false)
+  run(150)
+  send({ FORTUNE_RULES_1 = "rules" })
+  fire(ModCallbacks.MC_USE_CARD, 44, PLAYER, 0)
+  run(20)
+end
+local function drawn(path)
+  for _, x in ipairs(calls) do if x.path == path then return true end end
+  return false
+end
+W.roomType, W.slots, W.sounds = 4, {}, nil
+reload({ [PAPER] = true })
+check(drawn(GAMES) and not drawn(PAPER), "the game's ui_fortunepaper.anm2 stands in")
+local words = {}
+Isaac.RenderText = function(t) words[#words + 1] = t end
+reload({ [PAPER] = true, [GAMES] = true })
+DIAG = words[#words]
+check(words[#words] == "rules" and not drawn(GAMES) and not drawn(PAPER), "neither loads: plain text")
 
 print(failures == 0 and "all ok" or (failures .. " failed"))
 os.exit(failures == 0 and 0 or 1)
