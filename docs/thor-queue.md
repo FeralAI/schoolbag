@@ -2,14 +2,14 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.5 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
+Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
 ## Start and continue a run
 - [ ] T194, T195 (mod 0.8.5, app 0.8.2): continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line. The game's HUD doesn't flash back at a run's start, and item banners have their words, also after closing and reopening Schoolbag mid-run. (Sean, Dec 28: runs great so far; the timings line and the rest not yet reported.)
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
-- [ ] Issue #3, eternal heart (mod 0.8.6, after upload): with the HUD hidden, the white half shows on the right half of the last red heart and nothing sticks out past the heart; also with that heart full. Fate, Act of Contrition or `spawn 5.10.4` give one.
+- [ ] Issue #3, eternal heart (mod 0.8.6): with the HUD hidden, the white half shows on the right half of the last red heart and nothing sticks out past the heart; also with that heart full. Fate, Act of Contrition or `spawn 5.10.4` give one.
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
 - [ ] Issue #3, pocket active with a pill or card (such as Tainted Magdalene's Yum Heart, HUD showing): screenshot both screens, press Drop, screenshot again. How does the game show which one is in use, and does anything change on the bottom screen?
 - [ ] T190 (mod 0.8.1, after upload): smelt Lazy Worm and Petrified Poop; both show on My Stuff! after the items, and stay after quit and continue. With Mom's Box and a golden trinket held, nothing you don't have shows.
