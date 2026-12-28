@@ -22,6 +22,11 @@ Needs the Schoolbag mod 0.8.8 (Workshop).
 
 - The mod now asks less of the game, mostly in busy rooms and while paused, which should help it run smoothly.
 
+#### Fixed
+
+- The Settings icon no longer shows during the cutscene after you jump into a big chest.
+- Holding Mysterious Paper no longer makes entries blink in and out of My Stuff! and pull the list to them.
+
 ### Mod 0.8.7
 
 #### Fixed

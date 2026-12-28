@@ -485,7 +485,14 @@ end
 -- trinket is only kept if it was found before. The order found is the game's, so
 -- it is saved with the run (T191), and a trinket leaving a held slot is looked at
 -- straight away.
+-- T204: Mysterious Paper (21) lends Missing Poster (23) and A Missing Page (48)
+-- for moments at random, and HasTrinket says yes to them. While a player has the
+-- Paper the sweep never adds those two (a real one is found as it leaves a slot,
+-- and stays because the game never says no to it; a lent one saved before goes at
+-- the first no). The Paper itself is listed only after PAPER_WAIT updates out of
+-- the slots, in case a slot reads something else for a moment.
 run.smelted = (function()
+  local PAPER, LENT, PAPER_WAIT = 21, { [23] = true, [48] = true }, 90
   local ids, off, dirty = nil, false, false
   local books = {} -- per player: { set = {[id] = true}, order = {}, held = {slot 0, slot 1} }
 
@@ -542,10 +549,15 @@ run.smelted = (function()
     local from, to = 1, n
     if slice then from, to = slice * n // SCAN_EVERY + 1, (slice + 1) * n // SCAN_EVERY end
     local first, second = (p:GetTrinket(0) or 0) & (K.GOLDEN_TRINKET - 1), (p:GetTrinket(1) or 0) & (K.GOLDEN_TRINKET - 1)
+    local inSlot = first == PAPER or second == PAPER
+    local smeltedPaper = not inSlot and p:HasTrinket(PAPER) == true
+    local paper = inSlot or smeltedPaper
+    b.away = smeltedPaper and (b.away or 0) + 1 or 0
+    if b.away >= PAPER_WAIT then add(p, b, PAPER) end
     -- smelted out of a slot (both at once by the Smelter): added now, in slot
     -- order, not when the scan's tenth comes round
     for _, id in ipairs(b.held or {}) do
-      if id ~= 0 and id ~= first and id ~= second and p:HasTrinket(id) then add(p, b, id) end
+      if id ~= 0 and id ~= PAPER and id ~= first and id ~= second and p:HasTrinket(id) then add(p, b, id) end
     end
     b.held = { first, second }
     -- The game can say a trinket is had before a slot shows it, which lists a
@@ -559,7 +571,7 @@ run.smelted = (function()
         -- modifiers counted: with them ignored, only the two held are found
         local has = p:HasTrinket(id) == true
         if has then
-          add(p, b, id)
+          if id ~= PAPER and not (paper and LENT[id]) then add(p, b, id) end
         elseif b.set[id] then
           remove(b, id)
         end
@@ -1183,7 +1195,7 @@ end
 -- pause began with the game's own doing (a trapdoor or beam, a new floor, a boss room's intro).
 local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false, twinRowDrawn = false,
   LEVEL_GAP = 120, BOSS_GAP = 90, renderN = 0, roomAt = -1e9, levelAt = -1e9, roomBoss = false,
-  leaving = false, byGame = false }
+  leaving = false, byGame = false, CHEST_GAP = 300, chestAt = -1e9, byChest = false }
 do
   local ACTION_MAP = enum(ButtonAction, "ACTION_MAP", 13)
   local function mapDown(ci)
@@ -1220,6 +1232,7 @@ do
   -- A run started or ended: nothing asked for carries over.
   function signals.restartDrop()
     signals.restartQueued, signals.restartAt = false, nil
+    signals.chestAt, signals.byChest = -1e9, false
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
@@ -1230,6 +1243,7 @@ do
   function signals.gameEvent(newLevel)
     if newLevel then
       signals.levelAt = signals.renderN
+      signals.chestAt, signals.byChest = -1e9, false -- the chest's ending is over
       if signals.pausedFrames > 0 then signals.byGame = true end
     else
       signals.roomAt = signals.renderN
@@ -1238,17 +1252,27 @@ do
     end
   end
 
+  -- T203: a player touched a big chest or a challenge's trophy. The ending's cutscene pauses the game
+  -- before any new floor, so a pause that begins within CHEST_GAP render frames (5 s) is the game's.
+  function signals.chestTaken()
+    signals.chestAt = signals.renderN
+  end
+
   -- Every render frame. When a pause begins, decide whether the game started it.
   function signals.tick(paused)
     signals.renderN = signals.renderN + 1
     if not paused then
-      signals.pausedFrames, signals.byGame = 0, false
+      -- a gap inside the chest's cutscene, or before its load: what pauses next is still the game's
+      if signals.byChest then signals.chestAt = signals.renderN end
+      signals.pausedFrames, signals.byGame, signals.byChest = 0, false, false
       return
     end
     signals.pausedFrames = signals.pausedFrames + 1
     if signals.pausedFrames == 1 then
       local n = signals.renderN
-      signals.byGame = signals.leaving
+      signals.byChest = n - signals.chestAt <= signals.CHEST_GAP
+      signals.byGame = signals.byChest
+        or signals.leaving
         or n - signals.levelAt <= signals.LEVEL_GAP
         or (signals.roomBoss and n - signals.roomAt <= signals.BOSS_GAP)
     end
@@ -6201,6 +6225,20 @@ end)
 for i, cb in ipairs({ enum(ModCallbacks, "MC_POST_NEW_ROOM", 19), enum(ModCallbacks, "MC_POST_NEW_LEVEL", 18) }) do
   mod:AddCallback(cb, function() pcall(signals.gameEvent, i == 2) end)
 end
+
+-- T203: taking a big chest or a trophy starts the game's ending, not the pause menu (doesn't change anything).
+;(function()
+  local CHEST = enum(PickupVariant, "PICKUP_BIGCHEST", 340)
+  local TROPHY = enum(PickupVariant, "PICKUP_TROPHY", 370)
+  mod:AddCallback(enum(ModCallbacks, "MC_PRE_PICKUP_COLLISION", 38), function(_, pickup, collider)
+    pcall(function()
+      if (pickup.Variant == CHEST or pickup.Variant == TROPHY) and collider and collider.Type == K.ENTITY_PLAYER then
+        signals.chestTaken()
+      end
+    end)
+    return nil
+  end)
+end)()
 
 -- Save the pickup order every floor too, in case the game is closed without
 -- going through the menu.

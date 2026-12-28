@@ -7,6 +7,8 @@ Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage W
 ## Mod 0.8.8 (performance, after upload)
 - [ ] T199 to T202: copy the live readings' "speed", "frame work" (now with `sockets`) and "boss bars" lines in a quiet room, a busy fight, a boss fight and paused, to compare with 0.8.7 (baseline table in tickets-0.4.md).
 - [ ] T200 to T202: boss bars appear at once, also for segmented bosses and bosses that appear mid-fight; the map, the crawlspace mark, pickups and health keep up.
+- [ ] T203: jump into the chest after Isaac (and, when you can, Mega Satan's or a challenge trophy): no Settings icon during the whole cutscene and the load; the pause menu on the next floor shows it again.
+- [ ] T204: hold Mysterious Paper for a floor, scrolled back in My Stuff!: nothing blinks and the list stays put; the trinket stays steady where held ones show. Note anything that still flickers, and which picture.
 
 ## Start and continue a run
 - [ ] T194, T195 (mod 0.8.5, app 0.8.2): continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line. The game's HUD doesn't flash back at a run's start, and item banners have their words, also after closing and reopening Schoolbag mid-run. (Sean, Dec 28: runs great so far; the timings line and the rest not yet reported.)

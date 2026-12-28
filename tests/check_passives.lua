@@ -221,6 +221,73 @@ for _, held in ipairs({ 88, 88 | 32768 }) do
     W.items[439] = nil
   end
 end
+-- T204: held Mysterious Paper lends Missing Poster (23) and A Missing Page (48) for moments at random
+local function lend(n, held, always)
+  local seen, most = {}, 0
+  for i = 1, n do
+    local lent = {}
+    if always then lent[always] = true end
+    local r = (i * 7 + i // 10) % 4
+    if r == 1 then lent[23] = true elseif r == 2 then lent[48] = true end
+    W.smelted = lent
+    tick(1)
+    local now = order()
+    seen[now] = true
+  end
+  local list = {}
+  for k in pairs(seen) do list[#list + 1] = "[" .. k .. "]" end
+  table.sort(list)
+  return table.concat(list)
+end
+newRun()
+W.trinkets[0] = 21
+tick(10)
+local seen = lend(200)
+check(seen == "[]", "a held Mysterious Paper's lent trinkets are never listed: " .. seen)
+newRun()
+W.trinkets[0] = 21 | 32768
+seen = lend(200)
+check(seen == "[]", "nor a golden one's: " .. seen)
+-- a really smelted Missing Poster, held first, stays through the lending
+newRun()
+W.trinkets[0] = 23
+tick(1)
+W.trinkets[0], W.smelted = 21, { [23] = true }
+tick(10)
+seen = lend(200, 21, 23)
+check(seen == "[23]", "a smelted Missing Poster stays beside a held Paper: " .. seen)
+-- a lent one already in the save goes at the first "no"
+newRun()
+W.trinkets[0] = 21
+W.saved = nil
+tick(10)
+local bad = json.decode(W.saved or "{}")
+bad.smelted = { { 21, 48, 23 } }
+bad.order = bad.order or { {} }
+W.saved, W.smelted = json.encode(bad), { [23] = true, [48] = true }
+fire(ModCallbacks.MC_PRE_GAME_EXIT, false)
+fire(ModCallbacks.MC_POST_GAME_STARTED, true)
+W.smelted = nil
+tick(10)
+check(me().smelted == nil, "wrong entries in a saved run are dropped: " .. order())
+-- the slot reads something else for a moment while the game still says the Paper is had
+newRun()
+W.smelted = nil
+local ever = false
+for i = 1, 300 do
+  local blink = i % 30 < 15
+  W.trinkets[0] = blink and 0 or 21
+  W.smelted = { [21] = true }
+  tick(1)
+  if me().smelted then ever = true end
+end
+check(not ever, "a Paper whose slot blinks isn't listed: " .. order())
+-- really smelted: listed once, and stays
+W.trinkets[0], W.smelted = 0, { [21] = true }
+tick(100)
+check(order() == "21", "a smelted Mysterious Paper is listed: " .. order())
+seen = lend(200, nil, 21)
+check(seen == "[21]", "and stays, alone, while it lends: " .. seen)
 newRun()
 W.smelted = { [121] = true }
 W.saved = nil

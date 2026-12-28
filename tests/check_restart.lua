@@ -136,6 +136,45 @@ local function newRun()
   fire(ModCallbacks.MC_POST_GAME_STARTED, false)
 end
 
+-- T203: a big chest (340) or trophy (370) taken: the ending's cutscene is no pause menu
+local function screen() return SchoolbagBuildState().pauseScreen end
+local function touch(variant, type)
+  fire(ModCallbacks.MC_PRE_PICKUP_COLLISION, { Variant = variant, SubType = 0, GetSprite = function() return { IsPlaying = function() return false end } end },
+    { Type = type or EntityType.ENTITY_PLAYER, Variant = 0 })
+end
+for _, variant in ipairs({ 340, 370 }) do
+  newRun(); reset(); frames(400)
+  touch(variant)
+  frames(60) -- the jump in
+  W.paused = true; frames(3000)
+  check(screen() == false, variant .. ": the cutscene, however long, is not the pause menu")
+  local st, body = post()
+  check(st == "409" and #cmds == 0, variant .. ": and POST /restart is refused during it")
+  W.paused = false; frames(30)
+  W.paused = true; frames(600)
+  check(screen() == false, variant .. ": nor is a load after a short gap")
+  W.paused = false; frames(301)
+  pause()
+  check(screen() == true, variant .. ": a pause menu opened later is")
+  unpause()
+  touch(variant); W.paused = true; frames(100)
+  fire(ModCallbacks.MC_POST_NEW_LEVEL)
+  check(screen() == false, variant .. ": a new floor while still in the cutscene keeps it off")
+  W.paused = false; frames(200)
+  pause()
+  check(screen() == true, variant .. ": the pause menu on the next floor is one")
+  unpause()
+end
+newRun(); reset(); frames(400)
+touch(340); frames(301); pause()
+check(screen() == true, "a touch that started no cutscene expires")
+unpause()
+touch(340, EntityType.ENTITY_TEAR); pause()
+check(screen() == true, "only a player's touch counts")
+unpause()
+touch(10); pause()
+check(screen() == true, "another pickup doesn't count")
+
 reset()
 local st = json.decode(get("/state?hud=keep"))
 check(st.mod.canRestart == true, "state says the mod can restart")
