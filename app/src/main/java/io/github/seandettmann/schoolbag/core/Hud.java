@@ -29,7 +29,6 @@ public final class Hud {
     // where the Items and Notes tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
     static final float PX0 = 230, PX1 = 960, PY0 = 280, PY1 = 880;
     // text sizes, a step up from the mock-ups after the first look on the Thor
-    static final float LINE = 54;      // the header's line
     static final float NAME = 72;      // an item's name on its card
     static final float BODY = 64;      // the small hand lettering on cards and strips
     static final float DETAIL = 48;    // an item's full description
@@ -417,8 +416,6 @@ public final class Hud {
             }
     }
 
-    float spriteW(String region, float zoom) { int[] s = p.size(region); return s == null ? 0 : s[0] * zoom; }
-    float spriteH(String region, float zoom) { int[] s = p.size(region); return s == null ? 0 : s[1] * zoom; }
 
     static String two(int n) { return n < 10 && n >= 0 ? "0" + n : String.valueOf(n); }
 
@@ -436,8 +433,6 @@ public final class Hud {
         actives(primary, bag, hasActive, hasBag, player.get("book").str());
         // H3: the app draws no hearts, shields or extra lives of its own. The mod draws them on the top screen; with an
         // older mod (no mod.heartsOnTop) the bottom screen simply shows none. The active's space stays reserved (T6).
-        float left = HEARTS_X;
-        headerRight(s, left + 24);
     }
 
     /**
@@ -487,8 +482,6 @@ public final class Hud {
     private static final java.util.Map<String, float[]> PAIR_SPOTS = new java.util.HashMap<>();
     static final float BAR_GAP_RIGHT = 10, BAR_GAP_LEFT = 15, BAR_MIN_X = 4, BAR_INK_W = 9, BAR_INK_H = 50;
     static final int BAR3_CELL_INK_X = 12, BAR3_CELL_INK_Y = 4, BAR3_FILL_TOP = 4, BAR3_FILL_BOTTOM = 54;
-    // the hearts are still the old header's (until the top-screen hearts ticket): where the old active and bar left them
-    static final float HEARTS_X = 204, HEARTS_Y = 24;
 
     /** The bar's ink corner and zoom {inkX, inkY, zoom} for an active with drawn bounds b at the spot. */
     static float[] barAt(int[] b, int spot, float[] at) {
@@ -678,70 +671,7 @@ public final class Hud {
         if (p.size(pre + "Overlay" + max) != null) p.sprite(pre + "Overlay" + max, x, y, zoom, alpha);
     }
 
-    /**
-     * The header's one line, right-aligned: Greed's mode
-     * and wave. The mode's name is cut short before it reaches left.
-     */
-    private void headerRight(Json.J s, float left) {
-        Json.J run = s.get("run"), floor = s.get("floor");
-        int difficulty = run.get("difficulty").integer();
-        boolean greed = difficulty >= 2;
-        List<Object[]> items = new ArrayList<>();
-        if (greed) {
-            int wave = floor.get("greedWave").integer(), waves = floor.get("greedWaves").integer();
-            items.add(new Object[]{"text", difficulty == 3 ? "Greedier!" : "Greed Mode", g.greed});
-            items.add(new Object[]{"num", "Wave " + wave + "/" + waves});
-        } else {
-            // T60: no floor title, and the clock is on the sheet (clockOnSheet)
-        }
-        flexRight(W - 24, 18, left, items.toArray(new Object[0][]), 14);
-    }
-
-    /**
-     * A right-aligned row of the header's pieces, vertically centred in the line,
-     * like the mock-up's flex rows. Kinds: text (hand lettering), num (numbers),
-     * icon3 (3x). If the row would reach past left, its text is cut short to fit.
-     */
-    private void flexRight(float right, float top, float left, Object[][] items, float gap) {
-        float[] widths = new float[items.length];
-        float total = 0;
-        for (int i = 0; i < items.length; i++) {
-            Object[] it = items[i];
-            switch ((String) it[0]) {
-                case "text": widths[i] = p.width(Face.SMALL, LINE, (String) it[1]); break;
-                case "num": widths[i] = p.width(Face.NUMBER, 39, (String) it[1]); break;
-                case "icon3": widths[i] = spriteW((String) it[1], 3) - 14; break;
-            }
-            total += widths[i] + (i > 0 ? gap : 0);
-        }
-        for (int i = 0; i < items.length && total > right - left; i++) {
-            if (!"text".equals(items[i][0])) continue;
-            float room = widths[i] - (total - (right - left));
-            String cut = room > 40 ? fit(Face.SMALL, LINE, (String) items[i][1], room) : "";
-            items[i] = items[i].clone();
-            items[i][1] = cut;
-            total -= widths[i] - p.width(Face.SMALL, LINE, cut);
-            widths[i] = p.width(Face.SMALL, LINE, cut);
-        }
-        float x = right - total;
-        for (int i = 0; i < items.length; i++) {
-            Object[] it = items[i];
-            switch ((String) it[0]) {
-                case "text":
-                    outlined(Face.SMALL, LINE, LINE, (String) it[1], x, top, it.length > 2 ? (Integer) it[2] : g.line, 3);
-                    break;
-                case "num":
-                    outlined(Face.NUMBER, 39, 39, (String) it[1], x, top + (LINE - 39) / 2f, g.line, 3);
-                    break;
-                case "icon3":
-                    p.sprite((String) it[1], x - 8, top + (LINE - spriteH((String) it[1], 3)) / 2f, 3, 1f);
-                    break;
-            }
-            x += widths[i] + gap;
-        }
-    }
-
-    /** The run's time, centred across the sheet at its bottom (T60), or a stat change for a moment (T208). Greed Mode shows its wave in the header instead of the time. */
+    /** The run's time, centred across the sheet at its bottom (T60), or a stat change for a moment (T208). Greed Mode shows no time. */
     private void clockOnSheet(Json.J s) {
         // T128: the time line's long-press area (the whole width of the sheet), also where the clock is not drawn
         ui.timeArea = TIME_AREA;
@@ -789,20 +719,16 @@ public final class Hud {
     // dimmed, to the left of the one in use, as on the Map strip) and the first one's name. Only for
     // mods that don't draw these up top themselves (T149).
     static final float ROW_Y = 47, ROW_STEP = 85, ROW_HEAD_X = 22, ROW_TRINKET_X = 94;
-    // how far a row's name may reach: the second row stops short of the tabs, the first of the floor's line
+    // how far a row's name may reach: the second row stops short of the tabs, the first short of the top right corner
     static final float ROW_END_1 = 640, ROW_END_2 = 600;
     static final float HEAD_ZOOM = 2;
 
     private void headerTwins(Json.J s) {
         // T149: while the mod draws the twins' trinkets, pocket items and names on the top screen there are no rows here
-        if (s.get("mod").get("twinItemsOnTop").bool()) { headerRight(s, HEARTS_X + 24); return; }
-        float left = 0;
+        if (s.get("mod").get("twinItemsOnTop").bool()) return;
         for (int k = 0; k < 2; k++) {
-            float end = twinRow(twins[k], k == 0 ? "head_jacob" : "head_esau", ROW_Y + k * ROW_STEP, k == 0 ? ROW_END_1 : ROW_END_2);
-            if (k == 0) left = end;
+            twinRow(twins[k], k == 0 ? "head_jacob" : "head_esau", ROW_Y + k * ROW_STEP, k == 0 ? ROW_END_1 : ROW_END_2);
         }
-        // the floor's line stops short of the first row
-        headerRight(s, left + 24);
     }
 
     /** One twin's row, centred on cy, its name reaching no further than reach; returns where it ends. */

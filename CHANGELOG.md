@@ -18,6 +18,7 @@ Needs the Schoolbag mod 0.8.9 (Workshop).
 
 - Pocket actives now sit in the top right corner with your pills and cards, with the one in use shown large.
 - The rainbow paint blot now fades a doodled colour picker in on the parchment, and picking a colour from it closes it.
+- Greed Mode no longer shows its name or wave number in the header; the icon at the side still shows the mode.
 
 #### Fixed
 

@@ -57,8 +57,6 @@ public final class Style {
     public static final int CURSE_WASH = 0x509A3A55;
     /** Added to The Battery's charge bar for its second, golden fill (rgb, clamped). */
     public static final int BATTERY_ADD = 0xFF0000;
-    /** "Greed Mode" in the header, over the wall: 4.8 / 4.3. */
-    public static final int GREED_GOLD = 0xFF5F4800;
     /** The faint pencil lines across the Notes tab (T135): INK_3 at a third. */
     public static final int PENCIL = 0x55726C69;
 
@@ -105,8 +103,6 @@ public final class Style {
     public static final int DIRT = 0xFF734136;
     /** Secondary words over a dark ground (the header's floor name and clock). */
     public static final int HUD_DIM = 0xFFBDB0A2;
-    /** "Greed Mode" in the header over a dark ground. */
-    public static final int GREED_GOLD_DARK = 0xFFF2C94C;
     /** A stat that went up or down, over a dark ground (outlined). The minus is lighter than 0.4.0's F0504A, which fails on the Basement brown. */
     public static final int PLUS_DARK = 0xFF63D64A, MINUS_DARK = 0xFFFF6A60;
     /** The curse room's wash over a dark ground. */
@@ -118,21 +114,21 @@ public final class Style {
     /** How strong a wall doodle is over the pale wall, and over a dark ground. */
     public static final float WALL_DOODLE_PALE = 0.13f, WALL_DOODLE_DARK = 0.12f;
 
-    /** The inks the header and stats use on a ground: main words, the header's line, Greed Mode, and a stat going up or down. */
+    /** The inks the header and stats use on a ground: main words, the secondary line ink, and a stat going up or down. */
     public static final class Ground {
         public final boolean dark;
-        public final int main, line, greed, plus, minus;
+        public final int main, line, plus, minus;
 
-        Ground(boolean dark, int main, int line, int greed, int plus, int minus) {
-            this.dark = dark; this.main = main; this.line = line; this.greed = greed; this.plus = plus; this.minus = minus;
+        Ground(boolean dark, int main, int line, int plus, int minus) {
+            this.dark = dark; this.main = main; this.line = line; this.plus = plus; this.minus = minus;
         }
     }
 
-    public static final Ground ON_PALE = new Ground(false, INK_1, INK_2, GREED_GOLD, PLUS, MINUS);
-    public static final Ground ON_DARK = new Ground(true, HUD_TEXT, HUD_DIM, GREED_GOLD_DARK, PLUS_DARK, MINUS_DARK);
+    public static final Ground ON_PALE = new Ground(false, INK_1, INK_2, PLUS, MINUS);
+    public static final Ground ON_DARK = new Ground(true, HUD_TEXT, HUD_DIM, PLUS_DARK, MINUS_DARK);
 
-    /** Dirt's inks: ON_DARK's main and greed, and a lighter line, plus and minus, each just over 4.5 on DIRT's lighter ground. */
-    public static final Ground ON_DIRT = new Ground(true, HUD_TEXT, 0xFFC9BEB3, GREED_GOLD_DARK, 0xFF69D851, 0xFFFFA9A3);
+    /** Dirt's inks: ON_DARK's main, and a lighter line, plus and minus, each just over 4.5 on DIRT's lighter ground. */
+    public static final Ground ON_DIRT = new Ground(true, HUD_TEXT, 0xFFC9BEB3, 0xFF69D851, 0xFFFFA9A3);
 
     public static Ground onGround(boolean dark) { return dark ? ON_DARK : ON_PALE; }
 

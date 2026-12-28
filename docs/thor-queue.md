@@ -8,6 +8,7 @@ Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T207: as Tainted Magdalene with a pill, both screens match (what is in use is large in the corner, the next under it); press Drop, they still match and the two trade places. Try a card too, and two in line (the next is leftmost). With no pocket active (Isaac), pills and cards look and sit as before.
 - [ ] T208: pick up stat items (one stat, a stat down, three or more at once): icon and change show about 2.5 s under the sheet, then the time is back; long press still works, also while it shows. Start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Note any stat that changes so often the time rarely shows.
 - [ ] T209: in draw mode tap the rainbow blot: the page fades out and the picker fades in; tap it again and it reverses. Drag the hue strip (stays open), lift off the square or tap the colour bar (picks and closes), tap outside (closes, no mark). Try it on the Map and the waiting page, and with an active item held (it should not be covered).
+- [ ] Greed header (new test build): in Greed and Greedier neither the mode's text nor "Wave x/y" shows at the top, and the passive icon shows the mode.
 
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)
 - [ ] T205: walk into a boss room, once letting the "VS" screen play and once skipping it: no bar, not even a flash, until play starts, then at once; no hitch as play starts. The pause menu mid-fight still shows the bars, and a boss room entered again shows them at once. Copy the "boss bars" worst from `/watch` (it now includes the loading done under the intro).
@@ -96,7 +97,7 @@ Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T172 (needs a new test build): every Settings choice responds, between runs and paused; with the Thor set to another language (try Spanish, then Japanese) banners follow it (English for Japanese) with no missing characters.
 - [ ] T125 (mod 0.7.9 + new test build): exit to the menu: the waiting screen comes at once, no long black. Die and wait 30 s: the tabs stay. Then leave: fades at once. Die and restart: straight to the new run. Restart mid-run (R, or the game's controller combo if T110's test finds one): note any black. Start a new run and continue one: note when the welcome screen starts to fade, against the game's loading screen (the first run after launching the game gets no early fade).
 - [ ] T121: no Back on Settings, Help, About, Language; Performance page from About.
-- [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal; Greed Mode header has text only.
+- [ ] Passive icons (needs a new test build): pause with no card or pill, icons keep their size; on a cursed floor no curse icon at top right, and tapping the passive one shows its name; same for a challenge goal.
 - [ ] T114: the redrawn Gamekid icon.
 - [ ] T119, T120: waiting drawings have even line weight and no doodle showing through.
 - [ ] T126 (new test build): watch the greed drawings' frames on the waiting screen; no outline thins out or breaks up.
