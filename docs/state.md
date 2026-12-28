@@ -7,12 +7,12 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193, mod 0.8.4: the fortune paper is 90% solid (230 of 255; the game's own is 200), Sean's pick 1, through our own `schoolbag_fortune.anm2` on the game's sheet.
 - T192, mod 0.8.3: the mod draws the game's fortune paper while the HUD is hidden (fortune machine, Fortune Cookie, Rules Card, "You feel blessed!"). Sean picked mock-up A, the game's exact look, measured from his Thor video. The line is a random one from the game's list (mods can't read the game's pick). The words are new in `schoolbag-art` `art/strings/` (cc040194), so it needs test build 190 or later. Background: project doc `claude/Research - fortunes on the top screen (Dec 27).md`.
 - T191: smelted trinket order saved with the run; a held trinket is dropped from the smelted list unless the multiplier shows a smelted copy. `check.sh mod` 27 passed; not run on the Thor. How the held NO! got listed is not reproduced.
-- T190, T189 (issue #3): smelted trinkets show in My Stuff! (seen working Dec 27); Lucky Penny shows the Luck Up banner with the HUD hidden (its detection by the coin's "Collect" animation is unconfirmed on device).
+- T190, T189 (issue #3): smelted trinkets show in My Stuff! (seen working Dec 27); Lucky Penny shows the Luck Up banner with the HUD hidden (confirmed on the Thor, Sean, Dec 27).
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`. T188: the scrap and popup are sprites from the Wii U side scrap (Sean's pick C), the popup has a wider margin and dims the screen behind it. Mock-ups and built stills: `paint-scrap-art-2026-12-26/`.
 ## Verified
 - T193: `check.sh mod` 28 passed, CI passed on e9c32f8, still matches the mock-up pixel for pixel. Not run on the Thor.
 - T192: `check.sh mod` 28 passed, `check.sh app` 39 passed, CI's Mod workflow passed on 07121d6; stills match mock-up A pixel for pixel. On the Thor (Sean, Dec 27): with the HUD hidden, a fortune machine's fortunes show and look good, and a prize shows no paper.
-- T187, T188: `check.sh app` 39 passed, CI's App workflow passed on 1ac0dd1, stills compared with the picks. A verifier found two touch bugs in T187, both fixed afterwards (not re-verified). Neither has run on the Thor.
+- T187, T188: `check.sh app` 39 passed, CI's App workflow passed on 1ac0dd1, stills compared with the picks. A verifier found two touch bugs in T187, both fixed afterwards (not re-verified). On the Thor (Sean, Dec 27): colours, picker and lines are good to go for now.
 - Unconfirmed against the real game (from 0.8.0): `HasTrinket(id, true)`, `HasPlayerForm(15)`, the locked-room display flags, the Dice Bag die's slot, the victory lap flag frame, Duality's total, `ItemConfig.TAG_*` names, held actives in `GetCollectibleNum`, `CountSeedEffects`.
 ## Open problems
 - Dec 27: long stall on continuing a run (minutes, then 15-20 s after force close), with Isaac, GameNative and Schoolbag restarted. Later continues were fast, without and with the app. Cause unknown; Isaac patched Dec 24 and 25.
@@ -34,6 +34,6 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Next
 - Sean: a fortune with mod 0.8.4 and test build 190: solid enough, paper there, one swish. Players on app 0.8.0 only get "You feel blessed!" until 0.8.1 is released.
 - Sean: finish T191 on the Thor (order after quit and continue, two smelted at once, duplicates). Seen Dec 27: new smelts in order, held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
-- Sean: Lucky Penny banner (T189); eternal heart test; more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.190.
+- Sean: eternal heart test; more 0.8.1 changes, if any.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).

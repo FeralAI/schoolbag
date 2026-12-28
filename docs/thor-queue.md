@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.0.
+Before testing: mod 0.8.0 loaded (0.8.4 for the newer checks) (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.0.
 
 ## Start and continue a run
 - [ ] If the continue stall returns (Dec 27), before closing anything: note the time and what you did, copy `/watch` (`collection` and the timings), then launch without Schoolbag; if it still stalls, turn the mod off, restart Isaac and continue.
@@ -11,7 +11,6 @@ Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-
 ## In a run
 - [ ] Issue #3, eternal heart (mod 0.8.0 is enough): as Isaac with the HUD hidden, the white half shows over the right of the last red heart. Fate, Act of Contrition or `spawn 5.10.4` give one.
 - [ ] Issue #3, white fire (Downpour or Dross II, HUD showing): after visiting the fire room, does the game's own map mark it? Screenshot.
-- [ ] T189 (mod 0.8.1, after upload): pick up a Lucky Penny with the HUD hidden; the "Luck Up" banner shows once, as it does with HUD hiding off.
 - [ ] T190 (mod 0.8.1, after upload): smelt Lazy Worm and Petrified Poop; both show on My Stuff! after the items, and stay after quit and continue. With Mom's Box and a golden trinket held, nothing you don't have shows.
 - [ ] T191 (mod 0.8.2, after upload): in a new run, smelt two trinkets one at a time (higher-numbered first), quit and continue; My Stuff!'s order matches the game's. Also smelt two held at once (Smelter with Mom's Purse) and compare. (Sean, Dec 27: newly smelted ones are in the right order; after quit and continue not yet reported.)
 - [ ] T191 (mod 0.8.2, after upload): holding NO! unsmelted, it isn't on My Stuff!, also after quit and continue; smelt one, then pick up the same trinket again: listed once, with a golden copy and with Mom's Box too. If a held one still shows, copy `/watch` and say what you did just before. (Sean, Dec 27: a held trinket is not listed; the rest not yet reported.)
@@ -69,9 +68,6 @@ Before testing: mod 0.8.0 loaded (0.8.1 once uploaded, for T189) (untick and re-
 - [ ] T153: draw Fine, Bold and Shade by finger: are the weights right? Shade a large area, then keep drawing: any lag or stutter?
 - [ ] T155: two-finger tap undoes one stroke each time, leaves no stray dot, and doesn't fire when you rest a finger while drawing.
 - [ ] T154: circle a room, move around, press Select, go through the mirror, take the stairs: the drawing stays with its room, then clears. Heavy shading, then change rooms: any hitch?
-
-## Draw in colour (0.8.1-test.189)
-- [ ] T187, T188: are the paint blots and the picker's cells easy to hit by finger? Do the new paper scrap, the popup and the dim behind it look right? Do the blocky lines look right (width, and a single tap's small dot)? Draw a lot, pick colours, change rooms and press Select: any lag?
 
 ## Menus and waiting page
 - [ ] T172 (needs a new test build): every Settings choice responds, between runs and paused; with the Thor set to another language (try Spanish, then Japanese) banners follow it (English for Japanese) with no missing characters.
