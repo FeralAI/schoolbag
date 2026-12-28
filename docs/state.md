@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at 0.8.3 (T198), **not released**.
-- Mod: 0.8.7 on the Workshop (public), uploaded Dec 28, about 3:30 am, from f8890d8. **0.8.8 (performance) is pushed to main, not uploaded**: Sean wants two more bug fixes in the same upload.
+- Mod: 0.8.7 on the Workshop (public), uploaded Dec 28, about 3:30 am, from f8890d8. **0.8.8 (performance, T203, T204) is pushed to main, not uploaded**: waiting on Sean's go.
 ## Just changed
 - T199 to T202 (mod 0.8.8, Dec 28): boss bars get only enemies; no rebuild while paused; map rebuilt only on a change; crawlspace look spread out; state built in slices; sockets every sixth frame and timed (`sockets` on `/watch`). New `tests/check_perf.lua`. A verifier passed T200 to T202; its one finding (late room change while paused) was fixed after, checked but not re-verified. Not run on a Thor. Thor "before" numbers (0.8.7) are in the tickets above T199: about 1.4 ms of each render frame unexplained, sockets suspected.
 - Audit's app steps (parchment edge, animation timing, floor painting off the main thread, art upload) are not ticketed; wait for the Thor's after numbers. Project doc `claude/Audit - performance, app and mod (Dec 28).md`.
@@ -31,7 +31,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean describes two bugs (new chat); fix them in mod 0.8.8 before the upload. Upload only on his go.
+- T203 (no Settings icon in the big chest cutscene) and T204 (Mysterious Paper flicker) are built (01824c3), not run in the game, no verifier; causes not proven on the Thor. Upload 0.8.8 only on Sean's go.
 - Sean: Continues passed (five, Dec 28); the `timings` line after a fresh launch is still welcome. App 0.8.2 was released without a test build; it runs well on the Thor so far (Dec 28). Still to confirm: banners have their words after reopening Schoolbag mid-run, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only).
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: re-tick the mod (0.8.7), then the eternal heart, twins and Lucky Penny checks (`thor-queue.md`).
