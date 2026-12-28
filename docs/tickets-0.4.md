@@ -1279,3 +1279,15 @@ Sean: while holding Mysterious Paper (trinket 21) it shows on My Stuff! and flas
 - Acceptance: a test with a pretend trinket that switches as above, failing without the change. `tools/check.sh mod` passes.
 
 For both: version stays mod 0.8.8 (not uploaded; do **not** upload). CHANGELOG: `#### Fixed` bullets in the `### Mod 0.8.8` block under `## 0.8.3`, in player words. Add a line for each to the 0.8.8 block of `docs/thor-queue.md`. Commit and push to `main`.
+
+## 0.8.9 (Sean, Dec 28 2026)
+
+### T205 Mod 0.8.9: boss bars wait until the boss intro is over `built` (builder, Sonnet medium; mod, tests, docs)
+Sean, from a video on mod 0.8.8 (Larry Jr.): the boss bars appeared as soon as he opened the door and showed over the "VS" screen. They must not show until the intro cutscene is over, whether it plays out or is skipped.
+- `bossBars.draw` has no intro rule (only `pauseScreen` mentions `IsRenderingBossIntro`), so probably older than 0.8.8. Confirm.
+- Nothing of the bars (EBB and classic) draws from entering a room with a boss through the door transition and intro. Without REPENTOGON the intro is only seen as a pause the game started; with it, `RoomTransition.IsRenderingBossIntro` answers. Check the render order of `signals.tick` against the draw, so no single frame slips through before the pause begins.
+- They show as soon as play starts. A boss room with no intro (re-entered, mid-room spawn, boss rush and the like) still shows them with no noticeable delay. The pause menu keeps showing them, as today.
+- **Keep the loading hidden:** on the Thor the first draw cost 89.77 ms (boss bars, 0.8.8), today under the intro. Don't let that move into the start of play: do EBB's entity read and sprite loads (and whatever first-draw cost can be paid without anything visible) while the intro is up. Report what you could and couldn't pay early.
+- `vendor/ebb/` stays byte for byte. New code inside existing functions (main chunk local limit).
+- Acceptance: tests that fail without the change (intro played, intro skipped, no bars drawn before the pause starts; pause menu mid-fight still draws; no-intro boss room draws). `tools/check.sh mod` passes (`check_boss_layout` takes about 9 minutes: run it in the background with a long limit), `check_perf` ceilings not raised.
+- Mod version 0.8.9 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: `### Mod 0.8.9` above `### Mod 0.8.8`, one `#### Fixed` bullet in player words; the "Needs the Schoolbag mod" line says 0.8.9. A line in `docs/thor-queue.md`. Commit and push to `main`; do **not** upload.

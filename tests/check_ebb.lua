@@ -221,7 +221,7 @@ check(texels == 0 and W.saved == nil, "its start-up check (OnGameStart) never ra
 local s = state()
 DIAG = json.encode(s.bossBars or {}) .. " logs: " .. table.concat(logs, " | ")
 check(s.bossBars and s.bossBars.mode == "ebb" and s.bossBars.error == nil, "mode ebb by default")
-check(s.mod.version == "0.8.8", "mod version 0.8.8")
+check(s.mod.version == "0.8.9", "mod version 0.8.9")
 
 print("a boss, the HUD hidden")
 W.bosses = { { type = 888, hp = 30, max = 60 } }
@@ -382,6 +382,111 @@ check(Isaac.GetRoomEntities == roomList, "EBB fails while drawing: the room's ow
 check(state().bossBars.mode == "failed", "and it is EBB that failed")
 Isaac.GetRoomEntities, Isaac.CountBosses, Isaac.CountEnemies = realList, realBosses, realEnemies
 GetPtrHash = goodPtrHash
+
+-- T205: nothing shows from walking into a boss room until the intro is over
+print("the boss intro")
+do
+  local BOSS = { type = 888, hp = 30, max = 60 }
+  local gameFrame, first = 0, true
+  local oldFrame = game.GetFrameCount
+  -- the game's own frames stand still while it is paused
+  game.GetFrameCount = function() return gameFrame end
+  local gameRoom = Game():GetRoom()
+  function gameRoom:IsFirstVisit() return first end
+  -- the bars' sprites of one render, on the screen and below it
+  local function drawn(c)
+    local on, under = 0, 0
+    for _, x in ipairs(c) do
+      if x.path and (x.path:find("schoolbag_ebb", 1, true) or x.path == "gfx/ui/schoolbag_bossbar.anm2") then
+        if x.y < 1000 then on = on + 1 else under = under + 1 end
+      end
+    end
+    return on, under
+  end
+  -- n render frames: how many showed a bar, the first that did, and the bar sprites drawn out of sight
+  local function run(n, paused)
+    local shown, at, under = 0, nil, 0
+    for i = 1, n do
+      W.paused = paused
+      if not paused then gameFrame = gameFrame + 1 end
+      -- the app goes on reading, so the game's HUD stays hidden
+      local app = i % 60 == 1 and assert(socket.connect("127.0.0.1", 8089))
+      if app then app:send("GET /state HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n") end
+      local on, out = drawn(frames(1))
+      if app then app:close() end
+      if on > 0 then shown, at = shown + 1, at or i end
+      under = under + out
+    end
+    return shown, at, under
+  end
+  local function enter(boss, why)
+    W.paused, W.roomType = false, 4
+    W.bosses = {}
+    fire(ModCallbacks.MC_POST_NEW_ROOM)
+    gameFrame = gameFrame + 1
+    frame()
+    run(2, false)
+    W.roomType, W.bosses, first = 5, { boss or BOSS }, why ~= "again"
+    fire(ModCallbacks.MC_POST_NEW_ROOM)
+  end
+  local function playStarts(label)
+    local shown, at = run(20, false)
+    DIAG = "shown " .. shown .. " first at " .. tostring(at)
+    check(at ~= nil and at <= 11 and shown == 21 - at, "they show as soon as play starts and stay (" .. label .. ")")
+  end
+  for _, mode in ipairs({ "ebb", "classic" }) do
+    boot()
+    SchoolbagBossBars = mode
+    for _, intro in ipairs({ { "intro played", 150 }, { "intro skipped", 4 } }) do
+      local label = mode .. ", " .. intro[1]
+      enter()
+      local before = run(8, false) -- the door, before the pause begins
+      local during, _, under = run(intro[2], true)
+      DIAG = before .. " " .. during
+      check(before == 0, "no bar in a single frame before the pause begins (" .. label .. ")")
+      check(during == 0, "no bar under the intro (" .. label .. ")")
+      if mode == "ebb" then check(under > 0, "but drawn out of sight there, so loaded early (" .. label .. ")") end
+      playStarts(label)
+      check(run(120, true) == 120, "the pause menu mid-fight shows them (" .. label .. ")")
+      check(run(5, false) == 5, "and they stay after it (" .. label .. ")")
+    end
+    -- the door's own pause, a gap, then the intro's
+    W.roomType, W.bosses = 4, {}
+    fire(ModCallbacks.MC_POST_NEW_ROOM)
+    W.paused = true
+    W.roomType, W.bosses, first = 5, { BOSS }, true
+    fire(ModCallbacks.MC_POST_NEW_ROOM)
+    local n = run(10, true) + run(6, false) + run(60, true)
+    DIAG = n
+    check(n == 0, "none in a gap between the door's pause and the intro's (" .. mode .. ")")
+    playStarts(mode .. ", after that gap")
+
+    enter(nil, "again")
+    local _, at = run(3, false)
+    check(at == 1, "a boss room entered again shows them at once (" .. mode .. ")")
+    enter()
+    _, at = run(40, false)
+    DIAG = tostring(at)
+    check(at ~= nil and at <= 31, "a first visit with no intro shows them within half a second (" .. mode .. ")")
+  end
+  -- Great Gideon's bar has its own place on the screen
+  boot()
+  enter({ type = 907, hp = 50, max = 100 })
+  check(run(30, true) == 0, "Great Gideon's bar is not drawn under the intro")
+  playStarts("Great Gideon")
+  -- REPENTOGON answers whether the intro is drawing, paused or not
+  boot()
+  local intro = true
+  RoomTransition = { IsRenderingBossIntro = function() return intro end }
+  enter()
+  check(run(60, false) == 0, "no bar while the game says its intro is drawing")
+  intro = false
+  check(run(3, false) == 3, "then at once")
+  RoomTransition = nil
+  W.paused, W.roomType, gameRoom.IsFirstVisit = false, 4, nil
+  game.GetFrameCount = oldFrame
+  SchoolbagBossBars = nil
+end
 
 print("a real Enhanced Boss Bars installed")
 local realRenders = 0

@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.8"
+local VERSION = "0.8.9"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -1233,6 +1233,7 @@ do
   function signals.restartDrop()
     signals.restartQueued, signals.restartAt = false, nil
     signals.chestAt, signals.byChest = -1e9, false
+    signals.intro = nil
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
@@ -1249,7 +1250,22 @@ do
       signals.roomAt = signals.renderN
       signals.roomBoss = try(function() return game:GetRoom():GetType() == K.ROOM_BOSS end) == true
       if signals.roomBoss and signals.pausedFrames > 0 then signals.byGame = true end
+      -- T205: the boss bars wait out a boss intro, which only a first visit to a boss room has
+      signals.intro = nil
+      if signals.roomBoss and try(function() return game:GetRoom():IsFirstVisit() end) ~= false then
+        signals.intro = { paused = signals.pausedFrames > 0, running = 0 }
+      end
     end
+  end
+
+  -- T205: true while the boss bars must not show. The intro pauses the game, so the hold ends once
+  -- the game has run SETTLE render frames after a pause, or WAIT frames with no pause at all (a
+  -- boss room with no intro). Longer than one frame, for any gap between the door's pause and the
+  -- intro's. REPENTOGON also says when the intro is drawing, and when it's the pause menu instead.
+  local SETTLE, WAIT = 10, 30
+  function signals.introHeld()
+    if RoomTransition and try(function() return RoomTransition.IsRenderingBossIntro() end) == true then return true end
+    return signals.intro ~= nil and try(function() return Game():IsPauseMenuOpen() end) ~= true
   end
 
   -- T203: a player touched a big chest or a challenge's trophy. The ending's cutscene pauses the game
@@ -1261,6 +1277,15 @@ do
   -- Every render frame. When a pause begins, decide whether the game started it.
   function signals.tick(paused)
     signals.renderN = signals.renderN + 1
+    local intro = signals.intro
+    if intro then
+      if paused then
+        intro.paused, intro.running = true, 0
+      else
+        intro.running = intro.running + 1
+        if intro.running > (intro.paused and SETTLE or WAIT) then signals.intro = nil end
+      end
+    end
     if not paused then
       -- a gap inside the chest's cutscene, or before its load: what pauses next is still the game's
       if signals.byChest then signals.chestAt = signals.renderN end
@@ -5034,6 +5059,7 @@ local function moveClear(boxes)
 end
 
 local shift = 0    -- how far the stack stands from the centre
+local away = 0     -- T205: added to every bar's height; puts them below the screen under a boss intro
 local lone = 120   -- a lone bar's width
 local order = {}   -- the entries in the order EBB last drew them
 
@@ -5092,7 +5118,17 @@ local function layout(e)
   e.getBarPosition = function(self, n)
     local pos = position(self, n)
     scale = true
-    return Vector(pos.X + shift, pos.Y)
+    return Vector(pos.X + shift, pos.Y + away)
+  end
+  -- Great Gideon's bar has a place of its own, so under an intro it is left out
+  local gideon = e.handleGideonBar
+  e.handleGideonBar = function(self)
+    if away ~= 0 then
+      for _, entry in pairs(self.currentBosses) do
+        if entry.entity.Type == 907 then return true end
+      end
+    end
+    return gideon(self)
   end
   local drawing = {}
   local icon = e.renderIcon
@@ -5163,11 +5199,11 @@ local function scanClassic()
   boss.hp, boss.max = hp, max
 end
 
-local function drawClassic()
+local function drawClassic(held)
   -- no hiddenByPause(): it is part of the HUD, so it stays up while the game is paused
-  if boss.max <= 0 or boss.hp <= 0 then return end
+  if not held and (boss.max <= 0 or boss.hp <= 0) then return end
   if classicSprite == nil then classicSprite = loadSprite("gfx/ui/schoolbag_bossbar.anm2") or false end
-  if not classicSprite then return end
+  if held or not classicSprite then return end
   local x, y = Isaac.GetScreenWidth() / 2, Isaac.GetScreenHeight() - CLASSIC_FROM_BOTTOM
   local c = art.classic
   local pos = Vector(x + (moveClear({ { x + c[1], y + c[2], x + c[3], y + c[4] } }) or 0), y)
@@ -5262,6 +5298,10 @@ function api.newRoom() forget() end
 function api.draw()
   local t0 = perf.clock()
   local m = mode()
+  -- T205: under a boss intro the bars are read, loaded and drawn off the screen, so the first
+  -- draw's cost is paid there and not as play starts
+  local held = signals.introHeld()
+  away = held and 10000 or 0
   if m == "ebb" then
     -- if the list can't be made or swapped in, EBB reads the room itself
     local real = Isaac.GetRoomEntities
@@ -5281,7 +5321,7 @@ function api.draw()
       forget()
     end
   elseif m ~= "external" then
-    drawClassic()
+    drawClassic(held)
   end
   perf.note("bossbars", perf.clock() - t0)
 end

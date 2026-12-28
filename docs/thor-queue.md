@@ -4,6 +4,9 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
+## Mod 0.8.9 (boss bars and the intro, after upload)
+- [ ] T205: walk into a boss room, once letting the "VS" screen play and once skipping it: no bar, not even a flash, until play starts, then at once; no hitch as play starts. The pause menu mid-fight still shows the bars, and a boss room entered again shows them at once. Copy the "boss bars" worst from `/watch` (it now includes the loading done under the intro).
+
 ## Mod 0.8.8 (performance, after upload)
 - [ ] T199 to T202: copy the live readings' "speed", "frame work" (now with `sockets`) and "boss bars" lines in a quiet room, a busy fight, a boss fight and paused, to compare with 0.8.7 (baseline table in tickets-0.4.md).
   - 0.8.8, paused, large room (Magdalene, Sean, Dec 28), avg/worst ms: state 3.24/4.46 (16 answers in 5 s), worst frame 9.56, render 1.91/10.03, draw 0.3/0.46, update 0/0, sockets 0.78/8.35, boss bars 0.01/0.02. Timings: run start 28.14, 2814 words in 29 slices (worst 1.79), longest gap 336 (mod 0.85). Quiet, busy and boss fight still wanted.
