@@ -1303,7 +1303,7 @@ Sean, Dec 28: going into the Member Card shop (the gold card; down from a shop a
 
 ## 0.9.0 (Sean, Dec 28 2026)
 
-Picks were made from mock-ups in `schoolbag-art` `tools/mockups/3dsplus/` (folders end `-2026-12-28`). Each ticket: `tools/check.sh app` passes, look at a `Render` still (hearts left out), CHANGELOG bullet under `## 0.9.0` in player words. Version: the plan is to release 0.8.3 first; then the first of these raises `versionName` to 0.9.0 (`versionCode` with it). If 0.8.3 is not released when work starts, ask Sean whether to fold it into 0.9.0. No release without his word.
+Picks were made from mock-ups in `schoolbag-art` `tools/mockups/3dsplus/` (folders end `-2026-12-28`). Each ticket: `tools/check.sh app` passes, look at a `Render` still (hearts left out), CHANGELOG bullet under `## 0.9.0` in player words. Version (Sean, Dec 28): app 0.8.3 is not released on its own; it ships inside 0.9.0. The first of these raises `versionName` to 0.9.0 (`versionCode` with it) and, in `CHANGELOG.md`, moves the `### App` Lucky Penny bullet out of `## 0.8.3` into `## 0.9.0`, leaving `## 0.8.3` as the mod's releases only, its "Needs" line unchanged. No release without his word.
 
 ### T207 App: pocket actives in the pocket spot, row under `open` (builder, Sonnet high; app, dev checks, docs)
 Today the pocket active sits above the trinkets (`core/PocketActive.java`, `Hud.pocketActive`, T160) and nothing shows whether it or a pill or card is in use.
