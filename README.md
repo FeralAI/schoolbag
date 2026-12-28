@@ -190,7 +190,7 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
 - **Restart:** pause the game, open Settings and hold the **R Key** for a second.
 
 **On the top screen,** while the game's HUD is hidden, the mod draws the
-banners itself: the name of a floor, item, trinket, card or pill in the
+banners itself: the name of a floor, item, trinket, card, pill or Lucky Penny in the
 game's ink, with an item's, trinket's or card's description under it in
 white with a dark outline, and an active curse's name on a paper strip under
 the floor name. Fortunes and "You feel blessed!" show on the game's own paper.
