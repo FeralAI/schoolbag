@@ -37,4 +37,4 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: re-tick the mod, then the 0.8.8 and 0.8.9 blocks (big chest icon, Mysterious Paper), eternal heart, twins and Lucky Penny (`thor-queue.md`). `check_boss_layout` takes about 9 minutes; give `check.sh mod` a long timeout.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
-- Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
+- Then 1.0: `ROADMAP.md` (project doc `claude/Plan - 1.0 roadmap (Dec 28).md`): includes showing the Boss Rush wave count (not investigated) and the audit's app steps, ticketed at the start of 1.0. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
