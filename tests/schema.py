@@ -150,6 +150,9 @@ def validate(s):
         if not isinstance(perf, dict) or any(not isinstance(perf.get(k), (int, float))
                                              for k in ("answers", "avgMs", "maxMs", "frameMaxMs", "seconds")):
             errs.append("state.perf needs answers, avgMs, maxMs, frameMaxMs and seconds as numbers")
+        elif any(k in perf and not isinstance(perf[k], (int, float))  # optional (mod 0.8.8)
+                 for k in ("socketsAvgMs", "socketsMaxMs")):
+            errs.append("state.perf.socketsAvgMs and socketsMaxMs are not numbers")
     if not s.get("inRun"):
         return errs
     for key in ("run", "floor", "map", "room", "death"):

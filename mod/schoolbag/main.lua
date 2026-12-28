@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.7"
+local VERSION = "0.8.8"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -648,6 +648,7 @@ function perf.extras(ms)
   out.updateAvgMs, out.updateMaxMs = avg("update"), mx("update")
   out.scanMaxMs, out.leftoversMaxMs, out.saveMaxMs = mx("scan"), mx("leftovers"), mx("save")
   out.bossBarsAvgMs, out.bossBarsMaxMs = avg("bossbars"), mx("bossbars")
+  out.socketsAvgMs, out.socketsMaxMs = avg("sockets"), mx("sockets")
   out.luaKb = math.floor(collectgarbage("count") + 0.5)
   perf.sec = {}
   return out
@@ -1447,18 +1448,30 @@ do
 
   -- The map's signature. mapEpoch is bumped by anything that can change what
   -- the minimap shows without the room changing (an item, card or pill used, a
-  -- room cleared); the map is also rebuilt once a second regardless, so nothing
-  -- stays stale for long.
+  -- room cleared). The rest of what mapInfo reads is summed once a second
+  -- (fast.mapSum) and whenever something else here changed, so that it is the sum
+  -- of the map as built; and every 10 seconds the map is rebuilt regardless.
   local mapEpoch = 0
+  local summedFor, summedAt, sum = nil, nil, nil
   function fast.mapChanged() mapEpoch = mapEpoch + 1 end
+  function fast.epoch() return mapEpoch end
   function fast.mapSignature(level, curses)
     local current = try(function() return level:GetCurrentRoomIndex() end) or -1
     local p = Isaac.GetPlayer(0)
     local items = p and try(function() return p:GetCollectibleCount() end) or 0
     local mirrored = try(function() return game:GetRoom():IsMirrorWorld() end) == true
-    return table.concat({ try(function() return level:GetStage() end) or 0,
+    local frame = Isaac.GetFrameCount()
+    local rest = table.concat({ try(function() return level:GetStage() end) or 0,
       try(function() return level:GetStageType() end) or 0, curses, current, mapEpoch, items,
-      tostring(mirrored), math.floor(Isaac.GetFrameCount() / 60) }, ":")
+      tostring(mirrored), math.floor(frame / 600) }, ":")
+    local second = math.floor(frame / 60)
+    if rest ~= summedFor or second ~= summedAt then
+      local ok, v = pcall(fast.mapSum, level)
+      -- can't be summed: a new signature every second, so the map is rebuilt as often
+      sum = ok and v or "second " .. second
+      summedFor, summedAt = rest, second
+    end
+    return rest .. ":" .. sum
   end
 end
 
@@ -1666,6 +1679,25 @@ local function mapInfo(level, curses, leftFor)
     end
   end
   return m
+end
+
+-- What mapInfo reads that fast.mapSignature's other parts and fast.mapChanged don't
+-- cover, as one text: every room's fields (from the descriptors mapInfo reads), and
+-- which of the leftover items may be named. A new read in mapInfo belongs here.
+function fast.mapSum(level)
+  local rooms = level:GetRooms()
+  local t, n = { rooms.Size }, 1
+  for i = 0, rooms.Size - 1 do
+    local d0 = rooms:Get(i)
+    if d0 then
+      local d, data = fast.mapDesc(level, d0), d0.Data
+      t[n + 1], t[n + 2], t[n + 3] = d0.GridIndex, d0.SafeGridIndex, d0.Flags or -1
+      t[n + 4], t[n + 5], t[n + 6] = data and data.Shape or -1, data and data.Type or -1, data and data.Subtype or -1
+      t[n + 7], t[n + 8], t[n + 9] = d.DisplayFlags or 0, (d.VisitedCount or 0) > 0 and 1 or 0, d.Clear == true and 1 or 0
+      n = n + 9
+    end
+  end
+  return table.concat(t, ",") .. ";" .. leftovers.knownSum()
 end
 
 ------------------------------------------------------------------------------
@@ -2201,8 +2233,9 @@ end
 
   L.records, L.sigs = {}, {}
   L.key, L.dim, L.stamp, L.dirty = nil, 0, nil, false
-  -- the ladder and portal of the current room, looked for now and then (`wait` updates to the next look)
-  L.ladder, L.portal, L.wait = false, false, 0
+  -- the ladder and portal of the current room: the grid's next thirtieth to read (nil until the
+  -- room's first look), and updates to the next look for a portal
+  L.ladder, L.portal, L.wait, L.slice, L.stairs = false, false, 0, nil, nil
 
   local function dimKey(dim, index)
     return dim .. ":" .. (math.tointeger(index) or index)
@@ -2241,7 +2274,7 @@ end
   end
 
   function L.newRoom()
-    L.ladder, L.portal, L.wait = false, false, 0
+    L.ladder, L.portal, L.wait, L.slice, L.stairs = false, false, 0, nil, nil
     if not L.stamp then L.stamp = L.stampNow() end
     local level = game:GetLevel()
     local desc = level:GetCurrentRoomDesc()
@@ -2331,14 +2364,29 @@ end
   end
 
   -- A crawlspace's stairs (a grid entity) and a portal: neither is a pickup, and a
-  -- grid scan is too much for every update.
-  local function hasLadder()
-    local room = game:GetRoom()
-    for i = 0, room:GetGridSize() - 1 do
+  -- grid scan is too much for every update. The room's first look reads the whole
+  -- grid; after that each update reads its thirtieth, so every square is read once
+  -- a second. Stairs found show at once; L.stairs is their square, to see them go.
+  local function lookAt(room, from, to)
+    for i = from, to do
       local grid = room:GetGridEntity(i)
-      if grid and grid:GetType() == GRID_STAIRS then return true end
+      if grid and grid:GetType() == GRID_STAIRS then
+        L.ladder, L.stairs = true, i
+      elseif i == L.stairs then
+        L.ladder, L.stairs = false, nil
+      end
     end
-    return false
+  end
+  local function lookForLadder()
+    local room = game:GetRoom()
+    local size = room:GetGridSize()
+    if not L.slice then
+      L.ladder, L.stairs, L.slice = false, nil, 0
+      lookAt(room, 0, size - 1)
+    else
+      lookAt(room, size * L.slice // LOOK_EVERY, size * (L.slice + 1) // LOOK_EVERY - 1)
+      L.slice = (L.slice + 1) % LOOK_EVERY
+    end
   end
   local function hasPortal()
     for _, e in ipairs(Isaac.FindByType(EFFECT, PORTAL, PORTAL_SUB, false, false)) do
@@ -2347,14 +2395,13 @@ end
     return false
   end
   function L.look()
+    if not pcall(lookForLadder) then L.ladder = false end
     if L.wait > 0 then
       L.wait = L.wait - 1
       return
     end
     L.wait = LOOK_EVERY - 1
-    local ok, v = pcall(hasLadder)
-    L.ladder = ok and v
-    ok, v = pcall(hasPortal)
+    local ok, v = pcall(hasPortal)
     L.portal = ok and v
   end
 
@@ -2476,6 +2523,18 @@ end
       out.icons = icons
     end
     return next(out) ~= nil and out or nil
+  end
+
+  -- For fast.mapSum: whether each recorded item may be named (forRoom's `known`),
+  -- which can change with what the players hold.
+  function L.knownSum()
+    local t = {}
+    for _, rec in pairs(L.records) do
+      for _, it in ipairs(rec.items) do
+        if not it.blind then t[#t + 1] = collection.knows(it.id) and "1" or "0" end
+      end
+    end
+    return table.concat(t)
   end
 
   function L.saveData()
@@ -3164,7 +3223,44 @@ function fast.passives(curses)
   return out
 end
 
-local function buildState()
+-- The parts of the state that cost something to build, one function each, so that
+-- the UDP side can build and encode them over several frames (T202, net.slice).
+-- One that isn't given `level` and `curses` doesn't need them.
+fast.build = {
+  options = fast.options,
+  bossBars = function() return signals.bossBarsInfo and signals.bossBarsInfo() or nil end,
+  collection = function() return collection.report() end,
+  progress = function() return collection.progress end,
+  run = function() return section("run", runInfo) end,
+  floor = function(level, curses) return section("floor", floorInfo, level, curses) end,
+  passives = function(_, curses) return section("passives", fast.passives, curses) end,
+  map = function(level, curses)
+    return fast.cached("map", fast.mapSignature(level, curses), function()
+      return section("map", mapInfo, level, curses, leftovers.forRoom)
+    end)
+  end,
+  room = function(level, curses) return section("room", roomInfo, level, curses) end,
+  chances = function(level) return section("chances", chancesInfo, level) end,
+  humans = function() return try(humanCount) or 1 end,
+  players = function(_, curses)
+    local list = {}
+    try(refreshPlayerSlots)
+    for i = 0, game:GetNumPlayers() - 1 do
+      local p = Isaac.GetPlayer(i)
+      local info = p and section("player", playerInfo, i, p, curses)
+      if info then list[#list + 1] = info end
+    end
+    return list
+  end,
+}
+
+-- `parts`: what was built ahead (encoded text, or false for a part that is left
+-- out); without it, everything is built now.
+local function buildState(parts)
+  local function part(key, level, curses)
+    if parts then return parts[key] or nil end
+    return fast.build[key](level, curses)
+  end
   local s = {
     protocol = PROTOCOL,
     mod = { name = "Schoolbag", version = VERSION, saysExit = true, canRestart = true }, -- canRestart: POST /restart
@@ -3183,7 +3279,8 @@ local function buildState()
         updateAvgMs = perf.last.extra.updateAvgMs, updateMaxMs = perf.last.extra.updateMaxMs,
         scanMaxMs = perf.last.extra.scanMaxMs, leftoversMaxMs = perf.last.extra.leftoversMaxMs,
         saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb,
-        bossBarsAvgMs = perf.last.extra.bossBarsAvgMs, bossBarsMaxMs = perf.last.extra.bossBarsMaxMs }
+        bossBarsAvgMs = perf.last.extra.bossBarsAvgMs, bossBarsMaxMs = perf.last.extra.bossBarsMaxMs,
+        socketsAvgMs = perf.last.extra.socketsAvgMs, socketsMaxMs = perf.last.extra.socketsMaxMs }
     end) or nil,
     strings = words.count(), -- 0 means the app should send POST /strings
     wordsId = words.id(), -- the app's id for those words (left out when it gave none)
@@ -3191,12 +3288,12 @@ local function buildState()
       return next(perf.times) and perf.times or nil
     end) or nil,
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
-    bossBars = signals.bossBarsInfo and signals.bossBarsInfo() or nil, -- T105: which boss bar draws (ebb, classic, external or failed), for /watch
-    options = fast.options(),
+    bossBars = part("bossBars"), -- T105: which boss bar draws (ebb, classic, external or failed), for /watch
+    options = part("options"),
     problems = problems, -- parts of the mod that failed (for /watch and testing)
     misses = misses,     -- game calls that didn't answer (often fine)
-    collection = collection.report(), -- how the save's item collection was read (for /watch)
-    progress = collection.progress, -- marks and achievements of player 1's character (left out when unknown)
+    collection = part("collection"), -- how the save's item collection was read (for /watch)
+    progress = part("progress"), -- marks and achievements of player 1's character (left out when unknown)
   }
   perf.timesText = s.timings and s.timings.text
   if not run.inRun then return s end
@@ -3205,22 +3302,15 @@ local function buildState()
 
   local level = game:GetLevel()
   local curses = level:GetCurses()
-  s.run = section("run", runInfo)
-  s.floor = section("floor", floorInfo, level, curses)
-  s.passives = section("passives", fast.passives, curses)
-  s.map = fast.cached("map", fast.mapSignature(level, curses), function()
-    return section("map", mapInfo, level, curses, leftovers.forRoom)
-  end)
-  s.room = section("room", roomInfo, level, curses)
+  s.run = part("run")
+  s.floor = part("floor", level, curses)
+  s.passives = part("passives", level, curses)
+  s.map = part("map", level, curses)
+  s.room = part("room", level, curses)
   s.players = {}
-  s.humans = try(humanCount) or 1
-  try(refreshPlayerSlots)
-  for i = 0, game:GetNumPlayers() - 1 do
-    local p = Isaac.GetPlayer(i)
-    local info = p and section("player", playerInfo, i, p, curses)
-    if info then s.players[#s.players + 1] = info end
-  end
-  s.chances = section("chances", chancesInfo, level)
+  s.humans = part("humans")
+  s.players = part("players", level, curses)
+  s.chances = part("chances", level)
   s.transition = try(transitionInfo, Isaac.GetPlayer(0))
   s.death = { gameOver = run.ended == "loss", killer = run.lastDamage }
   return s
@@ -3448,6 +3538,7 @@ function lines(s) {
     "   pause menu: " + s.pauseMenu + (s.pauseScreen != null ? " (screen " + s.pauseScreen + ")" : "") + "   map button at frame " + (s.input ? s.input.mapAt : "?"));
   if (pf && pf.renderAvgMs != null) out.push("frame work (avg/worst ms): render " + pf.renderAvgMs + "/" + pf.renderMaxMs +
     ", draw " + pf.drawAvgMs + "/" + pf.drawMaxMs + ", update " + pf.updateAvgMs + "/" + pf.updateMaxMs +
+    (pf.socketsAvgMs != null ? ", sockets " + pf.socketsAvgMs + "/" + pf.socketsMaxMs : "") +
     "; worst scan " + pf.scanMaxMs + ", leftovers " + pf.leftoversMaxMs + ", save " + pf.saveMaxMs + "; Lua " + pf.luaKb + " KB");
   var bb = s.bossBars;
   if (bb) out.push("boss bars: " + bb.mode + (bb.error ? " (" + bb.error + ")" : "") +
@@ -3609,8 +3700,8 @@ tick();
 
 local lastPoll = nil -- Isaac.GetFrameCount() of the app's last /state request
 
-function net.stateJson(head, tail) -- with a head and tail: the whole HTTP answer
-  return fast.encode(buildState(), head, tail)
+function net.stateJson(head, tail, parts) -- with a head and tail: the whole HTTP answer
+  return fast.encode(buildState(parts), head, tail)
 end
 
 -- Game over, or leaving a run: tell the app now. Silence alone looks like a
@@ -3686,17 +3777,95 @@ net.HEARTBEAT = 60       -- render frames: the state goes out at least once a se
 net.APP_GONE = 3 * 60    -- render frames without a hello before the mod stops sending
 net.UDP_MAX = 60000      -- bytes; a bigger state tells the app to read over HTTP
 
-function net.serveUdp()
+-- Building the whole state in one frame is the dearest thing the mod does there, so
+-- for UDP its parts are built and encoded on the five frames before the sixth
+-- and only joined on it. The parts are only used if they are all there and the
+-- run, floor, room and map epoch are still what they were; else it is built whole.
+net.STEPS = {
+  { "options", "bossBars", "collection", "progress", "run", "floor" },
+  { "map" },
+  { "room" },
+  { "passives", "chances" },
+  { "humans", "players" }, -- last: the freshest
+}
+net.parts, net.runs = nil, 0
+net.built = nil -- what the last build was made at
+
+function net.stamp(level)
+  return table.concat({ net.runs, run.ended or "", try(level.GetStage, level) or 0,
+    try(level.GetStageType, level) or 0, try(level.GetCurrentRoomIndex, level) or -1, fast.epoch() }, ":")
+end
+
+-- Whether nothing that can change with the game standing still has, since the last build.
+function net.unchanged()
+  local b = net.built
+  return b ~= nil and b.frame == game:GetFrameCount() and b.paused == try(game.IsPaused, game)
+    and b.screen == signals.pauseScreen() and b.menu == signals.pauseMenu() and b.mapAt == signals.mapAt
+    and b.hidden == SchoolbagHudHidden and b.stamp == net.stamp(game:GetLevel())
+end
+
+-- Build this frame's parts (step 1 to 5) for the state due `6 - step` frames from now.
+function net.slice(step, f)
+  local due = f + net.PUSH_EVERY - step
+  local p = net.parts
+  if not p or p.due ~= due then
+    net.parts = nil
+    -- only for a build that is going to happen (the rule in net.serveUdp)
+    if step ~= 1 or (due - net.lastPushAt < net.HEARTBEAT and try(game.IsPaused, game) and net.unchanged()) then return end
+    p = { due = due, steps = 0, time = 0, values = {} }
+  end
+  local t0 = perf.clock()
+  local level = game:GetLevel()
+  local stamp = net.stamp(level)
+  if p.stamp and p.stamp ~= stamp then net.parts = nil return end
+  p.stamp = stamp
+  local curses = level:GetCurses()
+  for _, key in ipairs(net.STEPS[step]) do
+    local v = fast.build[key](level, curses)
+    if v == nil then
+      v = false
+    elseif key ~= "map" and type(v) == "table" then -- (the map comes encoded)
+      v = fast.raw(fast.encode(v))
+    end
+    p.values[key] = v
+  end
+  p.steps = p.steps + 1
+  p.time = p.time + (perf.clock() - t0)
+  net.parts = p
+end
+
+-- The parts for this frame's state, when they are whole and still true; and the
+-- time they took. They are used once.
+function net.takeParts(f)
+  local p = net.parts
+  net.parts = nil
+  if not p or net.pushNow or p.due ~= f or p.steps ~= #net.STEPS or p.stamp ~= net.stamp(game:GetLevel()) then
+    return nil, 0
+  end
+  return p.values, p.time
+end
+
+-- Time spent asking the sockets this frame, for the live readings (serve notes it).
+function net.timed(fn, sock)
+  local t0 = perf.clock()
+  local a, b, c = fn(sock)
+  net.socketTime = net.socketTime + (perf.clock() - t0)
+  return a, b, c
+end
+
+function net.serveUdp(ask) -- ask: whether to look for datagrams this frame
   local udp = net.udp
   if not udp then return end
-  for _ = 1, 4 do
-    local data, ip, port = udp:receivefrom()
+  for _ = 1, ask and 4 or 0 do
+    local data, ip, port = net.timed(udp.receivefrom, udp)
     if not data then break end
     if data:sub(1, 5) == "hello" then
       local keep = data:find("keep", 6, true) ~= nil
+      local old = net.app
       net.app = { ip = ip, port = port, at = Isaac.GetFrameCount(), keep = keep }
       net.last = net.app -- kept across runs, for the word that the next one is loading
-      net.pushNow = true
+      -- an app already being sent to says hello every second: the heartbeat covers it
+      if not old or old.ip ~= ip or old.port ~= port or old.keep ~= keep then net.pushNow = true end
       -- the app is watching: see "The game's own HUD" (a hello counts like a read of /state)
       lastPoll = (not keep) and Isaac.GetFrameCount() or nil
     end
@@ -3705,17 +3874,41 @@ function net.serveUdp()
   if not app then return end
   local f = Isaac.GetFrameCount()
   if f - app.at > net.APP_GONE then
-    net.app, net.lastPush = nil, nil
+    net.app, net.lastPush, net.parts = nil, nil, nil
     perf.transport = "http"
     return
   end
-  if not net.pushNow and f % net.PUSH_EVERY ~= 0 then return end
+  local step = f % net.PUSH_EVERY
+  if not net.pushNow and step ~= 0 then
+    if run.inRun then
+      local ok, err = pcall(net.slice, step, f)
+      if not ok then
+        net.parts = nil
+        problem("state part failed: " .. shortErr(err))
+      end
+    end
+    return
+  end
+  -- with the game standing still (paused), and nothing of net.unchanged's changed since
+  -- the last build, nothing is built until the heartbeat is due
+  if not net.pushNow and f - net.lastPushAt < net.HEARTBEAT and net.unchanged() then
+    net.parts = nil
+    return
+  end
   local t0 = perf.clock()
-  local ok, text = pcall(net.stateJson)
+  local parts, spent = net.takeParts(f)
+  local frame, paused = game:GetFrameCount(), try(game.IsPaused, game)
+  local screen, menu = signals.pauseScreen(), signals.pauseMenu()
+  local stamp = net.stamp(game:GetLevel())
+  local ok, text = pcall(net.stateJson, nil, nil, parts)
   if not ok then
     problem("state failed: " .. shortErr(text))
     return
   end
+  local b = net.built or {}
+  b.frame, b.paused, b.screen, b.menu, b.mapAt, b.hidden = frame, paused, screen, menu, signals.mapAt, SchoolbagHudHidden
+  b.stamp = stamp
+  net.built = b
   -- the run clock changes every update; it alone waits for the heartbeat
   local same = text
   local from, to = text:find('"timeFrames":%d+')
@@ -3730,16 +3923,20 @@ function net.serveUdp()
     net.lastPush, net.lastPushAt, net.pushNow = same, f, false
     perf.transport = "udp"
   end
-  perf.answer(perf.clock() - t0)
+  perf.answer(spent + perf.clock() - t0)
 end
 
 local function serve()
   if not server then return end
   local t0 = perf.clock()
   local clients = net.clients
-  for _ = 1, 4 do -- a few new connections per frame at most
+  net.socketTime = 0
+  -- with the app on UDP, nobody waiting on HTTP and no push wanted, the sockets
+  -- are only asked every sixth frame: each look costs the game, news or not
+  local ask = not net.app or #clients > 0 or net.pushNow or Isaac.GetFrameCount() % net.PUSH_EVERY == 0
+  for _ = 1, ask and 4 or 0 do -- a few new connections per frame at most
     if #clients >= net.MAX_CLIENTS then break end
-    local sock = server:accept()
+    local sock = net.timed(server.accept, server)
     if not sock then break end
     sock:settimeout(0)
     pcall(function() sock:setoption("tcp-nodelay", true) end)
@@ -3766,8 +3963,9 @@ local function serve()
       table.remove(clients, i)
     end
   end
-  local ok, err = pcall(net.serveUdp)
+  local ok, err = pcall(net.serveUdp, ask)
   if not ok then problem("udp failed: " .. shortErr(err)) end
+  perf.note("sockets", net.socketTime)
   perf.frame(perf.clock() - t0)
 end
 
@@ -4218,10 +4416,10 @@ local function pocketCounts(p)
     if id and id > 0 then counts[key .. id] = (counts[key .. id] or 0) + 1 end
   end
   for slot = 0, 3 do
-    add("card", try(function() return p:GetCard(slot) end))
-    add("pill", try(function() return p:GetPill(slot) end))
+    add("card", try(p.GetCard, p, slot))
+    add("pill", try(p.GetPill, p, slot))
   end
-  for slot = 0, 1 do add("trinket", try(function() return p:GetTrinket(slot) end)) end
+  for slot = 0, 1 do add("trinket", try(p.GetTrinket, p, slot)) end
   return counts
 end
 
@@ -4958,8 +5156,60 @@ local function drawClassic()
   classicSprite:Render(pos, zero, zero)
 end
 
+-- T200: with every tear, shot and effect in it, EBB's once-a-game-frame walk of the
+-- room's entities is the dearest thing in a fight, so while it draws it is given
+-- only the room's NPCs (and the bosses it already shows). The list: added to as
+-- NPCs appear; read afresh from the room on a new room, when the game's boss or
+-- enemy count changes, and every 30 game frames (for anything missed).
+local NPC_EVERY = 30
+local npcs, npcHash, npcAt = {}, {}, {} -- the NPCs, each one's pointer hash, and its place by hash
+local builtAt, checkedAt, bossCount, enemyCount = nil, nil, nil, nil
+
+local function addNpc(e)
+  local hash = GetPtrHash(e)
+  local i = npcAt[hash] or #npcs + 1
+  npcs[i], npcHash[i], npcAt[hash] = e, hash, i
+end
+
+local function listNpcs()
+  local frame = game:GetFrameCount()
+  if frame == checkedAt then return end
+  local bosses, enemies = Isaac.CountBosses(), Isaac.CountEnemies()
+  if not builtAt or frame - builtAt >= NPC_EVERY or frame < builtAt
+      or bosses ~= bossCount or enemies ~= enemyCount then
+    npcs, npcHash, npcAt = {}, {}, {}
+    for _, e in ipairs(Isaac.GetRoomEntities()) do
+      if e:ToNPC() then addNpc(e) end
+    end
+    builtAt, bossCount, enemyCount = frame, bosses, enemies
+  end
+  checkedAt = frame
+end
+
+-- what Isaac.GetRoomEntities answers while EBB draws
+local function npcsAndBosses()
+  local out, seen = {}, {}
+  for i, e in ipairs(npcs) do
+    if e:Exists() then
+      out[#out + 1], seen[npcHash[i]] = e, true
+    end
+  end
+  for hash, entry in pairs(ebb.currentBosses) do
+    if not seen[hash] and entry.entity:Exists() then out[#out + 1] = entry.entity end
+  end
+  return out
+end
+
+local function setRoomEntities(f) Isaac.GetRoomEntities = f end
+
+mod:AddCallback(enum(ModCallbacks, "MC_POST_NPC_INIT", 27), function(_, npc)
+  pcall(addNpc, npc) -- (one missed is picked up by the next reading of the room)
+end)
+
 local function forget()
   if ebb then ebb.currentBosses = {} end
+  npcs, npcHash, npcAt = {}, {}, {}
+  builtAt, checkedAt = nil, nil
   parts, seenFrame, order = {}, nil, {}
   drawn = false
 end
@@ -4989,10 +5239,17 @@ function api.draw()
   local t0 = perf.clock()
   local m = mode()
   if m == "ebb" then
-    local prev = HPBars
-    HPBars = ebb
-    local ok, err = pcall(ebb.onRender, ebb)
-    HPBars = prev
+    -- if the list can't be made or swapped in, EBB reads the room itself
+    local real = Isaac.GetRoomEntities
+    local swapped = pcall(listNpcs) and pcall(setRoomEntities, npcsAndBosses)
+    local ok, err = true, nil
+    if not swapped or #npcs > 0 or next(ebb.currentBosses) ~= nil then
+      local prev = HPBars
+      HPBars = ebb
+      ok, err = pcall(ebb.onRender, ebb)
+      HPBars = prev
+    end
+    if swapped then pcall(setRoomEntities, real) end
     drawn = true
     if not ok then
       drawError = shortErr(err)
@@ -5872,6 +6129,7 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   signals.restartDrop()
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
+  net.parts, net.runs = nil, net.runs + 1
   pockets = {}
   run.forgetForms()
   run.forgetFortunes()
@@ -5907,6 +6165,7 @@ mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   sawLifecycle = true
   if shouldSave then saveRun() end
   run.inRun = false
+  net.parts = nil
   perf.from = nil
   signals.restartDrop()
   signals.loading = nil

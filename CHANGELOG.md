@@ -8,13 +8,19 @@ version's middle number: app 0.3.x works with mod 0.3.x.
 
 Released December 28, 2026.
 
-Needs the Schoolbag mod 0.8.7 (Workshop).
+Needs the Schoolbag mod 0.8.8 (Workshop).
 
 ### App
 
 #### Fixed
 
 - In other languages, the Lucky Penny’s banner now uses the game’s own words (English for Japanese, Korean and Chinese).
+
+### Mod 0.8.8
+
+#### Changed
+
+- The mod now asks less of the game, mostly in busy rooms and while paused, which should help it run smoothly.
 
 ### Mod 0.8.7
 

@@ -155,7 +155,7 @@ check(type(s.perf) == "table" and s.perf.answers and s.perf.avgMs and s.perf.max
   and s.perf.transport, "the state reports answers, average and worst times, the worst frame and the transport")
 local finite = true
 for _, k in ipairs({ "renderAvgMs", "renderMaxMs", "drawAvgMs", "drawMaxMs", "updateAvgMs", "updateMaxMs",
-  "scanMaxMs", "leftoversMaxMs", "saveMaxMs", "luaKb" }) do
+  "scanMaxMs", "leftoversMaxMs", "saveMaxMs", "luaKb", "socketsAvgMs", "socketsMaxMs" }) do
   local v = s.perf and s.perf[k]
   if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge or v < 0 then finite = false DIAG = k end
 end
@@ -246,12 +246,140 @@ check(text and text:find('"name":"Is\\"aac\\\\ \\n\\u0001"', 1, true),
   "quotes, backslashes, new lines and control characters are escaped")
 W.playerName = nil
 
+print("less work when nothing changed (T201)")
+u = assert(socket.udp())
+u:setsockname("127.0.0.1", 0)
+u:settimeout(0)
+-- T201: the same app saying hello again forces nothing; the heartbeat covers it
+local function afterHeartbeat()
+  for _ = 1, 70 do if #datagrams(1) > 0 then return end end
+end
+u:sendto("hello", "127.0.0.1", 8089)
+datagrams(20)
+afterHeartbeat()
+u:sendto("hello", "127.0.0.1", 8089)
+check(#datagrams(5) == 0, "a repeat hello doesn't send an unchanged state again")
+u:sendto("hello keep", "127.0.0.1", 8089)
+check(#datagrams(6) == 1, "but one that changes \"keep\" is answered within a tenth of a second")
+u:sendto("hello", "127.0.0.1", 8089)
+check(#datagrams(6) == 1, "and so is the change back")
+-- T201: paused, with nothing changed, the state isn't even built until the heartbeat
+local builds, lap = 0, Game().GetVictoryLap -- asked once a build
+Game().GetVictoryLap = function() builds = builds + 1 return 0 end
+local function hellos(n) -- the app keeps saying hello, once a second
+  local got = {}
+  for i = 1, n do
+    if i % 60 == 1 then u:sendto("hello", "127.0.0.1", 8089) end
+    for _, d in ipairs(datagrams(1)) do got[#got + 1] = d end
+  end
+  return got
+end
+W.paused = true
+hellos(60) -- the pause menu is taken for one after 3/4 s
+builds = 0
+got = hellos(180)
+check(builds <= 4 and builds > 0 and #got >= 2, "paused and unchanged: built only for the heartbeat (" .. builds .. " builds in 3 s)")
+Options.HUDOffset = 0.5
+got = hellos(66)
+local last = got[#got] and json.decode(got[#got])
+check(last and last.options.hudOffset == 0.5, "a setting changed in the pause menu arrives within the heartbeat")
+Options.HUDOffset = 0.0
+hellos(66)
+afterHeartbeat() -- so the next heartbeat is a second off
+do
+  local index, backdrop = W.roomIndex, W.backdrop
+  W.roomIndex, W.backdrop = 57, 9
+  fire(ModCallbacks.MC_POST_NEW_ROOM) -- the game's frame count stands still
+  local new = datagrams(6)
+  local s2 = new[#new] and json.decode(new[#new])
+  check(s2 and s2.room.backdrop == 9, "a new room while paused arrives within a tenth of a second")
+  W.roomIndex, W.backdrop = index, backdrop
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+end
+W.paused = false
+Game().GetVictoryLap = lap
+hellos(12)
+
+print("the state built in slices (T202)")
+do
+  local room = Game():GetRoom()
+  local plain, builtAt = room.GetBackdropType, {} -- render frames a room part was built on
+  room.GetBackdropType = function(...) builtAt[W.render] = true return plain(...) end
+  -- run on until the frame count is `step` past a sixth frame, the app saying hello first
+  local function upTo(step)
+    u:sendto("hello", "127.0.0.1", 8089)
+    datagrams(12)
+    while W.render % 6 ~= step do datagrams(1) end
+  end
+  -- what goes out on the next sixth frame
+  local function atJoin()
+    local got = datagrams(6 - W.render % 6)
+    return got[#got]
+  end
+
+  W.paused = true
+  hellos(60)
+  local text
+  for i = 1, 130 do
+    if i % 60 == 1 then u:sendto("hello", "127.0.0.1", 8089) end
+    text = datagrams(1)[1]
+    if text then break end
+  end
+  check(text and W.render % 6 == 0 and builtAt[W.render - 3] and not builtAt[W.render],
+    "the parts are built on the frames before the sixth, not on it")
+  check(text == SchoolbagFast.encode(SchoolbagBuildState()), "and joined they are the text of a whole build")
+  W.paused = false
+
+  upTo(4) -- the room's part is built
+  W.roomIndex = 44
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+  text = atJoin()
+  check(text and json.decode(text).room.index == 44, "a room change between slice and join: no old part is sent")
+  W.roomIndex = 45
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+
+  upTo(4)
+  local stage = W.stage
+  W.stage = stage + 1
+  fire(ModCallbacks.MC_POST_NEW_LEVEL)
+  text = atJoin()
+  local o = text and json.decode(text)
+  check(o and o.floor.stage == stage + 1, "a floor change between slice and join: no old part is sent")
+  W.stage = stage
+  fire(ModCallbacks.MC_POST_NEW_LEVEL)
+
+  upTo(5) -- every part is built
+  local coins = Isaac.GetPlayer(0):GetNumCoins()
+  W.coins = coins + 7
+  u:sendto("hello keep", "127.0.0.1", 8089) -- a changed keep forces a push
+  text = atJoin()
+  check(text and json.decode(text).players[1].pickups.coins == coins + 7, "a forced push is built whole")
+  W.coins = coins
+  room.GetBackdropType = plain
+
+  upTo(1)
+  local h = assert(socket.connect("127.0.0.1", 8089))
+  h:send("GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+  h:settimeout(0)
+  local reply, n = nil, 0
+  while not reply and n < 12 do
+    datagrams(1)
+    n = n + 1
+    local data, _, partial = h:receive("*a")
+    local got = data or partial
+    if got and got:find("ok$") then reply = n end
+  end
+  check(reply and reply <= 6, "a new HTTP client is served within 6 frames (" .. tostring(reply) .. ")")
+  h:close()
+end
+u:close()
+
 print("leaving the run")
 local g = assert(socket.udp())
 g:setsockname("127.0.0.1", 0)
 g:settimeout(0.5)
 g:sendto("hello", "127.0.0.1", 8089)
-frames(2)
+frames(6) -- with an app on UDP, the sockets are asked every sixth frame
 while g:settimeout(0) and g:receive() do end
 fire(ModCallbacks.MC_POST_GAME_END, true)
 g:settimeout(0.5)

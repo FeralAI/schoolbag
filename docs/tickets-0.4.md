@@ -1210,3 +1210,54 @@ Sean, Dec 28: picking up a Lucky Penny must look like an item pickup: title "Luc
 - `tests/check_banners.lua`: with words sent, title and line are the game's; without, the English pair; the pill's banner unchanged; T189's one-banner cases still pass.
 - `tools/check.sh all` passes (say so if the Android build couldn't run here).
 - Do **not** commit, push or upload, in either repo.
+
+## 0.8.3: mod performance (Sean, Dec 28 2026)
+
+From the Dec 28 audit (project doc "Audit - performance, app and mod"). The mod runs on Isaac's thread: the aim is fewer game calls and, above all, a smaller **worst frame**. Order T199 to T202, then one verifier for T200 to T202. **Nothing the player or the app sees may change** (same state contents, banners, bars, map), no protocol change, `vendor/ebb/` stays byte for byte. Prototypes and measuring scripts, for ideas only (not finished code): `/home/claude/schoolbag-art/tools/mockups/3dsplus/perf-audit-2026-12-28/`. Do **not** commit, push or upload. An existing check that fails marks a shortcut to avoid, not a check to loosen, except where a ticket says so.
+
+**Thor baseline, mod 0.8.7** (Sean, Dec 28, live readings; Eve, co-op off, app on UDP). Averages / worst, ms:
+
+| | quiet room | boss fight | paused |
+|---|---|---|---|
+| one state (answers in 5 s) | 3.07 / 7.66 (66) | 2.76-2.88 / 4.92-6.57 (66) | 3.3 / 5.09 (64) |
+| render callback | 2.7 / 12.51 | 2.97-3.24 / 8.9-16.17 | 2.74 / 9.55 |
+| draw | 0.63 / 1.03 | 0.98-1.27 / 1.89-14.28 | 0.59 / 0.93 |
+| update | 0.94 / 3.85 | 0.86-0.9 / 3.66-4.63 | 0 / 0 |
+| boss bars | 0.06 / 0.17 | 0.44-0.75 / 1.19-13.63 (13.63 as the bar first appears) | 0.02 / 0.05 |
+
+States (about 0.7 ms a frame) and drawing (0.6) leave about 1.4 ms of every render frame unexplained, paused too. The socket calls are the suspect (Wine), not proven.
+
+### T199 A performance check that loads the boss bars `built` (Dec 28), pushed (builder, Sonnet medium; tests)
+`tests/perf_probe.lua` never loads Enhanced Boss Bars, so the biggest cost in a fight is invisible. New `tests/check_perf.lua` (picked up by `check.sh mod`'s glob), starting from the art repo's `scripts/timeline.lua`.
+- Scenes: quiet (40 entities), busy fight (300, no boss), boss fight (200, two bosses), big room (448 squares, 30 rooms), paused, shop (30 pickups), Jacob & Esau. A settled second of the game's loop each (60 renders, 30 updates, the app saying hello over UDP).
+- Counts per scene: game-API and mod function calls per second, and in the worst single frame. Counts only, no times. Repeat runs must give the same numbers.
+- It **fails** if Enhanced Boss Bars didn't load, or if any count is over its ceiling. Ceilings are today's measured numbers plus 10%, in one table at the top, each with the measured number beside it. `lua5.3 tests/check_perf.lua print` prints the table.
+- Uses its own port or waits its turn so it can't clash with the other checks; finishes in under 60 s.
+- `tools/check.sh mod` passes. No mod code, version or CHANGELOG change.
+
+### T200 Mod 0.8.8: give the boss bars only enemies `built` (Dec 28), pushed, verified (builder, Sonnet medium; mod, tests, docs)
+With the HUD hidden, `ebb.onRender` walks `Isaac.GetRoomEntities()` once per game frame (`vendor/ebb/main.lua`, `updateRoomEntities`): every tear, shot and effect, boss or no boss.
+- In `bossBars.draw` (`main.lua`), keep a list of the room's NPCs and have `Isaac.GetRoomEntities` return it for the length of the `pcall(ebb.onRender, ebb)` only, restored on every path (as the global `HPBars` is swapped now). If it can't be swapped, behave as today.
+- The list: added to by `MC_POST_NPC_INIT`; rebuilt from the real room list on a new room, when `Isaac.CountBosses()` or `Isaac.CountEnemies()` changes, and at least every 30 game frames (the net for morphs and anything missed). Every entity already in `ebb.currentBosses` is always included.
+- With no NPC listed and no current boss, don't call `ebb.onRender`.
+- A boss that appears mid-room (spawned, split off, morphed) must get its bar no later than today; segmented bosses and T151's layout and dead-segment counting unchanged.
+- Code inside the `bossBars` function (the main chunk is near Lua's local limit).
+- Acceptance: `check_ebb`, `check_boss_layout` and the rest of `check.sh mod` pass; new cases for a boss spawned mid-room with shots flying, a morph into a boss with no count change, and an ebb error restoring `Isaac.GetRoomEntities`. Lower the `check_perf` ceilings to the new numbers. Mod 0.8.8 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: `### Mod 0.8.8` above `### Mod 0.8.7` under `## 0.8.3`, one bullet in player words; the "Needs the Schoolbag mod" line says 0.8.8.
+
+### T201 Mod 0.8.8: less work when nothing changed `built` (Dec 28), pushed, verified (after T200; builder, Sonnet medium; mod, tests)
+1. **Paused.** In `net.serveUdp`, don't build the state when the game's frame count, `signals.pauseScreen()`, `signals.pauseMenu()`, the map-button frame and `SchoolbagHudHidden` are all as at the last build, unless `net.pushNow` or the heartbeat is due. A change made in the pause menu (HUD Offset, gamma, language) reaches the app within the heartbeat.
+2. **Map.** `fast.mapSignature` includes the clock, so the map is rebuilt every second. Replace that with a once-a-second checksum of what `mapInfo` reads. First list in your report every input `mapInfo` reads (leftovers marks included); each must be in the signature, bump `mapEpoch`, or be in the checksum. Keep a full rebuild at least every 10 s as a net. A change shows no later than today.
+3. **Crawlspace look.** `hasLadder` reads the whole grid in one update each second. The first look in a room stays whole and immediate; later ones read 1/30 of the grid per update. A found stair shows at once, a vanished one after a full pass. Here the `check_leftovers` expectation "no grid scan between looks" **is** to be rewritten: no later update reads more than its share, and every square is read once a second.
+4. **Repeat hello.** Set `net.pushNow` only when the app is new or its address, port or `keep` changed. The heartbeat covers the rest.
+5. **Pocket closures.** `pocketCounts` makes a closure per slot per update; pass the method and arguments to `try` if it takes them. Leave `run.watchForms` alone (timing of its banner; not worth it).
+- Acceptance: a case for each (1 to 4) that fails without the change; `tools/check.sh mod` passes; `check_perf` ceilings lowered; same CHANGELOG bullet covers it (no second one).
+
+### T202 Mod 0.8.8: build the state in slices `built` (Dec 28), pushed, verified (after T201; builder, Sonnet medium; mod, tests)
+Today every sixth frame builds and encodes the whole state.
+1. **Slices.** Build and encode parts on the five frames before (floor, options and the other small tables; map; room, passives, chances; players), keep them as raw encoded text (`fast.raw`), and join on the sixth, players latest. Slice only when an app is on UDP and the sixth frame is going to build (T201's rule).
+   - The joined text equals an unsliced build when nothing changed in between.
+   - Never mix old and new: stamp the parts with the run, floor, room and `mapEpoch`; if any differs at the join, or `net.pushNow`, or a part is missing, build that in full. Drop parts on leaving a run.
+   - The HTTP path and tests calling `SchoolbagBuildState()` build in full as now.
+2. **Sockets.** While an app is on UDP, no HTTP client is open and no push is wanted, call `server:accept()` and `udp:receivefrom()` only every sixth frame. With a client open, every frame as now.
+3. **Time the sockets.** Note the time spent in `accept` and `receivefrom` as its own section (average per render frame and worst), add it to the live readings' "frame work" line as `sockets` (an additive field beside the others), so the Thor says what they cost.
+- Acceptance: cases for a room change and a floor change between slice and join (no old part sent), a forced push, the joined text equal to a full build, and a new HTTP client served within 6 frames. `tools/check.sh mod` passes, `check_net` and `check_words` included; `check_perf` ceilings lowered. `docs/protocol.md` only if a documented timing changes. `docs/thor-queue.md`: a mod 0.8.8 block: note the live readings' "speed", "frame work" and "boss bars" lines (quiet, busy fight, boss fight, paused) to compare with 0.8.7; boss bars appear at once, also for segmented and mid-fight bosses; the map, crawlspace mark, pickups and health keep up.

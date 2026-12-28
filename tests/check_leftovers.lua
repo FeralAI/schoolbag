@@ -580,21 +580,65 @@ W.ladder, W.portal = false, true
 _, _, only = icons()
 check(show(only) == '{"icons":{"portal":0}}', "only a portal: " .. show(only))
 W.portal = false
--- looked for on entering a room and every 30 updates, not on every one
+-- the whole grid on entering a room, then a thirtieth of it each update (T201)
+clear()
+W.gridLooks, W.ladder = 0, true
+enter(45, {})
+check(left(45) and left(45).icons.ladder == 0 and W.gridLooks >= 135,
+  "a ladder is found on entering, by a look at every square (" .. W.gridLooks .. " reads)")
+W.ladder = false
 clear()
 enter(45, {})
-W.gridLooks, W.ladder = 0, true
-update(28)
-check(left(45) == nil and W.gridLooks == 0, "no grid scan between looks (" .. W.gridLooks .. " reads)")
-update(2)
-check(left(45) and left(45).icons.ladder == 0, "a ladder that appears is found within 30 updates")
-local one = W.gridLooks
-update(60)
-check(W.gridLooks <= one + 2 * one and one > 0, "then one scan in 30: " .. one .. " reads, then " .. W.gridLooks)
+local stubRoom = Game():GetRoom()
+local plain, seen, most, now = stubRoom.GetGridEntity, {}, 0, 0
+stubRoom.GetGridEntity = function(r, i)
+  seen[i], now = (seen[i] or 0) + 1, now + 1
+  return plain(r, i)
+end
+for _ = 1, 30 do
+  now = 0
+  update()
+  most = math.max(most, now)
+end
+local once = true
+for i = 0, 134 do once = once and seen[i] == 1 end
+check(most > 0 and most <= 5, "no later update reads more than its share (" .. most .. " squares at most)")
+check(once, "and every square is read once a second")
+-- the stairs are on square 67: found by the update that reads it, not at the pass's end
+W.ladder, seen[67] = true, nil
+local n = 0
+while not seen[67] and n < 31 do update() n = n + 1 end
+check(n <= 30 and left(45) and left(45).icons.ladder == 0, "a ladder that appears shows at once when read")
 W.ladder = false
 update(30)
-check(left(45) == nil, "and gone when it's gone")
+check(left(45) == nil, "and is gone after a full pass")
+stubRoom.GetGridEntity = plain
 clear()
+
+print("the map is rebuilt when what it reads changes (T201)")
+W.curses = 1
+do
+  local function sig() return SchoolbagFast.mapSignature(Game():GetLevel(), W.curses) end
+  local function toSecond() repeat frames(1) until W.render % 60 == 5 end
+  repeat frames(1) until W.render % 600 == 65 -- clear of the 10 s rebuild
+  local a = sig()
+  toSecond()
+  toSecond()
+  check(sig() == a, "nothing changed: not rebuilt as the seconds pass")
+  local was = W.display
+  W.display = { [58] = 0 }
+  toSecond()
+  a = sig()
+  check(room(58) == nil, "(room 58 off the map)")
+  W.display = { [58] = 5 } -- it shows on the game's map, with no callback
+  toSecond()
+  local b = sig()
+  check(b ~= a and room(58) ~= nil, "a change no callback tells of shows within a second")
+  W.display = was
+  local c = sig()
+  repeat frames(1) until W.render % 600 == 5
+  check(sig() ~= c, "rebuilt every 10 s whatever")
+end
 
 print("the map follows the current dimension's descriptors (T92)")
 W.curses = 1

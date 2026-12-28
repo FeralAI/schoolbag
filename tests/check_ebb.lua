@@ -221,7 +221,7 @@ check(texels == 0 and W.saved == nil, "its start-up check (OnGameStart) never ra
 local s = state()
 DIAG = json.encode(s.bossBars or {}) .. " logs: " .. table.concat(logs, " | ")
 check(s.bossBars and s.bossBars.mode == "ebb" and s.bossBars.error == nil, "mode ebb by default")
-check(s.mod.version == "0.8.7", "mod version 0.8.7")
+check(s.mod.version == "0.8.8", "mod version 0.8.8")
 
 print("a boss, the HUD hidden")
 W.bosses = { { type = 888, hp = 30, max = 60 } }
@@ -302,6 +302,86 @@ check(classicBar(c) and ebbSprites(c) == 0, "the classic bar, no EBB")
 SchoolbagBossBars = "ebb"
 c = frame()
 check(state().bossBars.mode == "ebb" and not classicBar(frame()), "back to ebb")
+
+-- T200: EBB is given only the room's NPCs while it draws
+print("only the room's NPCs")
+boot()
+local realList, realBosses, realEnemies = Isaac.GetRoomEntities, Isaac.CountBosses, Isaac.CountEnemies
+local room = {}
+local function thing(o)
+  local e = { isUserdata = true, Type = 888, Variant = 0, SubType = 0, Index = #room + 1, HitPoints = 30, MaxHitPoints = 60 }
+  e.hash = e
+  local npc = { GetBossColorIdx = function() return -1 end, GetChampionColorIdx = function() return -1 end }
+  function e:IsBoss() if o.broken then error("boom") end return o.boss == true end
+  function e:IsDead() return false end
+  function e:Exists() return true end
+  function e:HasEntityFlags() return false end
+  function e:ToNPC() if o.npc then return npc end end
+  function e:GetColor() return Color(1, 1, 1, 1) end
+  setmetatable(e, { __index = function(_, k)
+    if type(k) == "string" and (k:find("^Is") or k:find("^Has")) then return function() return false end end
+    if type(k) == "string" and k:find("^Get") then return function() return nil end end
+  end })
+  room[#room + 1] = e
+  return e
+end
+local function roomList()
+  local out = {}
+  for i, e in ipairs(room) do out[i] = e end
+  return out
+end
+Isaac.GetRoomEntities = roomList
+-- the counts never change here, so each case stands on its own
+Isaac.CountBosses, Isaac.CountEnemies = function() return 0 end, function() return 0 end
+local hashed = {}
+GetPtrHash = function(e) hashed[e] = true return goodPtrHash(e) end
+local shots = {}
+for i = 1, 5 do shots[i] = thing({}) end
+local function shotsSeen()
+  for _, e in ipairs(shots) do if hashed[e] then return true end end
+  return false
+end
+fire(ModCallbacks.MC_POST_NEW_ROOM)
+frame()
+c = frame()
+check(ebbSprites(c) == 0 and not shotsSeen(), "shots only: no bar, and EBB never sees them")
+check(Isaac.GetRoomEntities == roomList, "the room's own list is back")
+
+local spawned = thing({ npc = true, boss = true })
+fire(ModCallbacks.MC_POST_NPC_INIT, spawned)
+c = frames(1)
+check(ebbSprites(c) > 0 and not shotsSeen(), "a boss spawned mid-room, shots flying: its bar on the next frame")
+check(Isaac.GetRoomEntities == roomList, "the room's own list is back after drawing")
+
+room = {}
+fire(ModCallbacks.MC_POST_NEW_ROOM)
+local o = { npc = true }
+thing(o)
+frame()
+c = frame()
+check(ebbSprites(c) == 0, "an enemy that isn't a boss has no bar")
+o.boss = true -- morphed: the same entity, no new NPC and no count changed
+c = frames(1)
+check(ebbSprites(c) > 0, "morphed into a boss: its bar on the next frame")
+
+room = {}
+fire(ModCallbacks.MC_POST_NEW_ROOM)
+frame()
+thing({ npc = true, boss = true }) -- no callback, no count changed
+c = frames(30)
+check(ebbSprites(c) > 0, "a boss nothing announced has its bar within 30 game frames")
+
+room = {}
+fire(ModCallbacks.MC_POST_NEW_ROOM)
+local bad = { npc = true, boss = true }
+thing(bad)
+frame()
+bad.broken = true
+frames(1)
+check(Isaac.GetRoomEntities == roomList, "EBB fails while drawing: the room's own list is still put back")
+check(state().bossBars.mode == "failed", "and it is EBB that failed")
+Isaac.GetRoomEntities, Isaac.CountBosses, Isaac.CountEnemies = realList, realBosses, realEnemies
+GetPtrHash = goodPtrHash
 
 print("a real Enhanced Boss Bars installed")
 local realRenders = 0

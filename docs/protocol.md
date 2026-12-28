@@ -69,12 +69,15 @@ port of its own:
 | `hello` | Send me the state. Counts as a `/state` read for hiding the game's HUD. |
 | `hello keep` | The same, but like `?hud=keep`: the game's HUD isn't hidden (and comes straight back if it was). |
 
-The mod answers each hello with the state at once, then sends it to that port
+The mod answers a first hello with the state at once (mod 0.8.8: within a tenth of a second while another app is already being sent to; also one from a new address or port, or with `keep` changed; other repeat hellos don't force a send), then sends it to that port
 whenever it changes (checked 10 times a second; `run.timeFrames` alone
 doesn't count) and at least once a second. Each message is the same JSON as
 `GET /state`, in one datagram. A state over 60,000 bytes is sent as
 `{"tooBig":true}` instead: read that one over HTTP. With no hello for 3
-seconds, the mod stops sending (and the game's HUD comes back as usual).
+seconds, the mod stops sending (and the game's HUD comes back as usual). While
+it is sending and no HTTP connection is open, the mod looks for new connections
+and datagrams only 10 times a second (mod 0.8.8), so either may wait up to a
+tenth of a second.
 
 The app should fall back to HTTP when no UDP arrives for a moment but `/state`
 answers (a mod before 0.3.0 has no UDP), and try UDP again now and then.
@@ -317,7 +320,7 @@ The mod never sends what the game is hiding from the player:
 | `mod.heartsOnTop` | `true` while the mod itself is drawing the player's hearts, shields and extra lives (mod 0.7.21: also the Forgotten's or Soul's other row, and Tainted Magdalene's pulse) on the top screen (H1; added with mod 0.5.0, additive, `protocol` stays 1): the game's HUD is hidden, the mod is in a run and player 1 is not Jacob or Esau. Under Curse of the Unknown (H3, mod 0.5.1) the mod draws the game's `?` heart (`CurseHeart`) in the hearts' place and the flag is `true` too (0.5.0 drew nothing and left it absent). Absent otherwise (and always from an older mod). The app (H3, app 0.5.1) never draws hearts, shields or extra lives of its own, whether the flag is `true` or absent: with an older mod the bottom screen shows none (the Jacob and Esau rows are the twins' own and stay). Additive: `protocol` stays 1. |
 | `mod.twinItemsOnTop` | `true` while the mod itself is drawing Jacob and Esau's trinkets, pocket items and names on the top screen (T148; added with mod 0.7.16, additive, `protocol` stays 1): the game's HUD is hidden and the mod is drawing the twins' corners. `true` even when both hold nothing. Absent otherwise (and always from an older mod). The app then needs no rows of its own for them; without it, it keeps them. |
 | `input.mapAt` | When the Map button (Select) last went down, on any controller, in the game's render frames (`Isaac.GetFrameCount()`, 60 a second, counting from the game's start). Only a change means anything: the app shows its Map tab, and with the Map already open switches between the whole floor and a close-up on the current room. 0 until it's pressed. |
-| `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Also, for the same window and in milliseconds (additive, P2): `renderAvgMs`/`renderMaxMs` (the whole render callback), `drawAvgMs`/`drawMaxMs` (the mod's drawing while it hides the game's HUD), `updateAvgMs`/`updateMaxMs` (the whole update callback), `scanMaxMs` (the worst item-order scan), `leftoversMaxMs` (the worst leftovers scan), `saveMaxMs` (the worst run save), and `luaKb` (the Lua memory in use at the window's end, in KB). A section that didn't run in the window reads 0. The clock is LuaSocket's `socket.gettime()` once the server has started. Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |
+| `perf` | For testing: how long the mod spent answering the app over the last 5 seconds (`seconds`): `answers` sent, the average and worst time building and encoding one (`avgMs`, `maxMs`), the worst time the server took in one frame (`frameMaxMs`), and the last `transport` used (`"udp"` or `"http"`). Also, for the same window and in milliseconds (additive, P2): `renderAvgMs`/`renderMaxMs` (the whole render callback), `drawAvgMs`/`drawMaxMs` (the mod's drawing while it hides the game's HUD), `updateAvgMs`/`updateMaxMs` (the whole update callback), `scanMaxMs` (the worst item-order scan), `leftoversMaxMs` (the worst leftovers scan), `saveMaxMs` (the worst run save), and `luaKb` (the Lua memory in use at the window's end, in KB). Mod 0.8.8 adds `socketsAvgMs`/`socketsMaxMs`: the time per render frame spent asking the sockets for new connections and datagrams. A section that didn't run in the window reads 0. The clock is LuaSocket's `socket.gettime()` once the server has started. Missing for the first 5 seconds. Changes every 5 seconds, so leave it out when deciding whether anything changed. |
 | `transition` | Present while the player is leaving the floor: `"trapdoor"` or `"beam"`. The app keeps showing the map until the next floor's data arrives. |
 
 ## `passives`
@@ -420,7 +423,7 @@ The groups, in the order the app draws them:
 | `present` | IconPresent | 0: the Christmas present, entity 894, any variant (T182, mod 0.7.24; no count) |
 | `tree` | IconChristmasTree | 0: the Christmas tree, entity 960 variant 10 (T182, mod 0.7.24; no count) |
 
-A mimic chest (variant 54) counts as frame 4 (a plain chest) while the player is in its room and as frame 0 once they have left, as the game's map only learns a room's contents then. The crawlspace and portal are looked for on entering a room and then every 30 updates.
+A mimic chest (variant 54) counts as frame 4 (a plain chest) while the player is in its room and as frame 0 once they have left, as the game's map only learns a room's contents then. The crawlspace and portal are looked for on entering a room. After that the portal is looked for every 30 updates, and (mod 0.8.8) the crawlspace a thirtieth of the room each update, so every square is read once a second.
 
 Additive: apps that don't know `left` ignore it. `protocol` stays 1.
 

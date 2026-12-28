@@ -120,7 +120,7 @@ ModCallbacks = {
   MC_POST_GAME_STARTED = 15, MC_POST_GAME_END = 16, MC_PRE_GAME_EXIT = 17,
   MC_POST_NEW_LEVEL = 18, MC_USE_CARD = 5, MC_USE_PILL = 10,
   MC_POST_NEW_ROOM = 19, MC_PRE_PICKUP_COLLISION = 38,
-  MC_USE_ITEM = 3, MC_PRE_USE_ITEM = 23, MC_POST_PICKUP_INIT = 34,
+  MC_USE_ITEM = 3, MC_PRE_USE_ITEM = 23, MC_POST_PICKUP_INIT = 34, MC_POST_NPC_INIT = 27,
 }
 CollectibleType = { COLLECTIBLE_HOLY_MANTLE = 313, COLLECTIBLE_GUPPYS_COLLAR = 212, COLLECTIBLE_BLANKET = 535,
   COLLECTIBLE_BAG_OF_CRAFTING = 710 }
@@ -482,6 +482,21 @@ Isaac = {
   GetPlayer = function(i) if i == 0 then return player end return (W.extra or {})[i] end,
   FirstPlayer = function() return player end,
   GetItemConfig = function() return itemConfig end,
+  -- counted from a test's own room entities, when it has any
+  CountBosses = function()
+    local n = 0
+    for _, e in ipairs(Isaac.GetRoomEntities and Isaac.GetRoomEntities() or {}) do
+      if e.IsBoss and e:IsBoss() and not e:IsDead() then n = n + 1 end
+    end
+    return n
+  end,
+  CountEnemies = function()
+    local n = 0
+    for _, e in ipairs(Isaac.GetRoomEntities and Isaac.GetRoomEntities() or {}) do
+      if e.ToNPC and e:ToNPC() and not e:IsDead() then n = n + 1 end
+    end
+    return n
+  end,
   -- (spawner, type, variant, subtype); only the slots are counted here
   CountEntities = function(_, t, v)
     local n = 0
