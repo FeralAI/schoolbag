@@ -717,11 +717,13 @@ public final class Hud {
         }
     }
 
-    /** The run's time, centred across the sheet at its bottom (T60). Greed Mode shows its wave in the header instead. */
+    /** The run's time, centred across the sheet at its bottom (T60), or a stat change for a moment (T208). Greed Mode shows its wave in the header instead of the time. */
     private void clockOnSheet(Json.J s) {
         // T128: the time line's long-press area (the whole width of the sheet), also where the clock is not drawn
         ui.timeArea = TIME_AREA;
-        if (s.get("run").get("difficulty").integer() >= 2 || infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
+        if (infoUp && "map".equals(ui.tab)) return;   // the info line takes the clock's place on the Map
+        if (ui.notice.draw(this)) return;   // T208: Greed too, where the clock's place is free
+        if (s.get("run").get("difficulty").integer() >= 2) return;
         String t = "Time: " + clock(s.get("run").get("timeFrames").lng());
         // T76: "Time: HH:MM:SS" in the game's Team Meat 12 bitmap font at 4x, white glyphs tinted to the clock's ink, centred on the sheet by its advances (as the mock-up)
         BitmapFont cf = clockFont();

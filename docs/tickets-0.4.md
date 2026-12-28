@@ -1317,7 +1317,7 @@ Today the pocket active sits above the trinkets (`core/PocketActive.java`, `Hud.
 - Acceptance: a dev check that lists the order for: active alone; active + 1 and + 2 pills/cards (pocket in each position); Dice Bag die beside an active; no active (unchanged from today). The nine sizes above, checked against the parchment. Stills for Yum Heart with two pills, Dark Arts with a card, and no active.
 - Thor (add to `docs/thor-queue.md`): as Tainted Magdalene with a pill, both screens match; press Drop, they still match.
 
-### T208 App: a stat change takes over the time line `open` (builder, Sonnet medium; app, docs)
+### T208 App: a stat change takes over the time line `built` (builder, Sonnet medium; app, docs)
 - When damage, speed, tears, range, shot speed or luck changes, the time line under the sheet shows icon + signed change (`+1.00`) for about 2.5 s with a short fade, then the time returns. Stat icons are the Notes tab's (`stat_*` regions); changes are already tracked in `core/Chances.java` (`track`, `ui.changes`).
 - One change: 4x, centred on the sheet, clock font. Several: side by side (icon gap 3×zoom, between stats 14×zoom); if the line is wider than 700 px drop to 3x. More than three: three, then the rest.
 - Up in the clock's ink `#463A38`, down `#8E2A22`. Nothing near the sheet's edges. Mock-up: `stat-time-line-2026-12-28/` (B).

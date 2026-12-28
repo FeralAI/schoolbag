@@ -4,6 +4,9 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 
 Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
+## App 0.9.0 (needs a new test build)
+- [ ] T208: pick up stat items (one stat, a stat down, three or more at once): icon and change show about 2.5 s under the sheet, then the time is back; long press still works, also while it shows. Start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Note any stat that changes so often the time rarely shows.
+
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)
 - [ ] T205: walk into a boss room, once letting the "VS" screen play and once skipping it: no bar, not even a flash, until play starts, then at once; no hitch as play starts. The pause menu mid-fight still shows the bars, and a boss room entered again shows them at once. Copy the "boss bars" worst from `/watch` (it now includes the loading done under the intro).
 - [ ] T206: with the Member Card, go down from a shop and back up, several times: no Settings icon at any point. The same for a crawlspace and its ladder, and the black market. A pause menu in a shop, a crawlspace or the underground shop still shows the icon, about 2.5 s after pausing (elsewhere as fast as before).

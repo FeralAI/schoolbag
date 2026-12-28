@@ -92,7 +92,7 @@ final class Chances {
         Ui ui = h.ui();
         Json.J first = s.get("players").at(0);
         String who = s.get("run").get("seed").str() + "/" + first.get("type").integer();
-        if (!who.equals(ui.statsOf)) { ui.lastStats.clear(); ui.changes.clear(); }
+        if (!who.equals(ui.statsOf)) { ui.lastStats.clear(); ui.changes.clear(); ui.notice.clear(); }
         ui.statsOf = who;
         Json.J[] tw = h.twins();
         boolean one = duality(s);
@@ -112,7 +112,9 @@ final class Chances {
     private static void note(Hud h, String id, Long v) {
         if (v == null) return;
         Double was = h.ui().lastStats.put(id, (double) v);
-        if (was != null && was != (double) v) h.ui().changes.put(id, new double[]{v - was, h.now()});
+        if (was == null || was == (double) v) return;
+        h.ui().changes.put(id, new double[]{v - was, h.now()});
+        h.ui().notice.add(id, v - was, h.now());
     }
 
     /** A stat icon from left x, centred on cy, with a black outline of one art pixel applied before scaling. */

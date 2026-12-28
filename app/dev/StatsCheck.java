@@ -48,6 +48,9 @@ public final class StatsCheck {
         boolean noSheet;
 
         Rec(File art) throws Exception { super(art); }
+        @Override public byte[] bytes(String path) {
+            try { return Files.readAllBytes(new File(art, path).toPath()); } catch (Exception e) { return null; }
+        }
         @Override public int[] size(String region) { return noSheet && region.equals(Chances.SHEET) ? null : super.size(region); }
         @Override public void text(Face face, float size, String s, float x, float baseline, int argb) {
             if (face == Face.NUMBER) texts.add(new Text(s, size, x, baseline, argb));
@@ -139,6 +142,7 @@ public final class StatsCheck {
         changes();
         twins();
         elsewhere();
+        notice();
         settings();
         System.out.println(bad == 0 ? "StatsCheck: all passed" : "StatsCheck: " + bad + " FAILED");
         if (bad != 0) System.exit(1);
@@ -329,6 +333,91 @@ public final class StatsCheck {
             for (Text t : rec.texts) none &= !t.s.endsWith("%");
             ok(none, tab + ": no stats in the left column or anywhere");
         }
+    }
+
+    /** The stat icons on the time line: "region@x,zoom" for each. */
+    private static List<String> line() {
+        List<String> v = new ArrayList<>();
+        for (Object[] o : rec.sprites) if (((String) o[0]).startsWith("stat") && (Float) o[2] > 900) v.add(o[0] + "@" + Math.round((Float) o[1]) + "," + Math.round((Float) o[3]));
+        return v;
+    }
+
+    private static String names() {
+        StringBuilder b = new StringBuilder();
+        for (String s : line()) b.append(s, 5, s.indexOf('@')).append(' ');
+        return b.toString().trim();
+    }
+
+    /** T208: the time line's stat changes. */
+    private static void notice() throws Exception {
+        Ui u = ui("map");
+        draw(u, with(mock(), CH), 1000);
+        ok(line().isEmpty() && u.timeArea == Hud.TIME_AREA, "time line: no notice on a run's first read");
+        double[] st = mock();
+        st[2] = 10.8;
+        Json.J s = with(st, "{\"devil\":0.5,\"angel\":0.33,\"planetarium\":0.21}");
+        draw(u, s, 2000);
+        ok(names().equals("damage") && line().get(0).endsWith(",4") && u.timeArea == Hud.TIME_AREA, "one change at 4x, no chance, long press kept: " + line());
+        draw(u, s, 4600);
+        ok(line().isEmpty(), "the time is back after 2.5 s");
+        st[2] = 11.8; st[1] = 3.91; st[0] = 0.9; st[5] = 1;
+        s = with(st, CH);
+        draw(u, s, 5000);
+        ok(names().equals("speed tears damage") && line().get(0).endsWith(",3"), "four at once: three, at 3x: " + line());
+        draw(u, s, 7600);
+        ok(names().equals("luck"), "then the rest: " + names());
+        draw(u, s, 10200);
+        ok(line().isEmpty(), "and the time again");
+        st[2] = 12;
+        draw(u, with(st, CH), 11000);
+        Json.J other = with(mock(), CH);
+        set(other.get("players").at(0), "type", 4.0);
+        draw(u, other, 11100);
+        ok(line().isEmpty(), "a change of character drops the notice");
+        // continue: the run goes away and comes back with other values
+        draw(u, null, 12000);
+        draw(u, with(st, CH), 20000);
+        draw(u, with(st, CH), 25000);
+        ok(line().isEmpty(), "none on a continue: " + names());
+
+        // Jacob & Esau: Jacob's only
+        Ui t = ui("map");
+        double[] j = mock(), e = mock();
+        draw(t, twinState(j, e), 1000);
+        e[2] = 12;
+        draw(t, twinState(j, e), 2000);
+        ok(line().isEmpty(), "Esau's change is not noticed");
+        j[2] = 12;
+        draw(t, twinState(j, e), 3000);
+        ok(names().equals("damage"), "Jacob's is: " + names());
+
+        // Greed has no clock, so its place is free; a curse's name on the Map strip takes it
+        Ui g = ui("map");
+        Json.J gs = with(mock(), CH);
+        set(gs.get("run"), "difficulty", 2.0);
+        draw(g, gs, 1000);
+        set(gs.get("players").at(0).get("stats"), "damage", 11.0);
+        draw(g, gs, 2000);
+        ok(names().equals("damage"), "a notice in Greed: " + names());
+        set(gs.get("floor"), "curses", 1.0);
+        g.openCurseInfo(0);
+        draw(g, gs, 2100);
+        ok(g.infoOpen() && line().isEmpty(), "none while the Map's info line is up: " + names());
+
+        // a three-change line stays inside 700 px
+        BitmapFont f = BitmapFont.parse(rec.bytes("data/clockfont.fnt"), "clockfont");
+        String[] keys = {"speed", "tears", "damage", "range", "shotSpeed", "luck"};
+        float widest = 0;
+        for (int a = 0; a < 4; a++)
+            for (int big = 0; big < 3; big++) {   // one of them in double figures, the others under 10
+                Map<String, Double> three = new java.util.LinkedHashMap<>();
+                for (int k = 0; k < 3; k++) three.put(keys[a + k], k == big ? -8888.0 : -888.0);
+                widest = Math.max(widest, TimeNotice.width(rec, f, three, TimeNotice.zoom(rec, f, three)));
+            }
+        ok(widest <= TimeNotice.MAX_W, "three changes, one of them -88.88, are no wider than 700: " + widest);
+        Map<String, Double> all = new java.util.LinkedHashMap<>();
+        for (int k = 0; k < 3; k++) all.put(keys[k], -8888.0);
+        System.out.println("  note three changes all of -88.88: " + TimeNotice.width(rec, f, all, TimeNotice.zoom(rec, f, all)));
     }
 
     private static void settings() throws Exception {

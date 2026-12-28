@@ -193,6 +193,7 @@ public final class Ui {
     final Map<String, Double> lastStats = new HashMap<>();
     final Map<String, double[]> changes = new HashMap<>(); // key -> {difference, at ms}
     String statsOf = null;
+    final TimeNotice notice = new TimeNotice();   // T208: the time line's stat changes
     /** The game's pickup font (read once from the bundle; null if there is none). */
     BitmapFont pickupFont;
     boolean pickupFontTried;

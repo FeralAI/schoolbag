@@ -4,17 +4,25 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
-## 0.8.3
-
-Released December 28, 2026.
+## 0.9.0
 
 Needs the Schoolbag mod 0.8.9 (Workshop).
 
 ### App
 
+#### Added
+
+- When damage, speed, tears, range, shot speed or luck changes, the change shows for a moment where the time is.
+
 #### Fixed
 
 - In other languages, the Lucky Penny’s banner now uses the game’s own words (English for Japanese, Korean and Chinese).
+
+## 0.8.3
+
+Released December 28, 2026.
+
+Needs the Schoolbag mod 0.8.9 (Workshop).
 
 ### Mod 0.8.9
 
