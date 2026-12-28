@@ -4,6 +4,18 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.8.3
+
+Released December 28, 2026.
+
+Needs the Schoolbag mod 0.8.6 (Workshop).
+
+### Mod 0.8.6
+
+#### Fixed
+
+- The eternal heart’s white half now shows on the right half of its heart when the game’s HUD is hidden.
+
 ## 0.8.2
 
 Released December 28, 2026.

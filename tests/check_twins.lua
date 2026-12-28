@@ -266,7 +266,7 @@ end
 local function bodies(list) -- the hearts themselves, without the overlays drawn on them
   local out = {}
   for _, x in ipairs(list) do
-    if x.anim ~= "WhiteHeartHalf" and x.anim ~= "GoldHeartOverlay" then out[#out + 1] = x.anim end
+    if x.anim ~= "GoldHeartOverlay" then out[#out + 1] = x.anim end
   end
   return table.concat(out, " ")
 end
@@ -286,13 +286,20 @@ check(bodies(h) == "RedHeartFull RedHeartFull RedHeartHalf", "2 full red and a h
 h = hearts(mix({ GetMaxHearts = ret(6), GetHearts = ret(6), GetRottenHearts = ret(1) }))
 check(bodies(h) == "RedHeartFull RedHeartFull RottenHeartFull", "a rotten heart is the last full red one: " .. bodies(h))
 h = hearts(mix({ GetMaxHearts = ret(4), GetHearts = ret(4), GetEternalHearts = ret(1) }))
-local white = has(last, "WhiteHeartHalf")
-check(bodies(h) == "RedHeartFull RedHeartFull" and white and near(white.x, 82) and white.flip and white.tl and white.tl.X == 8,
-  "an eternal heart: its white half over the last container's right side (cut to that half)")
+local function whiteOf(c)
+  local out = {}
+  for _, x in ipairs(c) do if x.path == "gfx/ui/schoolbag_white_half.anm2" then out[#out + 1] = x end end
+  return out
+end
+local function plainDraw(w) return w.flip == false and w.tl.X == 0 and w.tl.Y == 0 and w.br.X == 0 and w.br.Y == 0 end
+local white = whiteOf(last) -- Jacob's, then Esau's (the stub's Esau reads the same health)
+check(bodies(h) == "RedHeartFull RedHeartFull" and #white == 2 and white[1].anim == "Right" and plainDraw(white[1])
+  and near(white[1].x, 82) and near(white[1].x, h[2].x) and near(white[1].y, h[2].y),
+  "an eternal heart: the white half's right side at the last container, not flipped or clamped")
 h = hearts(mix({ GetMaxHearts = ret(4), GetHearts = ret(4), GetEternalHearts = ret(1) }), "esau")
-white = nil
-for _, x in ipairs(last) do if x.anim == "WhiteHeartHalf" and x.x < 400 and x.y > 100 then white = x end end
-check(white and not white.flip and white.br and white.br.X == 8 and near(white.x, 349), "Esau's, on the left: mirrored")
+white = whiteOf(last)
+check(#white == 1 and white[1].anim == "Left" and plainDraw(white[1]) and near(white[1].x, 349)
+  and near(white[1].x, h[2].x) and near(white[1].y, h[2].y), "Esau's, on the left: the white half's left side")
 h = hearts(mix({ GetSoulHearts = ret(3), GetBlackHearts = ret(2), GetBoneHearts = ret(1), GetMaxHearts = ret(2), GetHearts = ret(3),
   IsBoneHeart = function(_, k) return k == 1 end }))
 check(bodies(h) == "RedHeartFull BlueHeartFull BoneHeartHalf BlackHeartHalf", "bone and soul hearts in the order picked up: " .. bodies(h))

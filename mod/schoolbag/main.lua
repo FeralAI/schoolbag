@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.5"
+local VERSION = "0.8.6"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -5127,6 +5127,7 @@ local function twinArtLoad()
   if twinArt then return twinArt end
   twinArt = {
     hearts = loadSprite("gfx/ui/ui_hearts.anm2"),
+    white = loadSprite("gfx/ui/schoolbag_white_half.anm2"),
     bar = loadSprite("gfx/ui/schoolbag_bar.anm2"),
     small = loadSprite("gfx/ui/schoolbag_bar_small.anm2"),
     items = {},
@@ -5229,12 +5230,14 @@ local function drawHeart(s, entry, pos, flip, color)
   s.Color = color or WHITE
   s:SetFrame(entry.name, 0)
   s:Render(pos, zero2, zero2)
-  if entry.eternal then
-    -- the white half: the game's half heart, turned to the side the heart is empty on
-    -- and cut to that half (its other half is the dark behind it)
-    s.FlipX = not flip
-    s:SetFrame("WhiteHeartHalf", 0)
-    if flip then s:Render(pos, zero2, Vector(8, 0)) else s:Render(pos, Vector(8, 0), zero2) end
+  local white = entry.eternal and twinArtLoad().white
+  if white then
+    -- the eternal heart's white half, on the side the heart is empty on; our own
+    -- animation does the cutting and mirroring (tools/make_white_half_anm2.py)
+    white.Scale = s.Scale
+    white.Color = color or WHITE
+    white:SetFrame(flip and "Left" or "Right", 0)
+    white:Render(pos, zero2, zero2)
   end
   if entry.overlay then
     s.FlipX = flip

@@ -50,8 +50,9 @@ def bounds(frames, sheet, folder):
         if not seen:
             continue
         sx, sy = g("XScale") / 100, g("YScale") / 100
-        q = (g("XPosition") + (seen[0] - g("XPivot")) * sx, g("YPosition") + (seen[1] - g("YPivot")) * sy,
-             g("XPosition") + (seen[2] - g("XPivot")) * sx, g("YPosition") + (seen[3] - g("YPivot")) * sy)
+        xs = sorted(g("XPosition") + (seen[i] - g("XPivot")) * sx for i in (0, 2))  # (a mirrored frame swaps them)
+        ys = sorted(g("YPosition") + (seen[i] - g("YPivot")) * sy for i in (1, 3))
+        q = (xs[0], ys[0], xs[1], ys[1])
         box = q if box is None else (min(box[0], q[0]), min(box[1], q[1]), max(box[2], q[2]), max(box[3], q[3]))
     return box
 
@@ -105,6 +106,8 @@ for suffix, sheet in skulls.items():
 add(os.path.join(RES, "gfx/ui/schoolbag_bossbar.anm2"), "gfx/ui/schoolbag_bossbar.anm2",
     os.path.join(GAME, "ui_bosshealthbar.png"))
 add(os.path.join(GAME, "ui_hearts.anm2"), "gfx/ui/ui_hearts.anm2")
+add(os.path.join(RES, "gfx/ui/schoolbag_white_half.anm2"), "gfx/ui/schoolbag_white_half.anm2",
+    os.path.join(GAME, "ui_hearts.png"))
 
 with open(os.path.join(ROOT, "tests/boss_art_bounds.lua"), "w") as out:
     out.write("-- Written by tools/measure_boss_art.py. Do not edit; rerun the script.\n")

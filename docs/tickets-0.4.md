@@ -1165,3 +1165,19 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - `versionName` 0.8.2. CHANGELOG `## 0.8.2`: an `### App` block above the mod's.
 - `docs/protocol.md`: when the app sends. `docs/thor-queue.md`, under *Start and continue a run*, in place of the Dec 27 stall line: with mod 0.8.5, continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line; with app 0.8.2 too, the game's HUD doesn't flash back at a run's start; item banners have their words, also after closing and reopening Schoolbag mid-run.
 - Do **not** commit, push, or publish.
+
+### T196 Mod 0.8.6: the eternal heart's white half `built` (Dec 28; builder, Sonnet medium; mod, tools, tests, docs)
+
+**Evidence** (Sean's Thor video, Dec 28; mod 0.8.5; Eve, red 2/4, eternal 1; issue #3). The game's HUD fills the right half of the second (empty) container white. With the HUD hidden, Schoolbag shows no white and a dark half-heart outline sticking out past that container's right edge. `/watch` shows `eternal 1`, so the data is right and only the drawing is wrong.
+
+**Cause.** In the game's `ui_hearts.anm2`, `WhiteHeartHalf` is the frame at XCrop 48, YCrop 0, 16 x 16, pivot 8, 8, with the white on its **left** half (the art is in `/home/claude/schoolbag-art/extraction/gfx/ui/`). `drawHeart` in `main.lua` sets `FlipX` and also passes an 8 px clamp to `Render`. The clamp evidently cuts in the picture's own space, or otherwise not as assumed, so the dark half is what gets drawn. The engine's flip plus clamp behaviour can't be checked here, so don't rely on either.
+
+**Fix.** Add our own anm2 (as `tools/make_bars_anm2.py` does, with its own generator) that points at the game's `gfx/ui/ui_hearts.png` and holds two animations made of the white half only (XCrop 48, Width 8, Height 16): one that lands it on the heart's right half, mirrored in the anm2 itself (negative XScale), and one that lands it on the left half, unmirrored (for Esau's mirrored hearts). Draw it with no `FlipX` and no clamp. A normal heart gets the right half, a flipped one the left, as now. No game art in this repo.
+
+**Acceptance**
+- `tests/check_hearts.lua` and `tests/check_twins.lua` check the new animation, the side, the draw position, `FlipX` false and no clamp. Update whatever else names `WhiteHeartHalf` (such as the boss-bar layout bounds) so the space the white half covers is still accounted for.
+- An off-device still, made from the real art with the anm2's own crop, pivot and scale, shows white exactly on the right half (and the left for Esau) of an empty and a full red heart and a bone heart, inside the heart's outline. Keep it out of this repo; save it in `schoolbag-art` under `tools/mockups/3dsplus/eternal-heart-2026-12-28/`.
+- `tools/check.sh mod` passes.
+- Mod version 0.8.6 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a new `## 0.8.3` above `## 0.8.2`, "Needs the Schoolbag mod 0.8.6 (Workshop).", a `### Mod 0.8.6` block with one Fixed bullet. The app and its `versionName` don't change.
+- `docs/thor-queue.md`: replace the Issue #3 eternal heart line with a check for mod 0.8.6 (HUD hidden, white on the right half of the last red heart, nothing sticking out; also with that heart full).
+- Do **not** commit, push or upload.

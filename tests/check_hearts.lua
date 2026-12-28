@@ -116,7 +116,7 @@ local function hearts(c)
 end
 local function names(list)
   local out = {}
-  for _, x in ipairs(list) do if x.anim ~= "WhiteHeartHalf" and x.anim ~= "GoldHeartOverlay" then out[#out + 1] = x.anim end end
+  for _, x in ipairs(list) do if x.anim ~= "GoldHeartOverlay" then out[#out + 1] = x.anim end end
   return table.concat(out, " ")
 end
 local function texts(c)
@@ -224,9 +224,16 @@ check(names(h) == "RedHeartFull RedHeartFull RedHeartHalf", "red: " .. names(h))
 h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(6), GetRottenHearts = ret(1) })
 check(names(h) == "RedHeartFull RedHeartFull RottenHeartFull", "rotten: " .. names(h))
 h = kinds({ GetMaxHearts = ret(4), GetHearts = ret(4), GetEternalHearts = ret(1) })
-local white = has(h, "WhiteHeartHalf")
-check(names(h) == "RedHeartFull RedHeartFull" and white and white.flip and white.tl and white.tl.X == 8 and near(white.scale, K4),
-  "eternal: the white half over the last container's right side, at the same scale")
+local function whiteOf()
+  local out = {}
+  for _, x in ipairs(calls) do if x.path == "gfx/ui/schoolbag_white_half.anm2" then out[#out + 1] = x end end
+  return out
+end
+local function plainDraw(w) return w.flip == false and w.tl.X == 0 and w.tl.Y == 0 and w.br.X == 0 and w.br.Y == 0 end
+local white = whiteOf()
+check(names(h) == "RedHeartFull RedHeartFull" and #white == 1 and white[1].anim == "Right" and plainDraw(white[1])
+  and near(white[1].x, h[2].x) and near(white[1].y, h[2].y) and near(white[1].scale, K4),
+  "eternal: our white half's right side at the last container, at the same scale, not flipped or clamped")
 h = kinds({ GetSoulHearts = ret(3), GetBlackHearts = ret(2), GetBoneHearts = ret(1), GetMaxHearts = ret(2), GetHearts = ret(3),
   IsBoneHeart = function(_, k) return k == 1 end })
 check(names(h) == "RedHeartFull BlueHeartFull BoneHeartHalf BlackHeartHalf", "soul, black and bone in the order picked up: " .. names(h))
@@ -267,7 +274,7 @@ print("Keeper's coin hearts")
 W.playerType = 14
 h = kinds({ GetMaxHearts = ret(6), GetHearts = ret(3), GetBrokenHearts = ret(1), GetEternalHearts = ret(1) })
 check(names(h) == "CoinHeartFull CoinHeartHalf CoinEmpty BrokenCoinHeart", "full, half, empty coin and a broken one, no eternal: " .. names(h))
-check(not has(h, "WhiteHeartHalf"), "Keeper gets no eternal overlay")
+check(#whiteOf() == 0, "Keeper gets no eternal overlay")
 W.playerType = 33
 h = kinds({ GetMaxHearts = ret(2), GetHearts = ret(2) })
 check(names(h) == "CoinHeartFull", "Tainted Keeper too: " .. names(h))
@@ -341,7 +348,7 @@ check(steady and seen[1] < 1, "the alpha only goes down while entering the form"
 for i = 1, 5 do clock = clock + 1000 h = ghostFrame() end
 check(near(h[2].color.a, 0.45) and h[1].color.a == 1, "and stays there, the mantle undimmed")
 h = ghostFrame({ GetMaxHearts = ret(4), GetHearts = ret(4), GetSoulHearts = ret(0), GetBlackHearts = ret(0), GetExtraLives = ret(0), GetEternalHearts = ret(1) })
-local half = has(h, "WhiteHeartHalf")
+local half = whiteOf()[1]
 check(half and near(half.color.a, 0.45), "the eternal heart's white half dims with its heart")
 local timeline = {}
 W.nullEffect = false -- leaving the form: the layout snaps back and the hearts fade back to full

@@ -463,6 +463,8 @@ return {
 ["gfx/ui/schoolbag_ebb_skull.anm2|gfx/ui/ui_bosshealthbar.png|idle"]={-9,-10,10,10},
 ["gfx/ui/schoolbag_ebb_skull_mini.anm2|gfx/ui/ui_bosshealthbar_mini.png|idle"]={-8,-8,9,9},
 ["gfx/ui/schoolbag_ebb_skull_stone.anm2|gfx/ui/ui_bosshealthbar_stone.png|idle"]={-10,-10,10,10},
+["gfx/ui/schoolbag_white_half.anm2||Left"]={-6,-7,1,5},
+["gfx/ui/schoolbag_white_half.anm2||Right"]={-1,-7,6,5},
 ["gfx/ui/ui_hearts.anm2||BlackHeartFull"]={-7,-7,8,7},
 ["gfx/ui/ui_hearts.anm2||BlackHeartHalf"]={-7,-7,8,7},
 ["gfx/ui/ui_hearts.anm2||BlueHeartFull"]={-7,-7,8,7},
