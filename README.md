@@ -193,7 +193,8 @@ sit on the New 3DS parchment, which has doodles of its own; the app draws no wal
 banners itself: the name of a floor, item, trinket, card or pill in the
 game's ink, with an item's, trinket's or card's description under it in
 white with a dark outline, and an active curse's name on a paper strip under
-the floor name. Boss health bars are drawn too, one for each boss body, kept
+the floor name. Fortunes and "You feel blessed!" show on the game's own paper.
+Boss health bars are drawn too, one for each boss body, kept
 clear of your hearts. The Forgotten and The Soul show each other's hearts, faded,
 under their own, and Tainted Cain's bag contents sit at the bottom right.
 
@@ -295,7 +296,9 @@ Japanese, Korean and Chinese). Each banner is the name in the
 game's ink with the game's own line under it, as in the game: an item's,
 trinket's or card's description in white with a dark outline, and an active
 curse's name on a paper strip under the floor name (pills *used* show the
-name alone, as the game's do). Setting **Game HUD** to **On** turns all of this
+name alone, as the game's do). Fortunes are drawn on the game's fortune
+paper; mods can't read which one the game picked, so the mod picks one from
+the same list. Setting **Game HUD** to **On** turns all of this
 off, leaving the game's HUD, banners and boss bar alone.
 
 Co-op means two or more people, one per controller. Jacob & Esau is one
@@ -422,6 +425,7 @@ python3 tests/check_mock.py   # every fake-mod scenario against the protocol
 lua5.3 tests/check_reminder.lua  # the "Schoolbag is offline" banner
 lua5.3 tests/check_hud.lua       # hiding the game's HUD while the app reads
 lua5.3 tests/check_banners.lua   # the banners and boss bar drawn in the HUD's place
+lua5.3 tests/check_fortunes.lua  # the fortune paper, and what brings it up
 lua5.3 tests/check_bag.lua       # tracking what goes into the Bag of Crafting
 lua5.3 tests/check_net.lua       # never blocking the game, keep-alive, UDP, timing
 lua5.3 tests/check_collection.lua  # reading the save's collection
