@@ -6,6 +6,7 @@ Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage W
 
 ## Mod 0.8.8 (performance, after upload)
 - [ ] T199 to T202: copy the live readings' "speed", "frame work" (now with `sockets`) and "boss bars" lines in a quiet room, a busy fight, a boss fight and paused, to compare with 0.8.7 (baseline table in tickets-0.4.md).
+  - 0.8.8, paused, large room (Magdalene, Sean, Dec 28), avg/worst ms: state 3.24/4.46 (16 answers in 5 s), worst frame 9.56, render 1.91/10.03, draw 0.3/0.46, update 0/0, sockets 0.78/8.35, boss bars 0.01/0.02. Timings: run start 28.14, 2814 words in 29 slices (worst 1.79), longest gap 336 (mod 0.85). Quiet, busy and boss fight still wanted.
 - [ ] T200 to T202: boss bars appear at once, also for segmented bosses and bosses that appear mid-fight; the map, the crawlspace mark, pickups and health keep up.
 - [ ] T203: jump into the chest after Isaac (and, when you can, Mega Satan's or a challenge trophy): no Settings icon during the whole cutscene and the load; the pause menu on the next floor shows it again.
 - [ ] T204: hold Mysterious Paper for a floor, scrolled back in My Stuff!: nothing blinks and the list stays put; the trinket stays steady where held ones show. Note anything that still flickers, and which picture.
