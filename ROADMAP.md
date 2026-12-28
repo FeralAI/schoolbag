@@ -29,12 +29,12 @@ Built, being tested before release.
 - **Polish for Android 13,** the Thor's version.
 - **Remove the temporary testing pages.**
 - **Real photos and captures** in place of the rendered placeholders.
+- **Show the Boss Rush wave count,** which is currently hidden along with the game's HUD.
 
 ## After 1.0
 
 **The rest of the game's HUD**
 
-- The Boss Rush wave count, which is hidden along with the game's HUD.
 - More items whose picture changes.
 - The Greed Mode wave number, in a new place.
 
