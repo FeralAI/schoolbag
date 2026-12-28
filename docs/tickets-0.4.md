@@ -918,7 +918,7 @@ The hanged-man doodle's ink ends at x 324; today the block starts at 252, over i
 
 ## 0.8.1
 
-### T187 Draw in colour: paint scrap, hue and shade popup, blocky lines `built` (builder, Sonnet medium; app, app/dev, docs)
+### T187 Draw in colour: paint scrap, hue and shade popup, blocky lines `done` (builder, Sonnet medium; app, app/dev, docs)
 Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3dsplus/draw-colour-2026-12-26/out/9A-Y/` (three screens). Their geometry is in `scripts/ay.py`, which builds on `scripts/nine.py`, `scripts/pick.py` and `scripts/ten.py` (throwaway references for sizes and shapes only). All numbers are screen points (1240 x 1080). Code: `core/Ink.java`, `core/Hud.java`, `core/Painter.java`, `CanvasPainter.java`, `app/dev/DesktopPainter.java`, `app/dev/InkCheck.java`, `app/dev/Render.java`.
 
 **Lines**
@@ -952,7 +952,7 @@ Sean's pick, Dec 26. **Match the mock-ups:** `../schoolbag-art/tools/mockups/3ds
 - `versionName` 0.8.1; CHANGELOG `## 0.8.1` with App bullets per CLAUDE.md "Release notes" (no release date invented, no mod change); README's drawing text if it is now wrong; `docs/thor-queue.md` line (tap sizes of the blots and popup cells, line look, drawing speed).
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
 
-### T188 Paint scrap and popup on the Wii U scrap paper `built` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
+### T188 Paint scrap and popup on the Wii U scrap paper `done` (builder, Sonnet medium; app, app/dev, tools/artbundle, art repo)
 Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); replace them with sprites. **Match** `../schoolbag-art/tools/mockups/3dsplus/paint-scrap-art-2026-12-26/out/`: `C.png` (scrap) and `lift-1.png` (popup open; Sean picked the dim).
 
 **Art**
@@ -974,7 +974,7 @@ Sean's pick, Dec 26: option C. T187 draws both papers in code (`Palette.torn`); 
 - `versionName` stays 0.8.1 (not released); no new CHANGELOG bullet unless the existing 0.8.1 text becomes wrong.
 - Do **not** commit or push, in either repo; leave the changes in the working trees.
 
-### T189 Mod 0.8.1: Lucky Penny banner while the HUD is hidden `built` (builder, Sonnet medium; mod, tests, docs)
+### T189 Mod 0.8.1: Lucky Penny banner while the HUD is hidden `done` (builder, Sonnet medium; mod, tests, docs)
 
 GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky Penny (pickup 5.20.5) shows no banner. The game shows the same "Luck Up" banner as the Luck Up pill. Part of 0.8.1.
 
