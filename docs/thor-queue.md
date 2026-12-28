@@ -2,7 +2,7 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.6 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
+Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)
 - [ ] T205: walk into a boss room, once letting the "VS" screen play and once skipping it: no bar, not even a flash, until play starts, then at once; no hitch as play starts. The pause menu mid-fight still shows the bars, and a boss room entered again shows them at once. Copy the "boss bars" worst from `/watch` (it now includes the loading done under the intro).
