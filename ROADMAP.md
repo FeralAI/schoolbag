@@ -3,7 +3,7 @@
 What's coming, what's waiting and what's parked. Updated with every release;
 what already shipped is in the [changelog](CHANGELOG.md).
 
-**Now:** app 0.8.2, mod 0.8.8 · **Next:** 1.0
+**Now:** app 0.8.2, mod 0.8.9 · **Next:** 1.0
 
 No dates are promised. Plans can change after testing on a real Thor.
 

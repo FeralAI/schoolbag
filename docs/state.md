@@ -1,8 +1,8 @@
 # State (Dec 28 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at 0.8.3 (T198), **not released**.
-- Mod: **0.8.8 on the Workshop** (public), uploaded Dec 28, about 12:10 pm, from ddf5b13: performance (T199 to T202), no Settings icon in the big chest cutscene (T203), no Mysterious Paper flicker (T204). **0.8.9 (T205, T206) is pushed, not uploaded**: Sean said not yet.
+- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at 0.8.3 (T198), **not released**: Sean, Dec 28: skip it, it ships inside 0.9.0.
+- Mod: **0.8.9 on the Workshop** (public), uploaded Dec 28, about 3:15 pm, from 6cb319c: boss bars wait for the intro (T205), no Settings icon between rooms (T206). Not yet run in the game.
 ## Just changed
 - T205 (mod 0.8.9): boss bars hidden from entering a boss room until the intro is over, loaded off screen meanwhile. `check.sh mod` 30 passed, CI passed; not run in the game, no verifier. Assumes the game stays paused for the whole VS screen. T206 (same version): no Settings icon while the game fades between rooms (card shop, crawlspaces); a room change during a pause or a finished run is never the pause menu; in shops, off-grid rooms, rooms with stairs and just after using something it waits 150 frames, not 45. `check.sh mod` 30 passed; not run in the game, no verifier. Assumes the fade before the next room loads is under 2.5 s.
 - T199 to T202 (mod 0.8.8, Dec 28): boss bars get only enemies; no rebuild while paused; map rebuilt only on a change; crawlspace look spread out; state built in slices; sockets every sixth frame and timed (`sockets` on `/watch`). New `tests/check_perf.lua`. A verifier passed T200 to T202; its one finding (late room change while paused) was fixed after, checked but not re-verified. Not run on a Thor. Thor "before" numbers (0.8.7) are in the tickets above T199: about 1.4 ms of each render frame unexplained, sockets suspected.
@@ -30,8 +30,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- 0.9.0: T207 (pocket actives), T208 (stat notice), T209 (colour picker) are written, picks made Dec 28, not started. First: Sean's go on uploading 0.8.9 and releasing 0.8.3.
-- Upload 0.8.9 only on Sean's go (run the verifier first if he asks). Then a second boss in one session, to see whether the first-draw spike is a one-time load.
+- 0.9.0: T207 (pocket actives), T208 (stat notice), T209 (colour picker) are written, picks made Dec 28, not started.
+- Thor test of 0.8.9; then a second boss in one session, to see whether the first-draw spike is a one-time load.
 - Sean: Continues passed (five, Dec 28); the `timings` line after a fresh launch is still welcome. App 0.8.2 was released without a test build; it runs well on the Thor so far (Dec 28). Still to confirm: banners have their words after reopening Schoolbag mid-run, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only).
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: re-tick the mod, then the 0.8.8 and 0.8.9 blocks (big chest icon, Mysterious Paper), eternal heart, twins and Lucky Penny (`thor-queue.md`). `check_boss_layout` takes about 9 minutes; give `check.sh mod` a long timeout.
