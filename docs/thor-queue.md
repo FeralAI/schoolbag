@@ -2,15 +2,15 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
+Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app `v0.9.0-test.200` (Obtainium: "Include prereleases" on).
 
-## App 0.9.0 (needs a new test build)
+## App 0.9.0 (test.200)
 - [ ] T207: as Tainted Magdalene with a pill, both screens match (what is in use is large in the corner, the next under it); press Drop, they still match and the two trade places. Try a card too, and two in line (the next is leftmost). With no pocket active (Isaac), pills and cards look and sit as before.
 - [ ] T208: pick up stat items (one stat, a stat down, three or more at once): icon and change show about 2.5 s under the sheet, then the time is back; long press still works, also while it shows. Start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Note any stat that changes so often the time rarely shows.
 - [ ] T209 and T210, picker: in draw mode tap Rainbow Baby: the page fades out and the picker fades in; tap him again and it reverses. Drag the hue strip (stays open), lift off the square, tap the colour bar or tap a crayon (picks and closes), tap outside (closes, no mark). Are the five crayons and the strip easy to hit? Try the Map and the waiting page, and with a large active held (it should not be covered).
 - [ ] T210, paused: in draw mode pause the game: the Baby stands where the Gamekid would and opens the picker; turn draw mode off and the Gamekid returns. Passive icons stay clear of the Baby.
 - [ ] T210, lines and icon: draw Fine and Bold by finger (weights right? any lag on a long scribble?), undo, then check Map strokes stay with their rooms. The crayon icon shows the colour (black too) and dims with the eraser.
-- [ ] Greed header (new test build): in Greed and Greedier neither the mode's text nor "Wave x/y" shows at the top, and the passive icon shows the mode.
+- [ ] Greed header (test.200): in Greed and Greedier neither the mode's text nor "Wave x/y" shows at the top, and the passive icon shows the mode.
 
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)
 - [ ] T205: walk into a boss room, once letting the "VS" screen play and once skipping it: no bar, not even a flash, until play starts, then at once; no hitch as play starts. The pause menu mid-fight still shows the bars, and a boss room entered again shows them at once. Copy the "boss bars" worst from `/watch` (it now includes the loading done under the intro).
