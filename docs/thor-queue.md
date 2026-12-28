@@ -2,10 +2,10 @@
 
 Tests only the device can do. Remove a line when Sean reports it passed; full steps are in the ticket (search its number in `tickets-0.4-archive.md` or `tickets-0.4.md`) or the checklist named.
 
-Before testing: mod 0.8.0 loaded (0.8.4 for the newer checks) (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.1.
+Before testing: mod 0.8.5 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
 ## Start and continue a run
-- [ ] If the continue stall returns (Dec 27), before closing anything: note the time and what you did, copy `/watch` (`collection` and the timings), then launch without Schoolbag; if it still stalls, turn the mod off, restart Isaac and continue.
+- [ ] T194, T195 (mod 0.8.5, after upload): continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line. With app 0.8.2 too, the game's HUD doesn't flash back at a run's start, and item banners have their words, also after closing and reopening Schoolbag mid-run.
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run

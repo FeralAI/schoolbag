@@ -58,6 +58,23 @@ def _check_left(left):
     return errs
 
 
+# timings.<part> -> the numbers it holds
+TIMINGS = {"start": ("restoreMs", "serverMs", "itemsMs", "logMs", "saveMs", "totalMs"),
+           "words": ("entries", "ms", "worstMs", "slices"),
+           "freeze": ("longestMs", "modMs", "atFrames", "over")}
+
+
+def _check_timings(t):
+    if not isinstance(t, dict) or not t or set(t) - set(TIMINGS):
+        return ["state.timings must be a non-empty object of start, words and freeze"]
+    errs = []
+    for part, v in t.items():
+        if not isinstance(v, dict) or set(v) != set(TIMINGS[part]) or any(
+                isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0 for x in v.values()):
+            errs.append(f"state.timings.{part} must hold the numbers {', '.join(TIMINGS[part])}: {v}")
+    return errs
+
+
 def validate(s):
     """Return a list of problems with a /state payload (empty when it's fine)."""
     errs = []
@@ -77,6 +94,11 @@ def validate(s):
     need(s, "inRun", bool, "state")
     need(s, "paused", bool, "state")
     need(s, "strings", int, "state")  # how many of the game's words the app has sent
+    if "wordsId" in s and not (isinstance(s["wordsId"], str) and 0 < len(s["wordsId"]) <= 40
+                              and all(c.isascii() and (c.isalnum() or c == "-") for c in s["wordsId"])):
+        errs.append("state.wordsId is not 1 to 40 letters, digits and -")
+    if "timings" in s:  # optional (mod 0.8.5): for /watch
+        errs.extend(_check_timings(s["timings"]))
     if "session" in s and not (isinstance(s["session"], str) and len(s["session"]) > 0):  # optional (W2): this game launch's id
         errs.append("state.session is not a non-empty string")
     if "hudHidden" in s and not isinstance(s["hudHidden"], bool):

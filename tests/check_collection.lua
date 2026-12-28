@@ -48,6 +48,12 @@ check(C.fromLog("nothing here") == nil, "no slot without the line")
 -- a pretend disk
 local disk = {}
 C.read = function(path) return disk[path] end
+C.readFrom = function(path, at)
+  local d = disk[path]
+  if not d then return nil end
+  if #d < at then at = 0 end
+  return d:sub(at + 1), at
+end
 C.env = function(k)
   return ({ USERPROFILE = "C:\\users\\xuser", APPDATA = "C:\\users\\xuser\\AppData\\Roaming",
     ["ProgramFiles(x86)"] = "C:\\Program Files (x86)" })[k]
@@ -55,7 +61,7 @@ end
 local DOCS = "C:\\users\\xuser\\Documents\\My Games\\Binding of Isaac Repentance+\\"
 
 local realLoad = C.load
-local function fresh() W.saved, C.listed, C.paths = nil, {}, nil; realLoad() end
+local function fresh() W.saved, C.listed, C.paths, C.logSeen = nil, {}, nil, nil; realLoad() end
 
 print("finding the save")
 disk[DOCS .. "log.txt"] = "Loading PersistentGameData from Steam Cloud: rep+persistentgamedata1.dat.\n"
@@ -224,7 +230,7 @@ do
   local function reset(cloud)
     for k in pairs(disk) do disk[k] = nil end
     disk[DOCS .. "log.txt"] = "Loading PersistentGameData from " .. (cloud and "Steam Cloud" or "file") .. ": rep+persistentgamedata1.dat.\n"
-    W.saved, C.listed, C.paths, calls, accounts = nil, {}, nil, {}, {}
+    W.saved, C.listed, C.paths, C.logSeen, calls, accounts = nil, {}, nil, nil, {}, {}
   end
   local function load() calls = {}; C.load() end
   local function distinct()
@@ -238,10 +244,10 @@ do
   local function lastLine() return C.tried[#C.tried] end
   local function reloadMod()
     if SchoolbagServer then SchoolbagServer:close(); SchoolbagServer = nil end
-    local read, env, list = C.read, C.env, C.list
+    local read, readFrom, env, list = C.read, C.readFrom, C.env, C.list
     dofile("mod/schoolbag/main.lua")
     C = SchoolbagCollection
-    C.read, C.env, C.list = read, env, list
+    C.read, C.readFrom, C.env, C.list = read, readFrom, env, list
   end
 
   reset(false)
@@ -278,7 +284,7 @@ do
   load()
   check(C.status == "save not found" and distinct(), "(e) never found: each distinct folder once")
   load()
-  check(C.status == "save not found" and #calls == 0 and lastLine() == "userdata listing: none (no popen)", "(e) not again on a second load")
+  check(C.status == "save not found" and #calls == 0 and lastLine():find("userdata listing: skipped", 1, true), "(e) not again on a second load, and it says why")
 
   reset(true)
   W.saved = json.encode({ v = 1, order = { { 5, 6 } }, bags = { false }, seed = "ABCD 1234" })
@@ -305,6 +311,9 @@ do
   disk[X86 .. "userdata\\12345" .. tail] = SAVE
   accounts[X86 .. "userdata"] = { "12345" }
   C.listed = {}
+  local d2 = json.decode(W.saved)
+  d2.noList = nil -- as a week later: the listing found nothing the first time
+  W.saved = json.encode(d2)
   load()
   check(C.path == X86 .. "userdata\\12345" .. tail, "a remembered Documents file doesn't beat a userdata account")
   C.env = realEnv

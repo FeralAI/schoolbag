@@ -28,15 +28,21 @@ final class App {
         try (InputStream in = assets.open(path)) { return read(in); }
     }
 
-    /** The game's words in a language, with its item data, from the art bundle. */
-    static Words words(AssetManager assets, String language) {
+    /** The game's words in a language; empty without the art bundle. */
+    static Map<String, String> strings(AssetManager assets, String language) {
         Map<String, String> w = new HashMap<>();
-        Json.J items = Json.J.NONE;
         try {
             Json.J j = Json.parse(read(assets, "art/strings/" + language + ".json"));
             for (Map.Entry<String, Object> e : j.map().entrySet())
                 if (e.getValue() instanceof String) w.put(e.getKey(), (String) e.getValue());
         } catch (Exception ignored) { }
+        return w;
+    }
+
+    /** The game's words in a language, with its item data, from the art bundle. */
+    static Words words(AssetManager assets, String language) {
+        Map<String, String> w = strings(assets, language);
+        Json.J items = Json.J.NONE;
         try {
             items = Json.parse(read(assets, "art/data/items.json"));
         } catch (Exception ignored) { }

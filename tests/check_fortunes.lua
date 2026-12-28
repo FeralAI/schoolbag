@@ -71,6 +71,7 @@ local function request(method, path, body, keep)
   local saved = calls
   frames(1)
   if keep then saved = calls end
+  if path == "/strings" then frames(3) end -- the words are read after the answer, a slice a frame
   c:settimeout(2)
   local reply = c:receive("*a") or ""
   c:close()

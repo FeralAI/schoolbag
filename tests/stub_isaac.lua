@@ -53,10 +53,27 @@ function json.decode(s)
   local value
   local function str()
     local out, i = {}, pos + 1
+    local plain = { n = "\n", r = "\r", t = "\t", b = "\b", f = "\f" }
+    local function hex(at) return assert(tonumber(s:match("^%x%x%x%x", at), 16), "bad \\u escape") end
     while true do
       local c = s:sub(i, i)
       if c == '"' then pos = i + 1 return table.concat(out) end
-      if c == "\\" then i = i + 1 c = s:sub(i, i) end
+      assert(c ~= "", "a string that never ends")
+      if c == "\\" then
+        i = i + 1
+        c = s:sub(i, i)
+        if c == "u" then
+          local n = hex(i + 1)
+          i = i + 4
+          if n >= 0xD800 and n < 0xDC00 and s:sub(i + 1, i + 2) == "\\u" then
+            n = 0x10000 + (n - 0xD800) * 0x400 + hex(i + 3) - 0xDC00
+            i = i + 6
+          end
+          c = utf8.char(n)
+        else
+          c = plain[c] or c
+        end
+      end
       out[#out + 1] = c
       i = i + 1
     end

@@ -1087,3 +1087,81 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - Mod version 0.8.4 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG `## 0.8.1`: a `### Mod 0.8.4` block above `### Mod 0.8.3` with one `#### Changed` bullet, and the "Needs the Schoolbag mod" line.
 - README's list of tools gets the new script. `docs/thor-queue.md`: the T192 fortune line also asks whether the paper is solid enough now (mod 0.8.4).
 - Do **not** commit, push or upload.
+
+## 0.8.2: the freeze when a run starts (Sean, Dec 27 2026)
+
+**What happened.** Sean's video (Dec 27, 8:30 pm): after *Continue*, the Map is up by about 5 s, then the game shows about five frames in a minute (6 to 16 s each), runs normally for about 6 s, and freezes again. Over three minutes in all.
+
+**Cause (found in the code and reproduced against the mod with a pretend slow reader; not yet proven on the Thor).** On its first in-run state the app sends the game's words with `POST /strings` (about 106 KB, 2,814 strings). The mod reads them in one go on the game's thread with the game's `json.decode`, which is slow. The app waits 5 s for the answer; past that it gives up and, since T172 (`Language.due`), sends everything again on the next state, though the mod did get the words. The mod reads every one of those in full, even when the app has hung up. A 4 s read froze the game once; a 5.5 s read never recovered. Public in app 0.8.0 and 0.8.1.
+
+**Order:** T194 (mod) first. It must end the loop on its own, because the Workshop reaches players still on app 0.8.0 and 0.8.1. Then T195 (app), then one verifier for both (protocol, persistence). Nothing is pushed, uploaded or released without Sean's say-so.
+
+### T194 Mod 0.8.5: nothing at a run's start may hold the game up `built` (builder, Sonnet medium; then verifier with T195: protocol, persistence; mod, tests, docs)
+
+**1. The words (`POST /strings`)**
+- Answer `200` as soon as the whole body has arrived and looks like an object (first and last non-blank characters are `{` and `}`; otherwise `400` as now), **before** reading it. The answer's text is `ok`; no app reads the count.
+- Read it afterwards, a slice per render frame from the render callback: at most 100 entries, stopping early once a slice passes 2 ms (look at the clock every 20 entries), so at least 20 a frame. Reading goes on while the game is paused, and carries on in the next run if this one ends first.
+- Read it with a reader of our own that finds the quotes with plain `string.find`, never the game's `json.decode`. It must take every escape `Json.quote` in the app writes, plus the rest of JSON's (`\/`, `\b`, `\f`, `\uXXXX` with surrogate pairs), and any white space between parts. A value that isn't a string is skipped. Something it can't read stops it, keeps what it has so far, and is listed once under `problems`; it must never loop for ever or raise.
+- While a read is under way `/state`'s `strings` must **never be 0** (app 0.8.0 and 0.8.1 send again when it is).
+- New words arriving while others are being read replace the ones waiting. Words already read stay and are overwritten by key, as now.
+- **`wordsId` (additive, `protocol` stays 1).** The app may send `POST /strings?id=<id>` (letters, digits and `-`, at most 40; anything else is ignored). The state's `wordsId` is the id of the words held or being read, left out when there is none. A body without an id clears it. A body whose id is already held or being read is answered `200` and not read again. The id of fully read words survives a mod reload as the words do (a global); words cut short by a reload or a bad body leave no id. Older mods drop the query before matching the path, so they still take the request (checked at 0.8.4).
+
+**2. Requests the app gave up on**
+- When a connection is found closed by the other side before its request is answered, drop the request without handling it (any path). Today `serve()` still handles it. No client half-closes.
+
+**3. The mod's own save data**
+- Reading it: one `mod:LoadData()` and one parse for a run start (today a continue parses it three times: `loadRun`, `collection.remembered`, `collection.remember`). Read it fresh at **every** run start: the game keeps one per save slot, and the player can change slots between runs.
+- Parse it with our own reader (general JSON: nested objects and arrays, numbers, `true`, `false`, `null`). If ours can't, try the game's `json.decode` before giving up. Never lose a player's save: a save written by mod 0.8.4 must load to exactly the same thing, and it is only overwritten where it is today.
+- Write it with our own encoder (`fast.encode`; it is defined later in the file, `SchoolbagFast` reaches it) in place of `json.encode`. What is loaded back must equal what the old writer gave: bags (`false` entries in the list), leftovers, forms, smelted, found, empty tables.
+
+**4. The game's log and the save search**
+- `collection.load` reads all of `log.txt` at every run start. Remember, for this game launch, how far it has read (up to the last full line) and the slot it found, and read only what's new; if the file is shorter than that, start again. Search for `Loading PersistentGameData` with plain `find` instead of matching every line. The last such line still wins.
+- `collection.listOnce` starts a Windows command with `io.popen`. When a listing ran and led to no save, remember it in the mod's save data (by the same slot key as `found`, with the mod's version and the date from `os.time`), and don't list again for that key for 7 days unless the mod's version changes. `saveRun` overwrites all the mod's data, so it must carry this along as it does `found`. The order the places are tried in stays the same. `/watch` says when the listing was skipped for this.
+
+**5. Timings, so the next one is easy to find** (additive `timings` in the state, for `/watch`; left out until there is something to say)
+- `start`: ms for the last run start: restoring the run, opening the server, scanning items, reading the log, finding and reading the save, and the total.
+- `words`: entries read, total ms, worst slice in ms, slices.
+- `freeze`: the longest gap between two render callbacks in the same run since the game was launched, in ms, how much of it was spent in the mod's own callbacks, the run clock when it happened, and how many gaps passed 500 ms. `perf.clock` changes from `os.clock` to `socket.gettime` when the server starts: never measure across that change.
+- One `/watch` line for the lot, also in its copied report. These must not make the state go out more often than it does.
+
+**Rules**
+- New code goes in a function of its own or a new file beside `boss_art.lua`, loaded the same way (the main chunk is near Lua's local limit; `check.sh mod` fails under 10 left). The vendored Enhanced Boss Bars copy stays untouched.
+- Nothing the player sees changes: same banners, words, fortunes, saves.
+
+**Acceptance** (new `tests/check_words.lua`, listed wherever the others are; extend the existing tests)
+- The four files `schoolbag-art/art/strings/{en,de,ru,ja}.json`, when the art folder is there, and a made-up body with every escape read the same as the stub's decoder. A cut short body, a body of junk and an empty object end cleanly.
+- `json.decode` is never called with a words body. The `200` comes before any entry is read. `strings` is never 0 between the `200` and the end. No slice reads over 100 entries.
+- **The loop:** a client that follows app 0.8.1's rule (send when `strings` is 0 or no `200` has come within 5 s) against a mod whose `json.decode` takes a pretend 12 s: one send, no long frame. Show that the same test fails on mod 0.8.4's code.
+- `wordsId`: absent at first, set by an id, the same id not read twice, cleared by a body without one, kept over a reload, dropped for a bad body.
+- A client that hangs up before its answer: neither `/strings`, `/state` nor `/restart` is handled.
+- A continue: one `LoadData`, one parse. Saves written by the old writer and by the new one load to the same run, and a slot change between runs reads the other slot's.
+- The log: a second run start reads only the new part, a half-written last line is read next time, a shorter file is read from the start, a slot change later in the log wins.
+- The listing: not repeated within 7 days, repeated after them and after a version change, kept through `saveRun`.
+- `tools/check.sh mod` passes. `tests/schema.py` knows the new fields.
+- Mod version 0.8.5 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a new `## 0.8.2` above `## 0.8.1` with "Needs the Schoolbag mod 0.8.5 (Workshop)." and a `### Mod 0.8.5` block. `docs/protocol.md`: `POST /strings`, `strings`, `wordsId`, `timings`.
+- Do **not** commit, push or upload.
+
+### T195 App 0.8.2: send the words once `built` (after T194; builder, Sonnet medium; then verifier with T194; app, app/dev, docs)
+
+**1. Send only what's missing**
+- The words' id is `<language>-<8 hex>`, the CRC32 of the keys and texts in key order, so it is the same every time for the same words. Send `POST /strings?id=<id>`.
+- A state with `wordsId`: send only when it differs from the id the mod should have. So an app that Android closed and reopened, or an activity made again, sends nothing the mod already has.
+- A state without `wordsId` (a mod before 0.8.5, or one with no words): send when `strings` is 0, or when these words haven't been sent since the app opened, as now. **And** when a send got no answer in time but a later state's `strings` has gone from 0 to more, take it as arrived.
+
+**2. Never pile up**
+- One send at a time, never a second while one is waiting for its answer.
+- After a send that failed or got no answer, wait before the next: 10 s, then 30 s, then 60 s. After the fourth failure send nothing more for this run. A new run (a state out of a run, or `loading`), a new `session` or other words start the count again.
+- Send from a thread of its own at `THREAD_PRIORITY_BACKGROUND`, so the poller goes on saying hello and reading states (today it is stuck for the length of the send, which is why the game's HUD flashed back in the video). Read timeout 20 s. `Poller.finish()` drops a send under way, and nothing may touch a finished poller afterwards.
+
+**3. Prepare once**
+- Make the body and its id once per language and keep them; don't read `items.json` for it. Today every attempt reads and parses both files again.
+
+**Where:** the decisions go in a plain Java class in `core/` that takes the state and the time and says whether to send, so a check can drive it without Android; `Poller` only does what it says. `Language.app()` and `mod()` keep their meaning.
+
+**Acceptance**
+- A new `app/dev/` check, listed in `tools/check.sh`: first connection; the id matches (nothing sent, also from a fresh app); the id differs; a language change; an old mod with 0 words, and with some; no answer, then `strings` above 0 (taken as arrived); no answer and still 0 (10, 30, 60 s, then nothing); the count starting again on a new run, session and language; never two at once; the id the same whatever order the words are read in. `LanguageCheck` still passes, changed only where a rule moved.
+- `Poller`, `MainActivity` and `HudView` can't be compiled here with the usual tools. If Maven Central is reachable, compile them against an Android 13 (API 33) jar kept outside the repo, and say whether it worked. Otherwise say plainly that they were not compiled.
+- `tools/check.sh app` passes. No art or layout change.
+- `versionName` 0.8.2. CHANGELOG `## 0.8.2`: an `### App` block above the mod's.
+- `docs/protocol.md`: when the app sends. `docs/thor-queue.md`, under *Start and continue a run*, in place of the Dec 27 stall line: with mod 0.8.5, continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line; with app 0.8.2 too, the game's HUD doesn't flash back at a run's start; item banners have their words, also after closing and reopening Schoolbag mid-run.
+- Do **not** commit, push, or publish.

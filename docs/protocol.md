@@ -19,7 +19,7 @@ device can reach it.
 | `GET /state?hud=keep` | The same state, without hiding the game's HUD (the app's "Game HUD" setting turned to On). If the HUD was hidden, it comes straight back. |
 | `GET /health` | `ok` (plain text). Cheap check that the mod is up. Doesn't hide the HUD. |
 | `GET /watch` | A test page for a browser on the device: reads `/state` twice a second (so the HUD stays hidden, as with the app) and shows the values worth checking, plus `problems` and `misses`. Its **Copy state** button copies a plain-text report (the summary, problems, misses and the full state) to paste into a chat or an issue. For trying the mod before the app exists. |
-| `POST /strings` | The game's words, from the app (below). Answers `ok <count>`, or `400` if the body isn't a JSON object. |
+| `POST /strings` | The game's words, from the app (below). Answers `200 ok` as soon as the body is all there, before reading it (mod 0.8.5; earlier mods answer `ok <count>` once read), or `400` if it doesn't look like a JSON object. `?id=<id>` names the words (`wordsId`). |
 | `POST /restart` | Restart the run (mod 0.7.22; no body): the app's R Key, held for a second on its paused Settings tab. With the pause menu open in a run (`pauseScreen`) the mod queues the game's `restart` command for the next frame, after answering `200 ok`; otherwise `409 not paused`. A post while one is waiting, or within a second of it running, adds nothing. The app posts once per hold and treats anything but `200` as not done. |
 | anything else | `404`. |
 
@@ -35,7 +35,9 @@ open for the next request (`Connection: keep-alive`) unless the request says
 after answering. A connection left with nothing going on for 5 seconds is
 closed, and up to 8 can be open at once. Requests and answers never make the
 game wait: the mod reads and sends a little each frame, and a request that
-arrives in pieces is answered once it's all there. A body over 4 MB gets
+arrives in pieces is answered once it's all there. A request whose connection
+the client has closed before it's answered is dropped unhandled (mod 0.8.5), so
+a client must not half-close. A body over 4 MB gets
 `413` and the connection is closed.
 
 ## UDP: the loading message
@@ -179,8 +181,29 @@ what it should send changes, and on its first connection.
   `Entry_N` keys take these prefixes), and `YOU_FEEL_BLESSED`. `|` is a line
   break. `Fortune_Seeds` is empty in French: send the English. Without them no
   fortune is drawn, and "You feel blessed!" is in English.
-- `/state` has `strings`, the number the mod holds. Send them whenever it's 0:
-  on first connect, and again after the game restarts. A mod reload keeps them.
+- `/state` has `strings`, the number the mod holds. It is 0 on first connect and
+  again after the game restarts. A mod reload keeps them.
+- When the app sends (app 0.8.2), only in a run: with `wordsId` in the state, only
+  when it differs from the id of the words it wants the mod to have
+  (`<language>-` and the CRC32, 8 hex, of the keys and texts in key order, UTF-8,
+  each followed by a 0 byte). Without `wordsId`, when `strings` is 0 or it hasn't
+  sent these words since it opened. One send at a time, with 20 s for the answer;
+  after one that fails it waits 10, 30, then 60 s, and after the fourth stops
+  until a new run, `session` or words. A 200 also counts as failed if, 2 s or more
+  later, `strings` is 0 with no `wordsId`; only a state showing the words starts
+  the count again. A send with no answer counts as arrived if `strings` then goes
+  from 0 to more.
+- From mod 0.8.5 the mod answers first and reads afterwards, at most 100 entries
+  a render frame, also while paused and into the next run; `strings` is never 0
+  meanwhile. New words take the place of any still unread. A value that isn't a
+  string is skipped; anything it can't read stops it, keeping what it has, and
+  is listed under `problems`.
+- `POST /strings?id=<id>` (mod 0.8.5, additive): 1 to 40 letters, digits and `-`;
+  anything else is ignored. The state's `wordsId` is the id of the words held or
+  being read, left out when there is none. A body without an id clears it. A
+  body whose id is already held or being read is answered `200` and not read.
+  The id survives a mod reload with the words; words cut short by a reload or a
+  bad body leave none. Older mods drop the query and take the words as before.
 - Until they arrive, the mod makes do: names become words from their codes
   (`#MOMS_KNIFE_NAME` → "Moms Knife") and descriptions are left off.
 - Floor numbers ("I", "II", "XL") are added by the mod, as the game does.
@@ -275,7 +298,9 @@ The mod never sends what the game is hiding from the player:
 | `session` | Additive (W2; `protocol` stays 1): an id the mod makes once, when it loads, so it is new at every game launch and the same in every answer until the game is closed (16 lowercase hex characters, in a run and out of one). The app clears the strokes the player drew out of a run when it sees an id different from the last one it saw (the first one it sees only notes it), so they last until the game is closed and started again. Absent from an older mod: the app then never clears them for this reason. The app only learns of a restart when the mod next answers. Never derived from anything the game hides; it only tells launches apart. |
 | `inRun` | `true` while a run is going. Since the mod only listens during a run, an answer almost always says `true`. |
 | `humans` | How many people are playing (one per controller). More than 1 is co-op, and the mod leaves the game's HUD on. |
-| `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. |
+| `strings` | How many of the game's words the app has sent with `POST /strings`. 0 means send them. Never 0 while a body is being read (mod 0.8.5). |
+| `wordsId` | The id the app gave those words (`POST /strings?id=`, mod 0.8.5); left out when there is none. |
+| `timings` | For `/watch` (mod 0.8.5), each part left out until there is something to say. `start`: milliseconds for the last run start (`restoreMs` the run from the save data, `serverMs` opening the server, `itemsMs` scanning items, `logMs` reading the game's log, `saveMs` finding and reading the save, `totalMs`). `words`: the last read of the app's words (`entries`, `ms` in all, `worstMs` the worst slice, `slices`). `freeze`: `longestMs` the longest gap between two render frames in a run since the game was launched, `modMs` how much of it the mod's own callbacks took, `atFrames` the run clock then, `over` how many gaps passed 500 ms. A change here alone doesn't send the state early. |
 | `hudHidden` | `true` while the mod is hiding the game's HUD. |
 | `bossBars` | For `/watch` (mod 0.7.0): `{ mode, error }`. `mode` is which boss bar draws while the HUD is hidden: `ebb` (Enhanced Boss Bars), `classic` (asked for with `SchoolbagBossBars`), `external` (a real Enhanced Boss Bars is installed and draws) or `failed` (EBB didn't load or draw; the classic bar). `error` is why, when it failed. `perf` also carries `bossBarsAvgMs` and `bossBarsMaxMs`. |
 | `options` | The player's video options as the game reports them (T25, mod 0.4.3): `gamma` (`Options.Gamma`, 0.5 to 1.5; the menu shows 50 to 150; 1.0 changes nothing) and `hudOffset` (`Options.HUDOffset`, 0 to 1 in steps of 0.1); and, from mod 0.7.22, `language` (`Options.Language`, the game's own language code as a non-empty string, such as `en`). The game applies gamma to the whole frame as `out = in ^ (1 / gamma)` on each channel (0 to 1), so the app applies the same to what it draws. A value the mod can't read is left out (and listed once under `problems`); with all missing `options` is left out. An older app ignores it. |

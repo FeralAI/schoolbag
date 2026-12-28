@@ -103,6 +103,7 @@ local function request(method, path, body)
   frames(1)
   c:settimeout(2)
   local reply = c:receive("*a") or ""
+  if path == "/strings" then frames(1) end -- the words are read after the answer, a slice a frame
   c:close()
   calls = saved
   return reply
@@ -245,7 +246,7 @@ local reply = request("POST", "/strings", json.encode({
   BASEMENT_NAME = "Sous-sol", CURSE_OF_THE_BLIND_NAME = "Curse of the Blind!",
   THE_SAD_ONION_NAME = "The Sad Onion", THE_SAD_ONION_DESCRIPTION = "Tears up", MOMS_KNIFE_NAME = "Mom's Knife",
 }))
-check(reply:match("^HTTP/1.1 200") and reply:match("ok 5"), "POST /strings takes them")
+check(reply:match("^HTTP/1.1 200") and reply:match("\r\n\r\nok$"), "POST /strings takes them")
 check(state().strings == 5, "/state counts them")
 newFloor(2, 0, 64)
 c = run(20)

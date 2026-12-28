@@ -1,6 +1,5 @@
 package io.github.seandettmann.schoolbag;
 
-import android.content.res.AssetManager;
 import android.os.Process;
 
 import java.io.InputStream;
@@ -13,10 +12,10 @@ import java.net.PortUnreachableException;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Language;
+import io.github.seandettmann.schoolbag.core.WordsSend;
 
 /**
  * Reads the mod's state on its own low-priority thread.
@@ -29,8 +28,8 @@ import io.github.seandettmann.schoolbag.core.Language;
  * kept-open connection, and tries UDP again every 30 seconds. A state too big
  * for one UDP message is read over HTTP the same way.
  *
- * When the mod says it has no words yet, or the language it should have them in changes, it gets them with
- * POST /strings.
+ * When the mod lacks the words it should have, it gets them with POST /strings, from a thread of their own
+ * (WordsSend says when).
  */
 final class Poller extends Thread {
     interface Listener {
@@ -52,6 +51,7 @@ final class Poller extends Thread {
     static final long HTTP_FOR = 30_000;     // HTTP answering: keep to it this long, then try UDP again
     static final long OLD_MOD_FOR = 300_000; // a mod from before UDP: HTTP for 5 minutes
     static final long FAST = 100, SLOW = 500;
+    static final int WORDS_ANSWER = 20_000;  // a mod before 0.8.5 reads the words before it answers
 
     static final String UDP = "UDP (sent on changes)";
     static final String HTTP = "HTTP";
@@ -61,15 +61,17 @@ final class Poller extends Thread {
     volatile boolean keepHud = false;
     /** Fewer HTTP reads: the game is on its pause menu. */
     volatile boolean slow = false;
-    private final AssetManager assets;
     private final Language language;
+    private final WordsSend words;
     private volatile DatagramSocket udp;
+    private WordsSend.Job job;            // the words being sent; guarded by this
+    private HttpURLConnection sending;    // its connection; guarded by this
 
-    Poller(Listener listener, AssetManager assets, Language language) {
+    Poller(Listener listener, Language language, WordsSend words) {
         super("schoolbag-poller");
         this.listener = listener;
-        this.assets = assets;
         this.language = language;
+        this.words = words;
         setDaemon(true);
     }
 
@@ -77,6 +79,14 @@ final class Poller extends Thread {
         running = false;
         interrupt();
         closeUdp();
+        HttpURLConnection c;
+        synchronized (this) {
+            if (job != null) words.drop(job, true);
+            job = null;
+            c = sending;
+            sending = null;
+        }
+        if (c != null) drop(c);   // on the main thread: never fatal
     }
 
     @Override public void run() {
@@ -182,10 +192,7 @@ final class Poller extends Thread {
         }
         language.read(s);
         listener.onState(s, raw, transport, readMs);
-        if (s.get("inRun").bool() && language.due(s.get("strings").integer(-1) == 0)) {
-            String code = language.mod();
-            if (postWords(App.words(assets, code).all())) language.sent(code);
-        }
+        sendWords(s);
         return s.get("mod").get("version").str();
     }
 
@@ -263,31 +270,58 @@ final class Poller extends Thread {
         }
     }
 
-    /** True if the mod took the words; otherwise they are tried again on the next read. */
-    private boolean postWords(Map<String, String> w) {
-        if (w.isEmpty()) return false;
-        StringBuilder b = new StringBuilder("{");
-        for (Map.Entry<String, String> e : w.entrySet()) {
-            if (b.length() > 1) b.append(',');
-            b.append(Json.quote(e.getKey())).append(':').append(Json.quote(e.getValue()));
+    /** Starts sending the words if this state calls for it. */
+    private void sendWords(Json.J state) {
+        final WordsSend.Job j = words.next(state, now());
+        if (j == null) return;
+        synchronized (this) {
+            if (!running) { words.drop(j, false); return; }
+            job = j;
         }
-        b.append('}');
-        byte[] body = b.toString().getBytes(StandardCharsets.UTF_8);
+        Thread t = new Thread(() -> postWords(j), "schoolbag-words");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void postWords(WordsSend.Job j) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
         HttpURLConnection c = null;
+        boolean ok = false, answered = false;
         try {
-            c = open("/strings");
-            c.setReadTimeout(5000);
+            c = open("/strings?id=" + j.id);
+            c.setReadTimeout(WORDS_ANSWER);
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
-            c.setFixedLengthStreamingMode(body.length);
-            try (OutputStream out = c.getOutputStream()) { out.write(body); }
-            boolean ok = c.getResponseCode() == 200;
-            try (InputStream in = c.getInputStream()) { App.read(in); }
-            return ok;
-        } catch (Exception ignored) {
-            if (c != null) c.disconnect();
-            return false;
+            c.setFixedLengthStreamingMode(j.body.length);   // and no silent retry
+            synchronized (this) {
+                if (job != j) return;   // finished already
+                sending = c;
+            }
+            OutputStream out = c.getOutputStream();
+            boolean givenUp;
+            synchronized (this) { givenUp = job != j; }   // finish() before the connection was open
+            if (givenUp) {
+                c.disconnect();
+                return;
+            }
+            try (OutputStream o = out) { o.write(j.body); }
+            ok = c.getResponseCode() == 200;
+            answered = true;
+            if (ok) try (InputStream in = c.getInputStream()) { App.read(in); }
+        } catch (Exception ignored) { }
+        if (!ok && c != null) drop(c);
+        synchronized (this) {
+            if (job != j) return;
+            job = null;
+            sending = null;
+            words.done(j, ok, answered, now());
         }
     }
+
+    private static void drop(HttpURLConnection c) {
+        try { c.disconnect(); } catch (RuntimeException ignored) { }
+    }
+
+    private static long now() { return System.nanoTime() / 1_000_000; }
 }

@@ -4,6 +4,28 @@ What changed in each Schoolbag version, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/). The app and the mod share the
 version's middle number: app 0.3.x works with mod 0.3.x.
 
+## 0.8.2
+
+Needs the Schoolbag mod 0.8.5 (Workshop).
+
+### App
+
+#### Fixed
+
+- The app no longer sends the game’s words over and over at the start of a run.
+- The game’s own HUD no longer flashes back while the app sends the game’s words.
+
+### Mod 0.8.5
+
+#### Added
+
+- `/watch` shows how long the last run start took and the longest the game has stalled in a run.
+
+#### Fixed
+
+- The game no longer freezes for long stretches at the start of a run.
+- Starting or continuing a run does less work, especially when your save file can’t be found.
+
 ## 0.8.1
 
 Released December 27, 2026.

@@ -17,7 +17,7 @@
 
 local mod = RegisterMod("Schoolbag", 1)
 
-local VERSION = "0.8.4"
+local VERSION = "0.8.5"
 local PROTOCOL = 1
 local HOST, PORT = "127.0.0.1", 8089
 local SCAN_EVERY = 10 -- game updates between inventory scans (30 updates = 1 s)
@@ -669,6 +669,168 @@ function perf.frame(seconds)
   end
 end
 
+-- The timings that find a freeze (state.timings, for /watch): the last run start, the last read of the app's words,
+-- and the longest gap between two render callbacks in a run since the game was launched. They have a clock of their
+-- own (perf.now), picked once, since perf.clock changes when the server starts. (On `perf`, in a function of its own:
+-- the main chunk is near Lua's limit of locals.)
+;(function()
+  local ok, socket = pcall(require, "socket")
+  perf.now = ok and type(socket) == "table" and socket.gettime or perf.clock
+  perf.own = 0 -- seconds in the mod's own callbacks since the last render callback began
+  perf.times, perf.version = {}, 0
+  function perf.ms(x) return math.floor(x * 100000 + 0.5) / 100 end
+  function perf.timed(name, value)
+    perf.times[name] = value
+    perf.version = perf.version + 1
+  end
+
+  -- every callback of ours is timed
+  local add = mod.AddCallback
+  mod.AddCallback = function(self, id, fn, ...)
+    return add(self, id, function(...)
+      local t0 = perf.now()
+      local result = fn(...)
+      perf.own = perf.own + (perf.now() - t0)
+      return result
+    end, ...)
+  end
+
+  -- At the start of each render callback; atFrames is the run clock, nil out of a run (nothing is measured then).
+  function perf.gap(atFrames)
+    local t, own = perf.now(), perf.own
+    local from = perf.from
+    perf.own, perf.from = 0, atFrames and t or nil
+    if not (from and atFrames) then return end
+    local gap, f = t - from, perf.times.freeze
+    local over = gap > 0.5
+    if f and not over and perf.ms(gap) <= f.longestMs then return end
+    local longer = not f or perf.ms(gap) > f.longestMs
+    perf.timed("freeze", {
+      longestMs = longer and perf.ms(gap) or f.longestMs,
+      modMs = longer and perf.ms(math.min(own, gap)) or f.modMs,
+      atFrames = longer and atFrames or f.atFrames,
+      over = (f and f.over or 0) + (over and 1 or 0),
+    })
+  end
+end)()
+
+------------------------------------------------------------------------------
+-- Reading JSON ourselves
+------------------------------------------------------------------------------
+-- The game's json.decode is slow enough to freeze the game on a large text
+-- (the app's words, about 100 KB). This reader jumps from quote to quote with
+-- string.find. It raises on anything it can't read, and always moves forward.
+local reader = (function()
+  local find, sub, byte, match = string.find, string.sub, string.byte, string.match
+  local ESCAPES = { ['"'] = '"', ['\\'] = '\\', ['/'] = '/', b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
+  local R = {}
+
+  local function skip(s, pos) return find(s, "[^ \t\r\n]", pos) or #s + 1 end
+  R.skip = skip
+
+  local function unescape(t)
+    local out, from = {}, 1
+    local i = find(t, "\\", 1, true)
+    while i do
+      out[#out + 1] = sub(t, from, i - 1)
+      local c = sub(t, i + 1, i + 1)
+      local plain = ESCAPES[c]
+      from = i + 2
+      if not plain then
+        local hex = c == "u" and match(t, "^%x%x%x%x", i + 2)
+        if not hex then error("a bad escape", 0) end
+        local n = tonumber(hex, 16)
+        from = i + 6
+        if n >= 0xD800 and n <= 0xDFFF then -- half of a surrogate pair
+          local low = n < 0xDC00 and match(t, "^\\u([dD][c-fC-F]%x%x)", from)
+          if low then
+            n = 0x10000 + (n - 0xD800) * 0x400 + (tonumber(low, 16) - 0xDC00)
+            from = from + 6
+          else
+            n = 0xFFFD
+          end
+        end
+        plain = utf8.char(n)
+      end
+      out[#out + 1] = plain
+      i = find(t, "\\", from, true)
+    end
+    out[#out + 1] = sub(t, from)
+    return table.concat(out)
+  end
+
+  -- The string whose opening quote is at pos, and where to read on.
+  function R.string(s, pos)
+    if byte(s, pos) ~= 34 then error("a string was expected", 0) end
+    local q = pos
+    repeat
+      q = find(s, '"', q + 1, true)
+      if not q then error("a string that never ends", 0) end
+      local k = q - 1
+      while byte(s, k) == 92 do k = k - 1 end
+    until (q - 1 - k) % 2 == 0 -- a quote after an odd number of backslashes is part of the text
+    local text = sub(s, pos + 1, q - 1)
+    if find(text, "\\", 1, true) then text = unescape(text) end
+    return text, q + 1
+  end
+
+  -- The value that starts at pos, and where to read on. null is nil.
+  local function value(s, pos, depth)
+    if depth > 100 then error("nested too deeply", 0) end
+    local c = byte(s, pos)
+    if c == 34 then return R.string(s, pos) end
+    if c == 123 or c == 91 then -- { or [
+      local out, n, last = {}, 0, c == 123 and 125 or 93
+      pos = skip(s, pos + 1)
+      if byte(s, pos) == last then return out, pos + 1 end
+      while true do
+        local k, v
+        if c == 123 then
+          k, pos = R.string(s, pos)
+          pos = skip(s, pos)
+          if byte(s, pos) ~= 58 then error("a colon was expected", 0) end
+          pos = skip(s, pos + 1)
+        else
+          n = n + 1
+          k = n
+        end
+        v, pos = value(s, pos, depth + 1)
+        out[k] = v
+        pos = skip(s, pos)
+        local d = byte(s, pos)
+        if d == last then return out, pos + 1 end
+        if d ~= 44 then error("a comma was expected", 0) end
+        pos = skip(s, pos + 1)
+      end
+    end
+    if find(s, "^true", pos) then return true, pos + 4 end
+    if find(s, "^false", pos) then return false, pos + 5 end
+    if find(s, "^null", pos) then return nil, pos + 4 end
+    local num = match(s, "^-?%d+%.?%d*[eE][-+]?%d+", pos) or match(s, "^-?%d+%.?%d*", pos)
+    local v = num and tonumber(num)
+    if not v then error("a value was expected", 0) end
+    return v, pos + #num
+  end
+  R.value = value
+
+  function R.parse(s)
+    local v, pos = value(s, skip(s, 1), 1)
+    if skip(s, pos) <= #s then error("something follows the value", 0) end
+    return v
+  end
+  return R
+end)()
+
+-- The mod's save data, read and parsed: { has, data }; data is nil when there
+-- is none or neither reader can make a table of it.
+function run.readSave()
+  if not mod:HasData() then return { has = false } end
+  local text = mod:LoadData()
+  local ok, data = pcall(reader.parse, text)
+  if not ok then ok, data = pcall(json.decode, text) end
+  return { has = true, data = ok and type(data) == "table" and data or nil }
+end
+
 local function saveRun()
   local t0 = perf.clock()
   local seed = try(function() return game:GetSeeds():GetStartSeedString() end)
@@ -685,18 +847,19 @@ local function saveRun()
   -- where the save was found (T123): this overwrites all the mod's data
   local found = SchoolbagCollection and SchoolbagCollection.remembered()
   if found and next(found) then data.found = found end
-  local ok, text = pcall(json.encode, data)
+  local noList = found and SchoolbagCollection.noList -- and where listing folders found nothing
+  if noList and next(noList) then data.noList = noList end
+  local ok, text = pcall(SchoolbagFast.encode, data) -- the game's json.encode is slow too
   if ok then mod:SaveData(text) end
   run.bagsDirty = false
   leftovers.dirty = false
   perf.note("save", perf.clock() - t0)
 end
 
-local function loadRun()
+local function loadRun(saved)
   run.bagsKnown = false -- unless the save below has this run's bags
-  if not mod:HasData() then return end
-  local ok, data = pcall(json.decode, mod:LoadData())
-  if not ok or type(data) ~= "table" or type(data.order) ~= "table" then return end
+  local data = saved and saved.data
+  if not data or type(data.order) ~= "table" then return end
   for i, order in ipairs(data.order) do
     local book = { order = {}, counts = {} }
     for _, id in ipairs(order) do
@@ -1626,44 +1789,116 @@ end
 
 -- The slot and source of the last save the game loaded, from its log.txt.
 function collection.fromLog(text)
+  text = tostring(text or "")
   local slot, cloud
-  for line in tostring(text or ""):gmatch("[^\r\n]+") do
-    local n = line:match("Loading PersistentGameData.-persistentgamedata(%d)%.dat")
+  local at = text:find("Loading PersistentGameData", 1, true)
+  while at do
+    local stop = text:find("[\r\n]", at) or #text + 1
+    local line = text:sub(at, stop - 1)
+    local n = line:match("persistentgamedata(%d)%.dat")
     if n then slot, cloud = tonumber(n), line:find("Steam Cloud", 1, true) ~= nil end
+    at = text:find("Loading PersistentGameData", stop, true)
   end
   return slot, cloud
 end
 
+-- A file from byte `at` on (from the start when it is now shorter than that),
+-- and where that was; nil when it can't be opened. Tests swap in their own.
+function collection.readFrom(path, at)
+  local f = io and io.open and io.open(path, "rb")
+  if not f then return nil end
+  local size = f:seek("end")
+  if not size or size < at then at = 0 end
+  f:seek("set", at)
+  local data = f:read("a")
+  f:close()
+  return data or "", at
+end
+
+-- collection.fromLog of the log file, reading only what is new since the last
+-- look this game launch. A last line still being written is read again next time.
+function collection.readLog(path)
+  local seen = collection.logSeen
+  if not seen or seen.path ~= path then seen = { path = path, at = 0 } end
+  local text, at = collection.readFrom(path, seen.at)
+  if not text then collection.logSeen = nil return nil end
+  if at ~= seen.at then seen = { path = path, at = at } end -- the file got shorter: start again
+  local full = #text
+  while full > 0 and text:byte(full) ~= 10 do full = full - 1 end
+  local slot, cloud = collection.fromLog(text:sub(1, full))
+  if slot then seen.slot, seen.cloud = slot, cloud end
+  seen.at = at + full
+  collection.logSeen = seen
+  slot, cloud = collection.fromLog(text:sub(full + 1))
+  if slot then return slot, cloud end
+  return seen.slot, seen.cloud
+end
+
 -- The paths that read before, by slot and source ("1c" = slot 1, Steam
--- Cloud; "1f" = its own file), as the mod's save data has them.
-function collection.remembered()
-  if collection.paths then return collection.paths end
-  collection.paths = {}
-  local ok, data = pcall(function() return mod:HasData() and json.decode(mod:LoadData()) end)
-  if ok and type(data) == "table" and type(data.found) == "table" then
+-- Cloud; "1f" = its own file), as the mod's save data has them; and, in
+-- collection.noList, the keys whose folder listing found no save.
+function collection.adopt(data)
+  collection.paths, collection.noList = {}, {}
+  if not data then return end
+  if type(data.found) == "table" then
     for k, v in pairs(data.found) do
       if type(v) == "string" then collection.paths[k] = v end
     end
   end
+  if type(data.noList) == "table" then
+    for k, v in pairs(data.noList) do
+      if type(v) == "table" and type(v.version) == "string" and type(v.time) == "number" then
+        collection.noList[k] = { version = v.version, time = v.time }
+      end
+    end
+  end
+end
+
+function collection.remembered()
+  if not collection.paths then
+    local ok, saved = pcall(run.readSave)
+    collection.adopt(ok and saved.data or nil)
+  end
   return collection.paths
 end
 
--- Add a path to the save data, keeping everything else in it.
-function collection.remember(key, path)
-  collection.remembered()[key] = path
+-- Put one of the tables above into the save data, keeping everything else in
+-- it. Save data that can't be read is left alone.
+function collection.store(field, map)
   pcall(function()
-    local data = {}
-    if mod:HasData() then data = json.decode(mod:LoadData()) end
-    if type(data.found) == "table" and data.found[key] == path then return end
-    data.found = collection.paths
-    mod:SaveData(json.encode(data))
+    local saved = collection.saved or run.readSave()
+    if saved.has and not saved.data then return end
+    saved.data = saved.data or {}
+    saved.data[field] = map
+    saved.has = true
+    mod:SaveData(SchoolbagFast.encode(saved.data))
   end)
+end
+
+function collection.remember(key, path)
+  if collection.remembered()[key] == path then return end
+  collection.paths[key] = path
+  collection.store("found", collection.paths)
+end
+
+function collection.now() return os and os.time and os.time() or nil end -- tests swap in their own
+
+-- When the folder listing for this key last found nothing, if that was this
+-- mod version and less than 7 days ago.
+function collection.listedInVain(key)
+  local last, now = collection.noList and collection.noList[key], collection.now()
+  if last and now and last.version == VERSION and now >= last.time and now - last.time < 7 * 24 * 60 * 60 then
+    return last.time
+  end
 end
 
 -- A folder's names, listed once per game launch, a failure included.
 function collection.listOnce(dir)
   local key = dir:lower()
-  if collection.listed[key] == nil then collection.listed[key] = collection.list(dir) or false end
+  if collection.listed[key] == nil then
+    collection.listRan = true
+    collection.listed[key] = collection.list(dir) or false
+  end
   return collection.listed[key] or nil
 end
 
@@ -1706,23 +1941,31 @@ function collection.search(env, slot, cloud, docs, remembered, try)
     -- stale, so that one waits its turn
     if remembered and not (cloud and docs and remembered:sub(1, #docs) == docs) and at(remembered) then return true end
     -- accounts found by listing userdata, for when loginusers.vdf is missing
-    -- (GameNative)
-    local listed, found = {}, false
-    for _, root in ipairs(roots) do
-      local dir = root .. "\\Steam\\userdata"
-      local names = collection.listOnce(dir)
-      local mine = {}
-      for _, nm in ipairs(names or {}) do
-        if tostring(nm):match("^%d+$") then
-          mine[#mine + 1] = nm
-          found = found or at(dir .. "\\" .. nm .. tail)
+    -- (GameNative); not again for a while once it has found nothing
+    local vain = collection.listedInVain(slot .. (cloud and "c" or "f"))
+    if vain then
+      local ok, day = pcall(os.date, "!%Y-%m-%d", vain)
+      collection.listing = "userdata listing: skipped (it found no save" .. (ok and (" on " .. day) or "")
+        .. "; again after 7 days)"
+    else
+      local listed, found = {}, false
+      for _, root in ipairs(roots) do
+        local dir = root .. "\\Steam\\userdata"
+        local names = collection.listOnce(dir)
+        local mine = {}
+        for _, nm in ipairs(names or {}) do
+          if tostring(nm):match("^%d+$") then
+            mine[#mine + 1] = nm
+            found = found or at(dir .. "\\" .. nm .. tail)
+          end
         end
+        if names then listed[#listed + 1] = #mine > 0 and (#mine .. " found") or "none" end
+        if found then break end
       end
-      if names then listed[#listed + 1] = #mine > 0 and (#mine .. " found") or "none" end
-      if found then break end
+      collection.listing = "userdata listing: " .. (#listed > 0 and table.concat(listed, "; ") or "none (no popen)")
+      if found then return true end
+      collection.listFailed = collection.listRan
     end
-    collection.listing = "userdata listing: " .. (#listed > 0 and table.concat(listed, "; ") or "none (no popen)")
-    if found then return true end
     -- id 0 is a last guess
     for _, root in ipairs(roots) do
       if at(root .. "\\Steam\\userdata\\0" .. tail) then return true end
@@ -1735,15 +1978,26 @@ function collection.search(env, slot, cloud, docs, remembered, try)
   return documents() or cloudPlaces()
 end
 
-function collection.load()
+-- saved: the mod's save data as run.readSave() gave it at this run's start (read now when not given)
+function collection.load(saved)
   collection.known, collection.tried, collection.path, collection.count = nil, {}, nil, 0
   collection.slot, collection.cloud, collection.status = nil, nil, "not read"
-  collection.progress, collection.listing, collection.paths = nil, nil, nil
+  collection.progress, collection.listing, collection.paths, collection.noList = nil, nil, nil, nil
+  collection.listRan, collection.listFailed, collection.logSeconds = false, false, 0
+  if not saved then
+    local ok, read = pcall(run.readSave)
+    saved = ok and read or nil
+  end
+  collection.saved = saved
+  collection.adopt(saved and saved.data)
   local env = collection.env or (os and os.getenv)
   if not (env and (collection.read ~= readAll or (io and io.open))) then collection.status = "no file access (--luadebug?)"; return end
   local profile = env("USERPROFILE")
   local docs = profile and (profile .. "\\Documents\\My Games\\Binding of Isaac Repentance+\\") or nil
-  local slot, cloud = collection.fromLog(docs and collection.read(docs .. "log.txt"))
+  local slot, cloud
+  local t0 = perf.now()
+  if docs then slot, cloud = collection.readLog(docs .. "log.txt") end
+  collection.logSeconds = perf.now() - t0
   if not slot then collection.status = "the game's log doesn't say which save"; collection.tried = { docs and (docs .. "log.txt") or "USERPROFILE not set" }; return end
   collection.slot, collection.cloud = slot, cloud
   local key = slot .. (cloud and "c" or "f")
@@ -1764,6 +2018,12 @@ function collection.load()
   end)
   collection.tried[#collection.tried + 1] = collection.listing or "userdata listing: not needed"
   if collection.status == "not read" then collection.status = "save not found" end
+  local now = collection.now()
+  if collection.listFailed and now then
+    collection.noList[key] = { version = VERSION, time = now }
+    collection.store("noList", collection.noList)
+  end
+  collection.saved = nil
 end
 
 -- Whether an item may be named and described: in the save's collection, or held
@@ -2753,19 +3013,79 @@ end
 
 -- POST /strings: a JSON object of the game's string keys (without the "#")
 -- and their text, in whatever language the app uses. Merged into what's there.
-local function takeStrings(body)
-  local ok, data = pcall(json.decode, body)
-  if not ok or type(data) ~= "table" then return nil end
-  local n = 0
-  for k, v in pairs(data) do
-    if type(k) == "string" and type(v) == "string" then
-      if strings[k] == nil then stringCount = stringCount + 1 end
-      strings[k] = v
-      n = n + 1
+-- It is answered at once and read afterwards, a little each frame, so the game
+-- is never held up. SchoolbagWordsId is the app's id for the words held, set
+-- only once they are all read.
+local words = (function()
+  local byte = string.byte
+  local job = nil -- the body being read
+  local W = {}
+
+  -- never 0 while words are being read: apps send again when it is
+  function W.count() return stringCount == 0 and job and 1 or stringCount end
+
+  function W.id()
+    if job then return job.id end
+    return SchoolbagWordsId
+  end
+
+  -- false when the body doesn't look like an object
+  function W.take(body, id)
+    local first, last = reader.skip(body, 1), #body
+    while last > first and body:find("^[ \t\r\n]", last) do last = last - 1 end
+    if body:sub(first, first) ~= "{" or body:sub(last, last) ~= "}" then return false end
+    if id and id == W.id() then return true end
+    SchoolbagWordsId = nil
+    job = { body = body, pos = reader.skip(body, first + 1), id = id, entries = 0, seconds = 0, worst = 0, slices = 0 }
+    return true
+  end
+
+  -- One "key": value pair; true after the last one.
+  local function entry(j)
+    local s = j.body
+    if j.entries == 0 and byte(s, j.pos) == 125 and reader.skip(s, j.pos + 1) > #s then return true end -- {}
+    local key, pos = reader.string(s, j.pos)
+    pos = reader.skip(s, pos)
+    if byte(s, pos) ~= 58 then error("a colon was expected", 0) end
+    local value
+    value, pos = reader.value(s, reader.skip(s, pos + 1), 1)
+    if type(value) == "string" then
+      if strings[key] == nil then stringCount = stringCount + 1 end
+      strings[key] = value
+    end
+    j.entries = j.entries + 1
+    pos = reader.skip(s, pos)
+    local d = byte(s, pos)
+    if d == 44 then
+      j.pos = reader.skip(s, pos + 1)
+      return false
+    end
+    if d == 125 and reader.skip(s, pos + 1) > #s then return true end
+    error("a comma or the end was expected", 0)
+  end
+
+  -- A frame's share: at most 100 entries, fewer (20 at least) once it has taken 2 ms.
+  function W.step()
+    local j = job
+    if not j then return end
+    local t0, done = perf.now(), false
+    local ok = pcall(function()
+      for n = 1, 100 do
+        done = entry(j)
+        if done or (n % 20 == 0 and perf.now() - t0 > 0.002) then break end
+      end
+    end)
+    local took = perf.now() - t0
+    j.seconds, j.worst, j.slices = j.seconds + took, math.max(j.worst, took), j.slices + 1
+    if not ok then problem("couldn't read all of the app's words") end
+    if done or not ok then
+      if ok then SchoolbagWordsId = j.id end
+      perf.timed("words", { entries = j.entries, ms = perf.ms(j.seconds), worstMs = perf.ms(j.worst), slices = j.slices })
+      job = nil
     end
   end
-  return n
-end
+  return W
+end)()
 
 -- W2: one id made when the mod loads, so a new one at every game launch; the app clears the player's out-of-run strokes
 -- when it sees a different one (the game was closed and started again). Mixed from the clocks and an address, and kept
@@ -2865,7 +3185,11 @@ local function buildState()
         saveMaxMs = perf.last.extra.saveMaxMs, luaKb = perf.last.extra.luaKb,
         bossBarsAvgMs = perf.last.extra.bossBarsAvgMs, bossBarsMaxMs = perf.last.extra.bossBarsMaxMs }
     end) or nil,
-    strings = stringCount, -- 0 means the app should send POST /strings
+    strings = words.count(), -- 0 means the app should send POST /strings
+    wordsId = words.id(), -- the app's id for those words (left out when it gave none)
+    timings = fast.cachedBy("timings", perf.version, 0, function() -- for /watch; left out until there are some
+      return next(perf.times) and perf.times or nil
+    end) or nil,
     hudHidden = SchoolbagHudHidden == true, -- the mod is hiding the game's HUD
     bossBars = signals.bossBarsInfo and signals.bossBarsInfo() or nil, -- T105: which boss bar draws (ebb, classic, external or failed), for /watch
     options = fast.options(),
@@ -2874,6 +3198,7 @@ local function buildState()
     collection = collection.report(), -- how the save's item collection was read (for /watch)
     progress = collection.progress, -- marks and achievements of player 1's character (left out when unknown)
   }
+  perf.timesText = s.timings and s.timings.text
   if not run.inRun then return s end
   if SchoolbagHudHidden and signals.heartsDrawn then s.mod.heartsOnTop = true end -- the app draws no hearts of its own (H1)
   if SchoolbagHudHidden and signals.twinRowDrawn then s.mod.twinItemsOnTop = true end -- nor the twins' rows (T148)
@@ -3139,6 +3464,16 @@ function lines(s) {
     out.push("progress: " + (names[pg.character] || "character " + pg.character) + ", " + got + "/" + total + " marks, " +
       (pg.achievements.split("1").length - 1) + " achievements");
   }
+  var tm = s.timings;
+  if (tm) {
+    var t = [], a = tm.start, w = tm.words, z = tm.freeze;
+    if (a) t.push("run start " + a.totalMs + " ms (restore " + a.restoreMs + ", server " + a.serverMs + ", items " +
+      a.itemsMs + ", log " + a.logMs + ", save " + a.saveMs + ")");
+    if (w) t.push(w.entries + " words in " + w.ms + " ms, " + w.slices + " slices (worst " + w.worstMs + " ms)");
+    if (z) t.push("longest frame gap " + z.longestMs + " ms (mod " + z.modMs + " ms) at " +
+      Math.floor(z.atFrames / 1800) + ":" + ("0" + Math.floor(z.atFrames / 30) % 60).slice(-2) + ", " + z.over + " over 500 ms");
+    out.push("timings: " + t.join("; "));
+  }
   if (!s.inRun) return out;
   var f = s.floor;
   var pa = s.passives;
@@ -3300,9 +3635,10 @@ local function handle(c, req)
   local query = path:match("%?(.*)$") or ""
   path = path:gsub("%?.*$", "")
   if method == "POST" and path == "/strings" then
-    local n = body and takeStrings(body)
-    if n then
-      respond(c, "200 OK", "text/plain", "ok " .. n, close)
+    local id = ("&" .. query .. "&"):match("&id=([%w%-]+)&")
+    if id and #id > 40 then id = nil end
+    if body and words.take(body, id) then
+      respond(c, "200 OK", "text/plain", "ok", close) -- before any of it is read
     else
       respond(c, "400 Bad Request", "text/plain", "expected a JSON object of strings", close)
     end
@@ -3384,6 +3720,10 @@ function net.serveUdp()
   local same = text
   local from, to = text:find('"timeFrames":%d+')
   if from then same = text:sub(1, from - 1) .. text:sub(to + 1) end
+  if perf.timesText then -- nor do the timings send it any sooner
+    from, to = same:find(perf.timesText, 1, true)
+    if from then same = same:sub(1, from - 1) .. same:sub(to + 1) end
+  end
   if net.pushNow or same ~= net.lastPush or f - net.lastPushAt >= net.HEARTBEAT then
     if #text > net.UDP_MAX then text = '{"tooBig":true}' end
     udp:sendto(text, app.ip, app.port)
@@ -3410,7 +3750,8 @@ local function serve()
     local ok, err = pcall(function()
       if not c.out then
         net.pump(c)
-        local req = net.nextRequest(c)
+        -- the app gave up and hung up: nobody is waiting, so it isn't handled
+        local req = not c.closed and net.nextRequest(c)
         if req then handle(c, req) end
       end
       net.flush(c)
@@ -5496,13 +5837,22 @@ end
 local sawLifecycle = false -- false until we see a run start or end
 
 mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
+  local started = perf.now()
+  local took, mark = {}, started
+  local function lap(name)
+    local t = perf.now()
+    took[name], mark = perf.ms(t - mark), t
+  end
+  perf.from = nil -- the frame gaps start again
   sawLifecycle = true
   signals.loading = nil
   resetRun()
   signals.hudDecision.frame = nil
   pcall(twins.reset)
   pcall(bossBars.reset)
-  if isContinued then loadRun() end
+  local okSave, saved = pcall(run.readSave) -- once, fresh: the game keeps one per save slot
+  if not okSave then saved = nil end
+  if isContinued then loadRun(saved) end
   signals.restartDrop()
   pcall(leftovers.newRoom) -- so the room being continued in is recorded
   run.inRun = true
@@ -5510,12 +5860,20 @@ mod:AddCallback(ModCallbacks.MC_POST_GAME_STARTED, function(_, isContinued)
   run.forgetForms()
   run.forgetFortunes()
   if serverProblem == "bind" then serverProblem = nil end -- the port may be free now
+  lap("restoreMs")
   startServer()
+  lap("serverMs")
   remind.phase, remind.resumeAt = nil, nil
   armReminder()
   scanAllPlayers()
   run.formBook.start()
-  if not pcall(collection.load) then collection.known, collection.status = nil, "failed reading the save" end
+  lap("itemsMs")
+  if not pcall(collection.load, saved) then collection.known, collection.status = nil, "failed reading the save" end
+  lap("saveMs")
+  took.logMs = perf.ms(collection.logSeconds or 0)
+  took.saveMs = math.max(0, math.floor((took.saveMs - took.logMs) * 100 + 0.5) / 100)
+  took.totalMs = perf.ms(perf.now() - started)
+  perf.timed("start", took)
 end)
 
 -- The first sign of a run, while it loads and before anything renders: tell
@@ -5533,6 +5891,7 @@ mod:AddCallback(ModCallbacks.MC_PRE_GAME_EXIT, function(_, shouldSave)
   sawLifecycle = true
   if shouldSave then saveRun() end
   run.inRun = false
+  perf.from = nil
   signals.restartDrop()
   signals.loading = nil
   remind.phase, remind.resumeAt = nil, nil
@@ -5718,6 +6077,8 @@ mod:AddCallback(ModCallbacks.MC_POST_RENDER, function()
       run.formBook.start()
     end
   end
+  perf.gap(run.inRun and (try(function() return game.TimeCounter end) or 0) or nil)
+  words.step() -- before serve(): words that arrive are answered first and read from the next frame
   if run.inRun then pcall(signals.watchMap) end
   pcall(signals.runRestart) -- from render: the update callback doesn't run while the pause menu is open
   serve()

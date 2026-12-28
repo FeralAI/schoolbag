@@ -20,6 +20,7 @@ import java.util.Locale;
 
 import io.github.seandettmann.schoolbag.core.Backdrops;
 import io.github.seandettmann.schoolbag.core.Language;
+import io.github.seandettmann.schoolbag.core.WordsSend;
 import io.github.seandettmann.schoolbag.core.LoadListener;
 import io.github.seandettmann.schoolbag.core.Ui;
 
@@ -42,6 +43,7 @@ public final class MainActivity extends Activity {
     private HudView view;
     private Poller poller;
     private Language language;
+    private WordsSend wordsSend;
     private LoadListener loading;  // T141: the mod's loading message, from the app's start to its end, visible or not
     private LiveView live;         // T128: the live readings view, while it is open
     private SharedPreferences prefs;
@@ -63,6 +65,7 @@ public final class MainActivity extends Activity {
         loadBackgrounds(view.ui);
         prefs.edit().remove("language").apply();   // T172: the setting is gone
         language = new Language(Locale.getDefault().getLanguage());
+        wordsSend = new WordsSend(language, code -> App.strings(getAssets(), code));
         // the welcome page: whether it's still the first time, and where each state's lines are dealt to
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
         view.ui.loadDecks(prefs.getString("lineDecks", ""));
@@ -277,7 +280,7 @@ public final class MainActivity extends Activity {
         if (view == null) return;
         view.ui.openedAt = System.currentTimeMillis();
         view.appeared();
-        poller = new Poller(view, getAssets(), language);
+        poller = new Poller(view, language, wordsSend);
         poller.keepHud = !view.ui.hideHud;
         view.poller = poller;
         poller.start();
