@@ -1141,7 +1141,7 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - Mod version 0.8.5 (`main.lua`, `metadata.xml`, the test that names it). CHANGELOG: a new `## 0.8.2` above `## 0.8.1` with "Needs the Schoolbag mod 0.8.5 (Workshop)." and a `### Mod 0.8.5` block. `docs/protocol.md`: `POST /strings`, `strings`, `wordsId`, `timings`.
 - Do **not** commit, push or upload.
 
-### T195 App 0.8.2: send the words once `built` (Dec 27), pushed (after T194; builder, Sonnet medium; then verifier with T194; app, app/dev, docs)
+### T195 App 0.8.2: send the words once `built` (Dec 27), released in 0.8.2 (after T194; builder, Sonnet medium; then verifier with T194; app, app/dev, docs)
 
 **1. Send only what's missing**
 - The words' id is `<language>-<8 hex>`, the CRC32 of the keys and texts in key order, so it is the same every time for the same words. Send `POST /strings?id=<id>`.

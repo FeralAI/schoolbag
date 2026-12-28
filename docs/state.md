@@ -1,7 +1,7 @@
 # State (Dec 28 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.1 is the latest public release (Dec 27, from 01ed5cb). Main is 0.8.2 (854ccc7), not released, no test build yet.
+- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main matches it. The next app change raises `versionName`.
 - Mod: 0.8.5 on the Workshop (public), uploaded Dec 27, 11:59 pm, from 52680d0.
 ## Just changed
 - T194 (mod 0.8.5) and T195 (app 0.8.2): the freeze at a run's start. The app sent the game's words (106 KB) again whenever the mod took over 5 s to read them, and the mod read every copy in full with the game's slow `json.decode`. In public app 0.8.0 and 0.8.1 (since T172). The mod now answers first and reads a slice a frame with its own reader, reports `wordsId`, drops requests the app gave up on, reads its save once a run start, reads only the new part of the log, remembers a folder listing that found nothing (7 days), and has a `timings` line on `/watch`. The app sends only what's missing, from its own thread, at most four times a run. The mod alone should end the loop, also for app 0.8.0 and 0.8.1.
@@ -29,8 +29,8 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: re-tick mod 0.8.5 in Manage Workshop, continue a run five times, two right after launching, and copy the `timings` line. App 0.8.2 has no test build and has never run on a device; its release waits for his yes.
-- Sean: a fortune with mod 0.8.4 and app 0.8.1: solid enough, paper there, one swish.
+- Sean: re-tick mod 0.8.5 in Manage Workshop, continue a run five times, two right after launching, and copy the `timings` line. App 0.8.2 was released without a test build and had never run on a device: update it on the Thor first and check it connects, banners have their words, and the game's HUD doesn't flash back at a run's start. If it misbehaves, app 0.8.1 with mod 0.8.5 works as a fallback on paper (tested off-device only).
+- Sean: a fortune with mod 0.8.5 and app 0.8.2: solid enough, paper there, one swish.
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: eternal heart test.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.

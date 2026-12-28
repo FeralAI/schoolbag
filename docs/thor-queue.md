@@ -5,7 +5,7 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 Before testing: mod 0.8.5 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
 ## Start and continue a run
-- [ ] T194, T195 (mod 0.8.5): continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line. With app 0.8.2 too, the game's HUD doesn't flash back at a run's start, and item banners have their words, also after closing and reopening Schoolbag mid-run.
+- [ ] T194, T195 (mod 0.8.5, app 0.8.2): continue a run five times, two of them right after launching the game, and copy `/watch`'s timings line. The game's HUD doesn't flash back at a run's start, and item banners have their words, also after closing and reopening Schoolbag mid-run.
 - [ ] T123: no self-pausing at run start (one flicker may happen the first time); the blinking Gamekid icon is gone.
 
 ## In a run
