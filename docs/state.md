@@ -2,7 +2,7 @@
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
 - App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main matches it. The next app change raises `versionName`.
-- Mod: 0.8.5 on the Workshop (public), uploaded Dec 27, 11:59 pm, from 52680d0.
+- Mod: 0.8.6 on the Workshop (public), uploaded Dec 28, about 1:50 am, from 2162c6b (T196, eternal heart).
 ## Just changed
 - T194 (mod 0.8.5) and T195 (app 0.8.2): the freeze at a run's start. The app sent the game's words (106 KB) again whenever the mod took over 5 s to read them, and the mod read every copy in full with the game's slow `json.decode`. In public app 0.8.0 and 0.8.1 (since T172). The mod now answers first and reads a slice a frame with its own reader, reports `wordsId`, drops requests the app gave up on, reads its save once a run start, reads only the new part of the log, remembers a folder listing that found nothing (7 days), and has a `timings` line on `/watch`. The app sends only what's missing, from its own thread, at most four times a run. The mod alone should end the loop, also for app 0.8.0 and 0.8.1.
 - Released earlier on Dec 27: T187 to T193 (CHANGELOG 0.8.1).
