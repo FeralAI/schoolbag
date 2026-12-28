@@ -33,7 +33,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
 - Sean: a fortune with mod 0.8.4 and test build 190: solid enough, paper there, one swish. Players on app 0.8.0 only get "You feel blessed!" until 0.8.1 is released.
-- Sean: finish T191 on the Thor (order after quit and continue, two smelted at once, duplicates). Seen Dec 27: new smelts in order, held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
+- Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: eternal heart test; more 0.8.1 changes, if any.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
