@@ -5,6 +5,7 @@ Tests only the device can do. Remove a line when Sean reports it passed; full st
 Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage Workshop) and app 0.8.2.
 
 ## App 0.9.0 (needs a new test build)
+- [ ] T207: as Tainted Magdalene with a pill, both screens match (what is in use is large in the corner, the next under it); press Drop, they still match and the two trade places. Try a card too, and two in line (the next is leftmost). With no pocket active (Isaac), pills and cards look and sit as before.
 - [ ] T208: pick up stat items (one stat, a stat down, three or more at once): icon and change show about 2.5 s under the sheet, then the time is back; long press still works, also while it shows. Start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Note any stat that changes so often the time rarely shows.
 
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)

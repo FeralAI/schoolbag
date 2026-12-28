@@ -203,6 +203,61 @@ public final class SwapCheck {
         }
         actives(base, w, p);
         templates(base, w, p);
+        mixed(base, w, p);
+    }
+
+    /** T207: the switch with a pocket active in the mix: it ends on the static layout, and nothing flips. */
+    @SuppressWarnings("unchecked")
+    private static void mixed(String base, Words w, Rec p) {
+        // before, after (pockets[] as slot:kind:id:color), the pocket actives before and after, the regions drawn
+        String[][] cases = {
+            {"1:pill:0:3", "0:pill:0:3", "712", "712", "items712,pill-3"},                                    // Drop: the pill comes into use
+            {"0:card:1:0", "1:card:1:0", "712", "712", "items712,card-1"},                                    // and back
+            {"0:pill:0:3,2:card:1:0", "1:card:1:0,2:pill:0:3", "712", "712", "items712,card-1,pill-3"},       // three in line, one along
+            {"1:card:1:0,2:card:2:0", "0:card:1:0,1:card:2:0", "712", "712", "items712,card-1,card-2"},       // two cards and an active
+            {"1:pill:0:3", "0:pill:0:3", "-105", "", "pill-3"}                                             // the die used up
+        };
+        for (String[] c : cases) {
+            String name = "pocket " + c[0] + " [" + c[2] + "] -> " + c[1] + " [" + c[3] + "]";
+            Ui ui = new Ui();
+            ui.firstDone = true;
+            Json.J[] st = new Json.J[2];
+            for (int k = 0; k < 2; k++) {
+                st[k] = Json.parse(base);
+                java.util.List<Object> pk = (java.util.List<Object>) st[k].get("players").at(0).get("pockets").raw();
+                pk.clear();
+                for (String e : c[k].split(",")) {
+                    String[] f = e.split(":");
+                    pk.add(Json.parse("{\"slot\":" + f[0] + ",\"kind\":\"" + f[1] + "\",\"id\":" + f[2] + ",\"color\":" + f[3] + ",\"name\":\"#X\"}").raw());
+                }
+                if (c[2 + k].isEmpty()) continue;
+                int id = Integer.parseInt(c[2 + k]);   // below 0: a die, in slot 3
+                ((java.util.List<Object>) st[k].get("players").at(0).get("actives").raw())
+                        .add(Json.parse("{\"slot\":" + (id < 0 ? 3 : 2) + ",\"id\":" + Math.abs(id) + ",\"charge\":1,\"maxCharge\":" + (id < 0 ? 0 : 4) + "}").raw());
+            }
+            String[] regions = c[4].split(",");
+            p.clear(); Hud.draw(p, st[0], ui, w, 1000);
+            p.clear(); Hud.draw(p, st[1], ui, w, 2000);
+            ok(ui.pocketSwapAt == 2000, name + ": noticed as a switch");
+            p.clear(); Hud.draw(p, st[1], ui, w, 2000 + Switch.MS / 2);
+            java.util.List<float[]> mid = drawn(p, regions);
+            p.clear(); Hud.draw(p, st[1], ui, w, 2000 + Switch.MS - 1);
+            java.util.List<float[]> late = drawn(p, regions);
+            ui.wakeAt = Long.MAX_VALUE;
+            p.clear(); Hud.draw(p, st[1], ui, w, 2000 + 5000);
+            java.util.List<float[]> rest = drawn(p, regions);
+            ok(ui.wakeAt == Long.MAX_VALUE && rest.size() == regions.length, name + ": once over, the static layout (" + rest.size() + " drawn)");
+            boolean same = late.size() == rest.size();
+            for (float[] l : late) {
+                boolean found = false;
+                for (float[] r : rest) found |= near(l[2], r[2], 1f) && near(l[3], r[3], 1.5f) && near(l[0], r[0], 1.5f) && near(l[1], r[1], 1.5f);
+                same &= found;
+            }
+            ok(same, name + ": the last animated frame is where the static layout draws them (no jump)");
+            boolean upright = mid.size() == rest.size();
+            for (float[] m : mid) upright &= m[4] == 0 && m[2] > 0;
+            ok(upright, name + ": halfway all are drawn, upright (they slide, none flips)");
+        }
     }
 
     /** The primary and the Schoolbag's second active exchanging places: they slide (never flip) and end on the static layout. */

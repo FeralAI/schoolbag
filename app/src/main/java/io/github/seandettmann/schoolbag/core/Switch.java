@@ -336,7 +336,10 @@ final class Switch {
         return false;
     }
 
-    /** A pocket item's drawn art at a nominal zoom (9 or 4): its region's part, the art pixels' zoom, and its place in the 16 x 24 box. */
+    /**
+     * A pocket item's drawn art at a nominal zoom (9 or 4): its region's part, the art pixels' zoom, and its place in the 16 x 24 box.
+     * A pocket active (T207) has no region: sx, sy, sw, sh are its picture's drawn bounds, at any zoom, with no box.
+     */
     static final class Art {
         String region;
         int sx, sy, sw, sh;
@@ -346,6 +349,12 @@ final class Switch {
     /** What a pocket card or pill draws as at a zoom (as TabMap.pocket draws it); null when its picture is missing. */
     static Art art(Painter p, Json.J it, int zoom) {
         Art a = new Art();
+        if (it.get("kind").str().equals("active")) {
+            int[] b = Hud.activeBounds(p, it.get("id").integer());
+            a.sx = b[0]; a.sy = b[1]; a.sw = b[2]; a.sh = b[3]; a.z = zoom;
+            a.w = b[2] * zoom; a.h = b[3] * zoom;
+            return a;
+        }
         if (it.get("kind").str().equals("pill")) {
             String r = "pill-" + (it.get("color").integer() & 2047);
             int[] s = p.size(r);

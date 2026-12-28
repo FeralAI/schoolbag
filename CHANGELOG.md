@@ -14,6 +14,10 @@ Needs the Schoolbag mod 0.8.9 (Workshop).
 
 - When damage, speed, tears, range, shot speed or luck changes, the change shows for a moment where the time is.
 
+#### Changed
+
+- Pocket actives now sit in the top right corner with your pills and cards, with the one in use shown large.
+
 #### Fixed
 
 - In other languages, the Lucky Penny’s banner now uses the game’s own words (English for Japanese, Korean and Chinese).

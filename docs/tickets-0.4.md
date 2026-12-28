@@ -1305,17 +1305,18 @@ Sean, Dec 28: going into the Member Card shop (the gold card; down from a shop a
 
 Picks were made from mock-ups in `schoolbag-art` `tools/mockups/3dsplus/` (folders end `-2026-12-28`). Each ticket: `tools/check.sh app` passes, look at a `Render` still (hearts left out), CHANGELOG bullet under `## 0.9.0` in player words. Version (Sean, Dec 28): app 0.8.3 is not released on its own; it ships inside 0.9.0. The first of these raises `versionName` to 0.9.0 (`versionCode` with it) and, in `CHANGELOG.md`, moves the `### App` Lucky Penny bullet out of `## 0.8.3` into `## 0.9.0`, leaving `## 0.8.3` as the mod's releases only, its "Needs" line unchanged. No release without his word.
 
-### T207 App: pocket actives in the pocket spot, row under `open` (builder, Sonnet high; app, dev checks, docs)
-Today the pocket active sits above the trinkets (`core/PocketActive.java`, `Hud.pocketActive`, T160) and nothing shows whether it or a pill or card is in use.
-- Order: as `docs/spec-hud-gaps.md` item 4: new `core/Pockets.list(player)` walks pocket slots 0 to 3, using the `pockets[]` entry with that `slot`, else the next active from `actives[]` slots 2 then 3. App only; don't change what the mod sends. Use it everywhere item 4 lists. The T160 spot goes. The order still needs a Thor check (below).
-- Layout: the first entry is large in the top-right pocket spot; the others are in one row beneath it (24 px under, 14 px apart, 4x), right-aligned, the next in line leftmost. A pill or card in the large spot keeps today's size (9x).
-- Active in the large spot: per item, the largest whole zoom from 9x down to 6x at which item and bar leave at least 10 px clear of the parchment's black outline; right edge 1228, top 24. Charge bar on its left, 8 px away, as tall as the item. Below 6x only for art that doesn't fit at 6x. Bag of Crafting, Hold and the Dice Bag die have no bar.
-- Expected (schoolbag-art `pocket-stack-2026-12-28/out/pocket-best-fit.png`, `scripts/fit.py`): 45 Yum Heart and 706 Abyss 6x; 705 Dark Arts, 722 Anima Sola, 712 Lemegeton 7x; 711 Flip and 710 Bag 8x; 713 Sumptorium and 715 Hold 9x.
-- An active waiting in the row is 4x and keeps a small bar.
-- No title when an active is in the large spot. Pills, cards, runes and Cracked Key keep theirs.
-- Passive icons start below the row. The switch animation covers any mix of actives, pills and cards.
-- Acceptance: a dev check that lists the order for: active alone; active + 1 and + 2 pills/cards (pocket in each position); Dice Bag die beside an active; no active (unchanged from today). The nine sizes above, checked against the parchment. Stills for Yum Heart with two pills, Dark Arts with a card, and no active.
-- Thor (add to `docs/thor-queue.md`): as Tainted Magdalene with a pill, both screens match; press Drop, they still match.
+### T207 App: pocket actives in the pocket spot, row under `built` (builder, Sonnet high; app, dev checks, docs)
+The pocket active sat above the trinkets (T160) and nothing showed whether it or a pill or card was in use. Final design (Sean, Dec 28; mock-ups `pocket-mirror-2026-12-28/`, stills `t207-pocket-actives-2026-12-28/`):
+- Order: `docs/spec-hud-gaps.md` item 4: `core/Pockets.list(player)` walks pocket slots 0 to 3, using the `pockets[]` entry with that `slot`, else the next active from `actives[]` slots 2 then 3. App only. The T160 spot is gone. The order still needs a Thor check.
+- **Only with a pocket active or the Dice Bag die** does anything below apply. Without either, everything is as before: position (right 1218, top 22), title, the tilted second pill or card and where the passive icons start.
+- The first entry is large in the top-right corner: the bar's right edge (the item's, with no bar) at x 1228, top y 18.
+- A pocket active's charge bar is on its **right**, 8 px away, as tall as the item; its soft shadow ends at the edge. The main active's bar doesn't change. 710, 715 and the die have no bar.
+- Sizes: 45, 706, 722, 712 at 7x; 705, 711, 710 at 8x; 713, 715 at 9x. Any other pocket active: the largest whole zoom from 9x to 6x that stays 10 px clear of the parchment's outline (6x if none does). The listed ones may lap the parchment.
+- A large pill, card, rune, soul stone or Cracked Key: today's size, drawn art right 1228 and top 18, its title moving with it.
+- The row: 24 px under the large thing's own solid height (soft shadow not counted), 4x, 14 px apart, right edge 1228, next in line leftmost. An active waiting there keeps a small bar on its right.
+- No title for an active in the large spot. Passive icons start below the row. The switch animation covers any mix.
+- Checks: `app/dev/PocketsCheck.java` (order for each mix, sizes, corners, row, passive top) and `SwapCheck` (switches with a pocket active).
+- Thor (`docs/thor-queue.md`): as Tainted Magdalene with a pill, both screens match; press Drop, they still match.
 
 ### T208 App: a stat change takes over the time line `built` (builder, Sonnet medium; app, docs)
 - When damage, speed, tears, range, shot speed or luck changes, the time line under the sheet shows icon + signed change (`+1.00`) for about 2.5 s with a short fade, then the time returns. Stat icons are the Notes tab's (`stat_*` regions); changes are already tracked in `core/Chances.java` (`track`, `ui.changes`).

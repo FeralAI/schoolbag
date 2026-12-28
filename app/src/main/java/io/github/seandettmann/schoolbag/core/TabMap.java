@@ -447,18 +447,19 @@ final class TabMap {
     }
 
     /**
-     * Where each pocket item in {a, b} slides from after the drop button, given the two before
-     * ({old0, old1}): its index then (0 in use, 1 waiting) or -1 for one that wasn't showing (it
+     * Where each pocket item in now slides from after the drop button, given the ones before:
+     * its index then (0 in use) or -1 for one that wasn't there (it
      * fades in). Each old place is claimed once, so two identical items can't both come from the
      * same place; an item prefers its own place, so identical ones stay put.
      */
     static int[] swapSources(String[] before, String[] now) {
-        int[] from = {-1, -1};
-        boolean[] taken = new boolean[2];
+        int[] from = new int[now.length];
+        java.util.Arrays.fill(from, -1);
+        boolean[] taken = new boolean[before.length];
         for (int pass = 0; pass < 2; pass++) // first the ones that kept their place, then the ones that moved
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < now.length; i++) {
                 if (from[i] >= 0 || now[i].isEmpty()) continue;
-                for (int j = 0; j < 2; j++) {
+                for (int j = 0; j < before.length; j++) {
                     if (taken[j] || (pass == 0 && j != i) || !now[i].equals(before[j])) continue;
                     from[i] = j; taken[j] = true;
                     break;
@@ -474,22 +475,28 @@ final class TabMap {
         return it.get("kind").str() + ":" + it.get("id").integer() + ":" + it.get("color").integer();
     }
 
+    static String[] pocketKeys(List<Json.J> items) {
+        String[] keys = new String[items.size()];
+        for (int i = 0; i < keys.length; i++) keys[i] = pocketKey(items.get(i));
+        return keys;
+    }
+
     /**
-     * Every frame, on any tab: notices the pocket's first item becoming what was
-     * second (the drop button switching them, or the first used up), so the pocket
-     * column can show them switching places (T66; on every tab, as the column is).
+     * Every frame, on any tab: notices the pocket's first item (Pockets.list, pocket actives included) becoming one that was
+     * further back (the drop button, or the first used up), so the pocket column can show them switching places (T66; on
+     * every tab, as the column is).
      */
     static void trackPocket(Hud h, Json.J player) {
         Ui ui = h.ui();
-        List<Json.J> pk = player.get("pockets").items();
-        String a = pk.size() > 0 ? pocketKey(pk.get(0)) : "", b = pk.size() > 1 ? pocketKey(pk.get(1)) : "";
-        if (!a.isEmpty() && a.equals(ui.pocket1) && !a.equals(ui.pocket0)) {
-            ui.swapFrom0 = ui.pocket0;
-            ui.swapFrom1 = ui.pocket1;
+        List<Json.J> pk = Pockets.list(player);
+        String[] keys = pocketKeys(pk);
+        if (keys.length > 0 && ui.pocketKeys.length > 0 && !keys[0].equals(ui.pocketKeys[0]) && java.util.Arrays.asList(ui.pocketKeys).contains(keys[0])) {
+            ui.swapFrom = ui.pocketKeys;
+            ui.pocketWas = ui.pocketList;
             ui.pocketSwapAt = h.now();
         }
-        ui.pocket0 = a;
-        ui.pocket1 = b;
+        ui.pocketKeys = keys;
+        ui.pocketList = pk;
     }
 
     /**
@@ -506,7 +513,7 @@ final class TabMap {
         float t = since >= 0 && since < SWAP_MS ? since / (float) SWAP_MS : 1f;
         float e = 1 - (1 - t) * (1 - t) * (1 - t); // eases out
         if (t < 1) ui.wake(h.now() + 16);
-        int[] sources = swapSources(new String[]{ui.swapFrom0, ui.swapFrom1}, new String[]{pocketKey(pockets.get(0)), pocketKey(pockets.get(1))});
+        int[] sources = swapSources(ui.swapFrom, new String[]{pocketKey(pockets.get(0)), pocketKey(pockets.get(1))});
         for (int i = 1; i >= 0; i--) { // the one in use drawn last, on top
             Json.J it = pockets.get(i);
             float toX = i == 0 ? right : left, toA = i == 0 ? 1f : DIM;

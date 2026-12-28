@@ -230,10 +230,12 @@ public final class Ui {
     public int batteryPct = -1, batteryTenthsC = -1;
 
     /**
-     * The first two pocket items as last drawn ("kind:id:color"), and when they
-     * last switched places (the drop button), for the Map strip's animation.
+     * The pocket items as last drawn ("kind:id:color", in Pockets.list order), as they were before the drop button last
+     * switched them, and when that was, for the switch animation.
      */
-    public String pocket0 = "", pocket1 = "", swapFrom0 = "", swapFrom1 = "";
+    public String[] pocketKeys = {}, swapFrom = {};
+    /** The pocket as last drawn, and as it was before the last switch (Pockets.list, T207). */
+    java.util.List<Json.J> pocketList = java.util.Collections.emptyList(), pocketWas = java.util.Collections.emptyList();
     public long pocketSwapAt = Long.MIN_VALUE;
     /** The same for the primary and the Schoolbag's second active (their item ids), for T66's switch animation. */
     public String active0 = "", active1 = "", activeFrom0 = "", activeFrom1 = "";
