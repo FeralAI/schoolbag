@@ -1192,10 +1192,13 @@ end
 -- pause menu"). So `pauseMenu` means paused for 3/4 s or more: the pause menu,
 -- but also boss intros and floor changes. The app only uses it to poll more slowly.
 -- `pauseScreen` (T89) is the pause menu as best the mod can tell: `pauseMenu` unless the
--- pause began with the game's own doing (a trapdoor or beam, a new floor, a boss room's intro).
+-- pause is the game's own doing (a trapdoor or beam, a new floor, a boss room's intro, a
+-- room that changes during it). Where the game may be fading out to another room, which
+-- can't be told from the menu until the room changes, it waits SLOW frames instead (T206).
 local signals = { pausedFrames = 0, mapAt = 0, mapHeld = false, PAUSE_MENU = 45, heartsDrawn = false, twinRowDrawn = false,
   LEVEL_GAP = 120, BOSS_GAP = 90, renderN = 0, roomAt = -1e9, levelAt = -1e9, roomBoss = false,
-  leaving = false, byGame = false, CHEST_GAP = 300, chestAt = -1e9, byChest = false }
+  leaving = false, byGame = false, CHEST_GAP = 300, chestAt = -1e9, byChest = false,
+  SLOW = 150, USE_GAP = 120, usedAt = -1e9, pausedAt = 0, slow = false }
 do
   local ACTION_MAP = enum(ButtonAction, "ACTION_MAP", 13)
   local function mapDown(ci)
@@ -1234,22 +1237,22 @@ do
     signals.restartQueued, signals.restartAt = false, nil
     signals.chestAt, signals.byChest = -1e9, false
     signals.intro = nil
+    signals.usedAt = -1e9
   end
   function signals.pauseMenu()
     return signals.pausedFrames >= signals.PAUSE_MENU
   end
 
-  -- T89: a room or floor change (MC_POST_NEW_ROOM, MC_POST_NEW_LEVEL). One into a boss room, or a new
-  -- floor, while already paused is the game's pause; an ordinary room change never is.
+  -- T89, T206: a room or floor change (MC_POST_NEW_ROOM, MC_POST_NEW_LEVEL). The pause menu can't
+  -- change rooms, so a pause during which either happens is the game's, however late it is known.
   function signals.gameEvent(newLevel)
+    if signals.pausedFrames > 0 then signals.byGame = true end
     if newLevel then
       signals.levelAt = signals.renderN
       signals.chestAt, signals.byChest = -1e9, false -- the chest's ending is over
-      if signals.pausedFrames > 0 then signals.byGame = true end
     else
       signals.roomAt = signals.renderN
       signals.roomBoss = try(function() return game:GetRoom():GetType() == K.ROOM_BOSS end) == true
-      if signals.roomBoss and signals.pausedFrames > 0 then signals.byGame = true end
       -- T205: the boss bars wait out a boss intro, which only a first visit to a boss room has
       signals.intro = nil
       if signals.roomBoss and try(function() return game:GetRoom():IsFirstVisit() end) ~= false then
@@ -1274,6 +1277,31 @@ do
     signals.chestAt = signals.renderN
   end
 
+  -- T206: an item, card or pill used: a teleport, a rewind or a full-screen book may follow.
+  function signals.used()
+    signals.usedAt = signals.renderN
+  end
+
+  -- T206: whether this pause may be the game on its way to another room or behind its own popup.
+  -- Ways out that fade are the stairs (a crawlspace, the Member Card's in a shop, whatever the
+  -- game makes of those) and the ladder back up from a room off the floor's grid. Asked once, when
+  -- a pause gets long enough to count, so the grid is rarely read.
+  local GRID_STAIRS = enum(GridEntityType, "GRID_STAIRS", 18)
+  local ROOM_SHOP = enum(RoomType, "ROOM_SHOP", 2)
+  local function mayBeFading()
+    if signals.pausedAt - signals.usedAt <= signals.USE_GAP then return true end
+    if (try(function() return game:GetLevel():GetCurrentRoomIndex() end) or 0) < 0 then return true end
+    return try(function()
+      local room = game:GetRoom()
+      if room:GetType() == ROOM_SHOP then return true end
+      for i = 0, room:GetGridSize() - 1 do
+        local grid = room:GetGridEntity(i)
+        if grid and grid:GetType() == GRID_STAIRS then return true end
+      end
+      return false
+    end) == true
+  end
+
   -- Every render frame. When a pause begins, decide whether the game started it.
   function signals.tick(paused)
     signals.renderN = signals.renderN + 1
@@ -1295,12 +1323,14 @@ do
     signals.pausedFrames = signals.pausedFrames + 1
     if signals.pausedFrames == 1 then
       local n = signals.renderN
+      signals.pausedAt, signals.slow = n, false
       signals.byChest = n - signals.chestAt <= signals.CHEST_GAP
       signals.byGame = signals.byChest
         or signals.leaving
         or n - signals.levelAt <= signals.LEVEL_GAP
         or (signals.roomBoss and n - signals.roomAt <= signals.BOSS_GAP)
     end
+    if signals.pausedFrames == signals.PAUSE_MENU and not signals.byGame then signals.slow = mayBeFading() end
   end
 
   -- REPENTOGON, when it is there, answers exactly; otherwise the rule above. Inert without it.
@@ -1314,7 +1344,8 @@ do
       return o == true
     end)
     if open ~= nil then return open end
-    return signals.pauseMenu() and not signals.byGame
+    if run.ended or signals.byGame then return false end -- ended: the game over or victory screen
+    return signals.pausedFrames >= (signals.slow and signals.SLOW or signals.PAUSE_MENU)
   end
 end
 
@@ -6330,6 +6361,12 @@ end)
     end
   end
 end)()
+
+-- T206: something used may be followed by a pause of the game's own.
+for _, cb in ipairs({ enum(ModCallbacks, "MC_USE_ITEM", 3), enum(ModCallbacks, "MC_USE_CARD", 5),
+  enum(ModCallbacks, "MC_USE_PILL", 10) }) do
+  mod:AddCallback(cb, function() signals.used() end)
+end
 
 -- The game also uses that spot for item, pill and card names.
 mod:AddCallback(ModCallbacks.MC_USE_PILL, function(_, effect, player, flags)

@@ -175,6 +175,63 @@ unpause()
 touch(10); pause()
 check(screen() == true, "another pickup doesn't count")
 
+-- T206: ways in and out of rooms that fade are not the pause menu
+local function len(n) W.paused = true; frames(n) end
+local function done() W.paused = false; frames(200) end
+local function refused() local st = post() return st == "409" and #cmds == 0 end
+local function fade(what)
+  len(100) -- the fade out, longer than the menu's 45 frames, before the room loads
+  check(screen() == false, what .. ": no pause screen while the old room fades")
+  check(refused(), what .. ": and POST /restart is refused")
+  fire(ModCallbacks.MC_POST_NEW_ROOM)
+  check(screen() == false, what .. ": none once the room has changed")
+  len(300)
+  check(screen() == false, what .. ": nor however long the load and fade in take")
+  done()
+end
+newRun(); reset(); frames(400)
+W.roomType = 2; fire(ModCallbacks.MC_POST_NEW_ROOM); frames(200)
+fade("the card shop, going down from a shop")
+W.roomType, W.roomIndex = 2, -13; fire(ModCallbacks.MC_POST_NEW_ROOM); frames(200)
+fade("the card shop, going back up")
+W.roomType, W.roomIndex = 16, -4; fire(ModCallbacks.MC_POST_NEW_ROOM); frames(200)
+fade("a crawlspace's ladder")
+W.roomType, W.roomIndex, W.ladder = 1, 45, true; fire(ModCallbacks.MC_POST_NEW_ROOM); frames(200)
+fade("a crawlspace's stairs")
+W.ladder = nil
+for _, use in ipairs({ "MC_USE_ITEM", "MC_USE_CARD", "MC_USE_PILL" }) do
+  fire(ModCallbacks[use], 1); frames(30); len(100)
+  check(screen() == false, use .. ": a long pause right after it is not the menu at once")
+  done()
+end
+newRun(); reset(); frames(400)
+len(100); fire(ModCallbacks.MC_POST_NEW_ROOM)
+check(screen() == false, "an ordinary room changing after the icon is up takes it down")
+done()
+-- a real pause still shows it, late where a fade was possible, at once elsewhere
+newRun(); reset(); frames(400)
+fire(ModCallbacks.MC_POST_NEW_ROOM); len(46)
+check(screen() == true, "right after entering an ordinary room: the menu as before")
+done()
+for _, where in ipairs({ { "a shop", 2, 45 }, { "a room off the grid", 1, -13 }, { "a room with stairs", 1, 45, true } }) do
+  W.roomType, W.roomIndex, W.ladder = where[2], where[3], where[4]; fire(ModCallbacks.MC_POST_NEW_ROOM)
+  len(149)
+  check(screen() == false, where[1] .. ": not yet at 149 frames")
+  len(1)
+  check(screen() == true, where[1] .. ": the menu at 150")
+  done()
+end
+W.roomType, W.roomIndex, W.ladder = 4, 45, nil
+fire(ModCallbacks.MC_USE_ITEM, 1); frames(121); len(46)
+check(screen() == true, "two seconds after a use: the menu as before")
+done()
+fire(ModCallbacks.MC_POST_GAME_END, true); len(300)
+check(screen() == false, "the game over screen is not the pause menu")
+done()
+newRun(); reset(); frames(400); len(46)
+check(screen() == true, "and the next run's pause menu is")
+done()
+
 reset()
 local st = json.decode(get("/state?hud=keep"))
 check(st.mod.canRestart == true, "state says the mod can restart")

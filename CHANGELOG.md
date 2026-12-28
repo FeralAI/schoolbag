@@ -21,6 +21,7 @@ Needs the Schoolbag mod 0.8.9 (Workshop).
 #### Fixed
 
 - Boss health bars now wait until the boss intro is over, instead of showing over the "VS" screen.
+- The Settings icon no longer flashes while the game fades between rooms, such as going into and out of the Member Card shop.
 
 ### Mod 0.8.8
 
