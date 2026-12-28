@@ -63,7 +63,7 @@ Tap anything you've picked up to read what it does and which item pools it comes
 Deal chances, stats and your next completion mark. When a stat changes, you see by how much.
 </td>
 <td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-draw.png" alt="The Map with a question mark circled in pencil between three rooms, and the word Bomb! with an arrow to it.">
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-draw.png" alt="The Map with a gap between three rooms circled in red, and the word Bomb! with an arrow to it.">
 <h3>Notes to self</h3>
 Draw on any page with the pencil, in any colour, and rub it out with the eraser. Handy for guessing where the secret room is.
 </td>

@@ -48,11 +48,11 @@ def person(kind, name, items, hearts, actives=(), trinkets=(), pockets=(), **sta
             "trinkets": trinkets, "pockets": pockets, "stats": {**base, **stats}}
 
 
-# Pencil strokes on the 1240 x 1080 screen: a "?" circled where three rooms meet, an arrow, and "Bomb!"
-NOTE = ("585,448 635,436 676,466 678,515 645,546 595,544 566,512 572,466 612,440;604,474 616,458 640,462 643,484 626,498 624,510;"
-        "623,526 625,529;730,290 712,345 682,405;682,405 680,375;682,405 708,393;590,250 590,190;590,190 625,195 622,218 590,220;"
-        "590,220 632,226 628,250 590,250;660,222 645,238 660,252 676,238 660,222;695,252 696,222;696,230 712,222 718,234 718,252;"
-        "718,232 734,222 742,234 741,252;766,190 764,252;764,236 780,224 794,238 780,252 765,248;820,188 817,232;816,249 818,252")
+# Pencil strokes on the 1240 x 1080 screen: "Bomb!", an arrow, and a circle where three rooms meet. Drawn large for the blocky lines.
+NOTE = ("400,311 400,185;400,185 474,195 467,244 400,248;400,248 488,260 480,311 400,311;547,252 516,286 547,315 581,286 547,252;"
+        "620,315 623,252;623,269 656,252 669,277 669,315;669,273 702,252 719,277 717,315;770,185 765,315;"
+        "765,282 799,256 828,286 799,315 768,307;883,181 877,273;875,309 879,315;760,335 718,385 668,440;668,440 670,392;668,440 714,424;"
+        "552,369 647,346 725,403 728,496 666,555 571,551 516,490 527,403 603,354")
 
 # A floor is drawn a letter a room: n plain, s shop, t treasure, b boss, q secret, u super secret, a arcade, c curse,
 # k sacrifice, m the mirror's room; a capital has been visited, @ is the room he's in (its type is `here`), = is the rest of a wide room.
@@ -89,7 +89,7 @@ SHOTS = {
         path=[(4, 3), (4, 4), (4, 5), (3, 5), (4, 5), (4, 4), (4, 3), (3, 3), (4, 3), (5, 3), (6, 3), (7, 3), (6, 3), (6, 4), (6, 5), (6, 4)],
         left={(6, 4): [CHEST, COIN, COIN], (4, 5): [HEART], (7, 3): [SLOTS, BLOOD], (3, 5): [PILL]},
         people=[person(8, "Lazarus", [214, 46, 25, 72], (8, 8, 2), [(97, 2)], [36], [{"card": 5}], luck=1)],
-        page=["map", "mapzoom=full", "draw=1", f"ink={NOTE}"]),
+        page=["map", "mapzoom=full", "draw=1", "color=C4262E", f"ink={NOTE}"]),
     "reveal": dict(  # Cain takes I can see forever!
         stage=2, stageType=1, backdrop=2, floor="Cellar II", seed="C4NT S33M", time=470, coins=9, bombs=2, keys=4, here=1, top=3,
         map=["........u....", "......@qn....", ".....sNNN....", ".......N.....", "......TNn....", "........b...."],
