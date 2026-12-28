@@ -32,7 +32,7 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T193 unproven: that the game finds its paper sheet from our file (words with no paper would mean it doesn't; the fallback wouldn't catch that). T192 unproven: whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- Sean: a fortune with mod 0.8.4 and app 0.8.1: solid enough, paper there, one swish (app 0.8.1).
+- Sean: a fortune with mod 0.8.4 and app 0.8.1: solid enough, paper there, one swish.
 - Sean: finish T191 on the Thor (two smelted at once, duplicates). Seen Dec 27: order right, also after quit and continue; held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: eternal heart test.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
