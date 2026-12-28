@@ -429,6 +429,7 @@ lua5.3 tests/check_banners.lua   # the banners and boss bar drawn in the HUD's p
 lua5.3 tests/check_fortunes.lua  # the fortune paper, and what brings it up
 lua5.3 tests/check_bag.lua       # tracking what goes into the Bag of Crafting
 lua5.3 tests/check_net.lua       # never blocking the game, keep-alive, UDP, timing
+lua5.3 tests/check_words.lua     # the app's words, the save data and the log never hold a run up
 lua5.3 tests/check_collection.lua  # reading the save's collection
 lua5.3 tests/check_twins.lua     # Jacob & Esau's corners drawn on the main screen
 lua5.3 tests/check_deals.lua     # the devil and angel deal chances
@@ -459,8 +460,9 @@ screen). That test page reads the mod twice a second, as the app does, so
 the game's HUD stays hidden, and shows the values worth checking. The mod only
 listens during a run, so on the menus the page says "No answer" (and a fresh
 load of it there just fails to connect). It also
-lists any **problems** (parts of the mod that failed) and the game calls that
-didn't answer, and its **Copy state** button copies all of it, with the full
+lists any **problems** (parts of the mod that failed), the game calls that
+didn't answer, and how long the run took to start and the longest the game
+has stalled, and its **Copy state** button copies all of it, with the full
 state, to paste into a chat or an issue. `/state` is the raw data. The game's
 `log.txt` also shows lines starting with `[Schoolbag]`.
 

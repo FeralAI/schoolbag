@@ -23,7 +23,7 @@ Needs the Schoolbag mod 0.8.5 (Workshop).
 
 #### Fixed
 
-- The game no longer freezes for long stretches at the start of a run.
+- The game no longer gets stuck reading the app’s words over and over, which could freeze it for minutes at the start of a run.
 - Starting or continuing a run does less work, especially when your save file can’t be found.
 
 ## 0.8.1
