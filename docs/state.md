@@ -1,10 +1,10 @@
 # State (Dec 27 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.189.
-- Mod: 0.8.2 (T189 to T191) on the Workshop (public), uploaded Dec 27. Main is 0.8.3 (T192, 07121d6), not uploaded.
+- App: 0.8.0 is the latest public release. Main is 0.8.1 (c05acb5), not released; test build 0.8.1-test.190 (df5f733, has the fortune words).
+- Mod: 0.8.3 (T189 to T192) on the Workshop (public), uploaded Dec 27 from f51633e.
 ## Just changed
-- T192, mod 0.8.3: the mod draws the game's fortune paper while the HUD is hidden (fortune machine, Fortune Cookie, Rules Card, "You feel blessed!"). Sean picked mock-up A, the game's exact look, measured from his Thor video. The line is a random one from the game's list (mods can't read the game's pick). The words are new in `schoolbag-art` `art/strings/` (cc040194), so it needs a new app build; test build 189 lacks them. Background: project doc `claude/Research - fortunes on the top screen (Dec 27).md`.
+- T192, mod 0.8.3: the mod draws the game's fortune paper while the HUD is hidden (fortune machine, Fortune Cookie, Rules Card, "You feel blessed!"). Sean picked mock-up A, the game's exact look, measured from his Thor video. The line is a random one from the game's list (mods can't read the game's pick). The words are new in `schoolbag-art` `art/strings/` (cc040194), so it needs test build 190 or later. Background: project doc `claude/Research - fortunes on the top screen (Dec 27).md`.
 - T191: smelted trinket order saved with the run; a held trinket is dropped from the smelted list unless the multiplier shows a smelted copy. `check.sh mod` 27 passed; not run on the Thor. How the held NO! got listed is not reproduced.
 - T190, T189 (issue #3): smelted trinkets show in My Stuff! (seen working Dec 27); Lucky Penny shows the Luck Up banner with the HUD hidden (its detection by the coin's "Collect" animation is unconfirmed on device).
 - T187, draw in colour: paint scrap, any-colour popup, blocky lines (Fine 18, Bold 30) with no pale edge. Mock-ups and stills: `schoolbag-art` `draw-colour-2026-12-26/`.
@@ -31,9 +31,9 @@ Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 - T192 unproven: spotting a machine's fortune (one step of its drop RNG) comes from a decompile of unknown version; whether the game plays the paper's swish itself with the HUD hidden; how it layers the Rules Card's banner and paper.
 - The Boss Rush wave count may be lost while the game's HUD is hidden (Thor check queued). With a panel open on My Stuff!, the curse or goal name may cover the scroll-down arrow (not rechecked since T178).
 ## Next
-- T192: `/prerelease`, then `/modupload` (mod 0.8.3 reaches every player; on app 0.8.0 only "You feel blessed!" shows). Then Sean's saved run beside a fortune machine: a fortune and a prize, HUD hidden.
+- T192: Sean's saved run beside a fortune machine: a fortune and a prize, HUD hidden, with mod 0.8.3 and test build 190. Players on app 0.8.0 only get "You feel blessed!" until 0.8.1 is released.
 - Sean: finish T191 on the Thor (order after quit and continue, two smelted at once, duplicates). Seen Dec 27: new smelts in order, held trinket not listed. Trinkets smelted before 0.8.2 keep the wrong order (expected).
 - Sean: check the Lucky Penny banner (T189).
-- Sean: eternal heart test; more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.189.
+- Sean: eternal heart test; more 0.8.1 changes; try T187 and T188 on the Thor with test build 0.8.1-test.190.
 - Still waiting from 0.8.0: `thor-queue.md`, T186 and T172 first.
 - Then 1.0: `ROADMAP.md`. 1.0 audit (Dec 21): nine proposals waiting on Sean (project doc `claude/Audit - 1.0 recommendations (Dec 21).md`).
