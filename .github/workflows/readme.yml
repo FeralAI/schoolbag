@@ -8,6 +8,11 @@ name: README pictures
 # left with holes; the run still fails, to say so.
 on:
   workflow_dispatch:
+    inputs:
+      banner_only:
+        description: Attach only the banner, leaving the release's other pictures alone
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,23 +36,32 @@ jobs:
           path: artrepo
 
       - name: Draw
+        env:
+          BANNER_ONLY: ${{ inputs.banner_only }}
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q lua5.3 lua-socket
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q pillow
           /tmp/venv/bin/python tools/readme_shots.py artrepo shots
           # every picture the README asks for is there
+          if [ "$BANNER_ONLY" = true ]; then test -s shots/schoolbag-banner.png; exit 0; fi
           for f in $(grep -o 'latest/download/schoolbag-[a-z]*\.png' README.md | sed 's#.*/##' | sort -u); do test -s "shots/$f"; done
 
       - name: Attach to the latest release
+        env:
+          BANNER_ONLY: ${{ inputs.banner_only }}
         run: |
           TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
-          gh release upload "$TAG" shots/schoolbag-*.png --clobber
+          if [ "$BANNER_ONLY" = true ]; then
+            gh release upload "$TAG" shots/schoolbag-banner.png --clobber
+          else
+            gh release upload "$TAG" shots/schoolbag-*.png --clobber
+          fi
 
       - name: Borrow the last ones instead
-        if: failure()
+        if: failure() && !inputs.banner_only
         run: |
           TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
-          LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases" -q '[.[] | select(any(.assets[]; .name == "schoolbag-hero.png"))][0].tag_name // empty')
+          LAST=$(gh api "repos/$GITHUB_REPOSITORY/releases" -q '[.[] | select(any(.assets[]; .name == "schoolbag-banner.png"))][0].tag_name // empty')
           if [ -z "$LAST" ] || [ "$LAST" = "$TAG" ]; then exit 0; fi
           gh release download "$LAST" -p 'schoolbag-*.png' -D old
           gh release upload "$TAG" old/schoolbag-*.png --clobber

@@ -3,10 +3,10 @@
 
     python3 tools/readme_shots.py <schoolbag-art checkout> <out folder>
 
-schoolbag-hero.png is the title screen over the app's between-runs page, on a
-handheld, and schoolbag-run.png is both screens in a run (readme_room.py draws
-the top one). schoolbag-planetarium.png is a real screenshot, copied from the art
-repo's readme/ folder. The others are the bottom screen at a moment of a made-up run. Each
+schoolbag-banner.png is the top of the page: a title card on the game's
+parchment beside a handheld showing a real screenshot (the art repo's
+readme/schoolbag-planetarium.png, also copied out as it is). The others are the
+bottom screen at a moment of a made-up run. Each
 moment is one entry in SHOTS: readme_moment.lua plays it through the real mod,
 and the app's own renderer (app/dev/Render.java) draws the state that comes out.
 
@@ -26,12 +26,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
-import readme_room
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 TOP, BOTTOM = (156, 112, 1328, 747), (444, 1092, 752, 655)  # the screens in readme_handheld.png: x, y, w, h
+SHOT_TOP, SHOT_BOTTOM = (0, 0, 1920, 1080), (340, 1088, 1580, 2168)  # and in the real screenshot: left, top, right, bottom
+INK = (55, 43, 45, 255)
 MARKS = "momsHeart isaac satan blueBaby lamb bossRush hush megaSatan delirium mother beast greed"
 CHEST, COIN, HEART, BATTERY, PILL = ({"v": v, "s": s} for v, s in ((60, 1), (20, 1), (10, 1), (90, 1), (70, 5)))
 SLOTS, BLOOD, BEGGAR = {"slot": 1}, {"slot": 2}, {"slot": 4}
@@ -58,13 +58,6 @@ NOTE = ("400,311 400,185;400,185 474,195 467,244 400,248;400,248 488,260 480,311
 # k sacrifice, m the mirror's room; a capital has been visited, @ is the room he's in (its type is `here`), = is the rest of a wide room.
 # `top` is the first row's place on the game's 13 x 13 grid; `hidden` rooms are there but not on the map yet.
 SHOTS = {
-    "run": dict(  # both screens: Eve has just picked up Petrified Poop
-        stage=2, stageType=5, backdrop=45, floor="Dross II", seed="EVE5 M1RR", time=613, coins=17, bombs=2, keys=0, deal=0.28, here=1, top=3,
-        map=["....TN.......", ".....N@n.....", "...sNN.......", ".....N.......", "....MNn......", "......b......"], hidden=[(6, 8)],
-        path=[(5, 6), (5, 7), (4, 7), (5, 7), (5, 6), (5, 5), (4, 5), (5, 5), (5, 4), (5, 3), (4, 3), (5, 3), (5, 4), (6, 4)],
-        left={(5, 7): [CHEST], (4, 5): [BEGGAR], (5, 3): [PILL]},
-        people=[person(5, "Eve", [122, 117, 142, 25, 46, 28], (6, 5, 6, 1), [(126, 0)], [], [{"card": 9}], speed=1.53, luck=1)],
-        event={"kind": "hold", "trinket": 2}, page=["map"]),
     "map": dict(  # Isaac has just picked up Curved Horn
         stage=3, stageType=0, backdrop=4, floor="Caves I", seed="T3RS B4GS", time=701, coins=12, bombs=3, keys=0, deal=0.26, here=1, top=3,
         map=[".........b...", ".....T@n=n...", ".....qN......", "...nSNNNn....", "......N......", "......n......"],
@@ -108,11 +101,6 @@ SHOTS = {
         map=[".t....t......", ".n=...n..s...", "..n...n..n.k.", "..nnn.@nnnn=.", "..c.nnn.a.n..", "......n...b..", "......n...b.."],
         people=[person(6, "Samson", [157, 25, 54, 14, 21, 28], (8, 8, 2), [(65, 3)], [1], [{"card": 4}])],
         event={"kind": "floor"}, page=["map", "mapzoom=full"]),
-    "twins": dict(
-        stage=8, stageType=1, backdrop=11, floor="Utero II", seed="TW1N TW1N", time=2205, coins=42, bombs=7, keys=5, here=1, top=4,
-        map=["......N......", "....nN@n.....", "......N......"], path=[(6, 6), (6, 5), (6, 4), (6, 5), (5, 5), (6, 5)], identified=[3], pillEffects={"3": 16},
-        people=[person(19, "Jacob", [1, 27, 48, 14, 142, 21], (6, 5, 2), [(105, 4)], [35], [{"card": 6}]),
-                person(20, "Esau", [7, 46, 28, 118, 22, 51], (4, 4, 3), [(35, 4)], [42], [{"pill": 3}])], page=["items"]),
 }
 TYPES = {"n": 1, "s": 2, "t": 4, "b": 5, "q": 7, "u": 8, "a": 9, "c": 10, "k": 13, "m": 1}
 
@@ -214,15 +202,42 @@ def handheld(above, below):
     return im
 
 
-def title_screen(art_repo):
-    """The game's title screen: its 480 points wide art (pieces and places from titlemenu.anm2), the middle 426.67 showing."""
-    menu = art_repo / "extraction/gfx/ui/main menu"
-    sheet, logo = (Image.open(menu / f).convert("RGBA") for f in ("titlemenu.png", "logo.png"))
-    im = sheet.crop((0, 0, 480, 272))
-    im.alpha_composite(sheet.crop((0, 384, 156, 540)), (153, 86))   # the drawing and "Press start"
-    im.alpha_composite(logo.crop((0, 160, 480, 320)))                 # the logo's shadow, then the logo
-    im.alpha_composite(logo.crop((0, 0, 480, 160)))
-    return im.resize((3840, 2176), Image.NEAREST).crop((0, 8, 3840, 2168)).convert("RGB")
+def lettering(card, art_repo, centre, text, k):
+    """Text in the game's Team Meat font, hard-edged, k times its size, centred."""
+    font = ImageFont.truetype(str(art_repo / "art/fonts/isaac-teammeat20.ttf"), 20)
+    left, top, right, bottom = font.getbbox(text)
+    mask = Image.new("1", (right - left + 2, bottom - top + 2), 0)
+    ImageDraw.Draw(mask).text((1 - left, 1 - top), text, font=font, fill=1)
+    mask = mask.convert("L").resize((mask.width * k, mask.height * k), Image.NEAREST)
+    card.paste(INK, (centre[0] - mask.width // 2, centre[1] - mask.height // 2), mask)
+
+
+def banner(art_repo):
+    """The top of the page: the app's doodle, name and line on the parchment, beside the handheld."""
+    size = (1760, 760)
+    card = Image.new("RGBA", size, (0, 0, 0, 0))
+    round_ = Image.new("L", size, 0)
+    ImageDraw.Draw(round_).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), 36, fill=255)
+    card.paste((207, 195, 189, 255), (0, 0), round_)
+    paper = Image.open(art_repo / "art/sheets/paper3ds.png").convert("RGBA")
+    card.alpha_composite(paper.crop(paper.getbbox()).resize((940, 660), Image.NEAREST), (50, 50))
+    # the app icon's dark lines, in ink
+    icon = Image.new("RGBA", (190, 190), "white")
+    icon.alpha_composite(Image.open(ROOT / "docs/readme/icon.png").convert("RGBA").resize(icon.size, Image.LANCZOS))
+    card.paste(INK, (425, 110), ImageChops.invert(icon.convert("L").point(lambda v: 255 if v > 130 else 0)))
+    # "SCHOOLBAG", lettered in the game's menu words
+    word = Image.open(art_repo / "art/sheets/menuwords.png").convert("RGBA").crop((59, 54, 166, 71))
+    word = word.crop(word.getbbox())
+    word = word.resize((word.width * 8, word.height * 8), Image.NEAREST)
+    card.alpha_composite(word, (520 - word.width // 2, 335))
+    lettering(card, art_repo, (520, 540), "Isaac on two screens.", 3)
+    lettering(card, art_repo, (520, 625), "Your stuff below. The game on top.", 2)
+    real = Image.open(art_repo / "readme/schoolbag-planetarium.png").convert("RGB")
+    held = handheld(real.crop(SHOT_TOP), real.crop(SHOT_BOTTOM))
+    held = held.crop(held.getbbox())
+    held = held.resize((int(held.width * 736 / held.height), 736), Image.LANCZOS)
+    card.alpha_composite(held, (1030 + (700 - held.width) // 2, 12))
+    return card
 
 
 def main():
@@ -238,10 +253,8 @@ def main():
             (tmp / "spec.json").write_text(spec(shot, data, words))
             subprocess.run(["lua5.3", "tools/readme_moment.lua", str(tmp / "spec.json"), str(tmp / "state.json"), str(tmp / "calls.json")], cwd=ROOT, check=True, timeout=120)
             below = page(art_repo, tmp, tmp / "state.json", shot["page"])
-            picture = handheld(readme_room.top_screen(art_repo, tmp / "calls.json"), below) if name == "run" else framed(below)
-            picture.save(out / f"schoolbag-{name}.png")
-        between = page(art_repo, tmp, "-", ["-", "-", "welcome=between", "pic=dr38", "seed=1", "t=1000"])
-        handheld(title_screen(art_repo), between).save(out / "schoolbag-hero.png")
+            framed(below).save(out / f"schoolbag-{name}.png")
+    banner(art_repo).save(out / "schoolbag-banner.png")
     shutil.copy(art_repo / "readme/schoolbag-planetarium.png", out)
 
 
