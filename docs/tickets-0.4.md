@@ -1182,7 +1182,7 @@ GitHub issue #3 (MrTevan), Sean Dec 27: with the HUD hidden, picking up a Lucky 
 - `docs/thor-queue.md`: replace the Issue #3 eternal heart line with a check for mod 0.8.6 (HUD hidden, white on the right half of the last red heart, nothing sticking out; also with that heart full).
 - Do **not** commit, push or upload.
 
-### T197 Mod 0.8.7: eternal heart with no red or bone containers `built` (Dec 28; builder, Sonnet medium; mod, tests, docs)
+### T197 Mod 0.8.7: eternal heart with no red or bone containers `built` (Dec 28; soul hearts only passed on the Thor Dec 29; builder, Sonnet medium; mod, tests, docs)
 
 **Evidence** (Sean on the Thor, Dec 28, mod 0.8.5): with only soul hearts and one eternal heart, the game's HUD shows the eternal half on the **right side of the first soul heart**. Schoolbag draws nothing. `heartRow` in `main.lua` only marks an entry in `redSlots`, so with none the eternal heart is dropped. 0.8.6 (T196) changed only the drawing, not this.
 
@@ -1305,7 +1305,7 @@ Sean, Dec 28: going into the Member Card shop (the gold card; down from a shop a
 
 Picks were made from mock-ups in `schoolbag-art` `tools/mockups/3dsplus/` (folders end `-2026-12-28`). Each ticket: `tools/check.sh app` passes, look at a `Render` still (hearts left out), CHANGELOG bullet under `## 0.9.0` in player words. Version (Sean, Dec 28): app 0.8.3 is not released on its own; it ships inside 0.9.0. The first of these raises `versionName` to 0.9.0 (`versionCode` with it) and, in `CHANGELOG.md`, moves the `### App` Lucky Penny bullet out of `## 0.8.3` into `## 0.9.0`, leaving `## 0.8.3` as the mod's releases only, its "Needs" line unchanged. No release without his word.
 
-### T207 App: pocket actives in the pocket spot, row under `built` (builder, Sonnet high; app, dev checks, docs)
+### T207 App: pocket actives in the pocket spot, row under `built` (two held passed on the Thor Dec 29; builder, Sonnet high; app, dev checks, docs)
 The pocket active sat above the trinkets (T160) and nothing showed whether it or a pill or card was in use. Final design (Sean, Dec 28; mock-ups `pocket-mirror-2026-12-28/`, stills `t207-pocket-actives-2026-12-28/`):
 - Order: `docs/spec-hud-gaps.md` item 4: `core/Pockets.list(player)` walks pocket slots 0 to 3, using the `pockets[]` entry with that `slot`, else the next active from `actives[]` slots 2 then 3. App only. The T160 spot is gone. The order still needs a Thor check.
 - **Only with a pocket active or the Dice Bag die** does anything below apply. Without either, everything is as before: position (right 1218, top 22), title, the tilted second pill or card and where the passive icons start.
@@ -1318,7 +1318,7 @@ The pocket active sat above the trinkets (T160) and nothing showed whether it or
 - Checks: `app/dev/PocketsCheck.java` (order for each mix, sizes, corners, row, passive top) and `SwapCheck` (switches with a pocket active).
 - Thor (`docs/thor-queue.md`): as Tainted Magdalene with a pill, both screens match; press Drop, they still match.
 
-### T208 App: a stat change takes over the time line `built` (builder, Sonnet medium; app, docs)
+### T208 App: a stat change takes over the time line `built` (passed on the Thor Dec 29, design still open; builder, Sonnet medium; app, docs)
 - When damage, speed, tears, range, shot speed or luck changes, the time line under the sheet shows icon + signed change (`+1.00`) for about 2.5 s with a short fade, then the time returns. Stat icons are the Notes tab's (`stat_*` regions); changes are already tracked in `core/Chances.java` (`track`, `ui.changes`).
 - One change: 4x, centred on the sheet, clock font. Several: side by side (icon gap 3×zoom, between stats 14×zoom); if the line is wider than 700 px drop to 3x. More than three: three, then the rest.
 - Up in the clock's ink `#463A38`, down `#8E2A22`. Nothing near the sheet's edges. Mock-up: `stat-time-line-2026-12-28/` (B).
@@ -1357,7 +1357,7 @@ Sean, Dec 28, playtest of 0.9.0 test.200: the draw icon should be uncoloured by 
 - `core/Hud.drawEraseIcons`, `core/Ink`, `core/Palette`. `Render`'s `color=` counts as a pick.
 - Acceptance: a dev check for unpicked, picked black, picked red, and picker closed without a choice; stills (hearts left out) of unpicked and picked black; `tools/check.sh app` passes; CHANGELOG under `## 0.9.0` in player words (adjust T210's crayon bullet so it stays true); a `docs/thor-queue.md` line. Don't commit or push.
 
-### T213 App: stat notification shows the new total, two at a time, with the game's timing `built` (builder, Sonnet medium; app, dev checks, docs)
+### T213 App: stat notification shows the new total, two at a time, with the game's timing `built` (passed on the Thor Dec 29, design still open; builder, Sonnet medium; app, dev checks, docs)
 Sean, Dec 28, after T208 on test.200: changes must last longer and be easier to notice. Picked mock-up C, two at most: `../schoolbag-art/tools/mockups/3dsplus/stat-notice-2026-12-28/` (`out/stat-notice-C-two.png`, `out/stat-notice-flow.gif`; patch `scripts/mockup.diff`, `totals()` with `-Dmock=C`). Match its sizes and places; write it cleanly, don't paste the patch.
 - Each entry: stat icon, new total (`%.2f`, white), signed change (green `3FD435` up, red `FF3B30` down), clock font, black `101010` one-font-pixel outline (tint 0 means "no tint"), icons outlined too. Colours go in `Style`.
 - At most two at once; more wait their turn (today three). Notice text is never larger than the time line's 4x (Sean, Dec 28). Zooms: one entry 4x total, 3x change; two entries 4x total, 2x change, gap 6x zoom; shrink a step while wider than 790 px (3x totals use 2x change). Nothing touches the parchment's edges, including two two-digit totals (range).
