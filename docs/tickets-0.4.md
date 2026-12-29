@@ -1348,7 +1348,7 @@ Sean's picks, Dec 28, after T209. Mock-ups: `../schoolbag-art/tools/mockups/3dsp
 
 - T211 README redesign `done` (full text: docs/tickets-0.4-archive.md)
 
-### T212 App: draw icon stays the plain pencil until a colour is picked `built` (builder, Sonnet medium; app, dev checks, docs)
+### T212 App: draw icon stays the plain pencil until a colour is picked `built` (passed on the Thor Dec 29; builder, Sonnet medium; app, dev checks, docs)
 Sean, Dec 28, playtest of 0.9.0 test.200: the draw icon should be uncoloured by default, as before T210, even though drawing starts black. Only picking a colour in the picker (black included) changes it.
 - Until a pick: the draw icon is the original art, as before T209 (`draw_pencil3ds`; with the eraser selected `draw_pencil3ds_dark`, or the dimmed lit one without that art). No crayon shape, no coloured tip.
 - After a pick (a crayon preset, lifting from the square, tapping the colour bar, or the hue strip if it changes the chosen colour): the T210 crayon in that colour, black included. Dim crayon with the eraser, as now.

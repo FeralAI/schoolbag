@@ -9,8 +9,7 @@ Before testing: mod 0.8.9 loaded (untick and re-tick it in GameNative's Manage W
 - [ ] T208 and T213, what's left (the notice itself passed Dec 29): start a run, continue one and switch character (Tainted Lazarus): no notice (note any that appears in the first second). Jacob and Esau: Jacob's only. In Greed it shows in the empty spot. Long press still works while it shows. Note any stat that changes so often the time rarely shows.
 - [ ] T209 and T210, picker: in draw mode tap Rainbow Baby: the page fades out and the picker fades in; tap him again and it reverses. Drag the hue strip (stays open), lift off the square, tap the colour bar or tap a crayon (picks and closes), tap outside (closes, no mark). Are the five crayons and the strip easy to hit? Try the Map and the waiting page, and with a large active held (it should not be covered).
 - [ ] T210, paused: in draw mode pause the game: the Baby stands where the Gamekid would and opens the picker; turn draw mode off and the Gamekid returns. Passive icons stay clear of the Baby.
-- [ ] T210, lines and icon: draw Fine and Bold by finger (weights right? any lag on a long scribble?), undo, then check Map strokes stay with their rooms. The crayon icon shows the colour (black too) and dims with the eraser.
-- [ ] T212: after an app restart the draw icon is the plain pencil, also while drawing and after opening and closing the picker; once any colour is picked (black too) it is the crayon in that colour, dim with the eraser.
+- [ ] T210, lines and icon: draw Fine and Bold by finger (weights right? any lag on a long scribble?), undo, then check Map strokes stay with their rooms. The crayon icon dims with the eraser (that it shows the picked colour, black too, passed Dec 29).
 - [ ] Greed header: in Greed and Greedier neither the mode's text nor "Wave x/y" shows at the top, and the passive icon shows the mode.
 
 ## Mod 0.8.9 (boss bars and the intro, Settings icon; uploaded Dec 28)
