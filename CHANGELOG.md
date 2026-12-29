@@ -12,14 +12,14 @@ Needs the Schoolbag mod 0.8.9 (Workshop).
 
 #### Added
 
-- When damage, speed, tears, range, shot speed or luck changes, the change shows for a moment where the time is.
+- When damage, speed, tears, range, shot speed or luck changes, the new total and the change show briefly where the time is.
 
 #### Changed
 
 - Pocket actives now sit in the top right corner with your pills and cards, with the one in use shown large.
 - While drawing, Rainbow Baby replaces the paint scrap, taking the Settings icon’s place in the pause menu, and opens the colour picker.
 - The picker is doodled on the parchment, with a hue strip, shade square, current colour and five crayons; picking a colour closes it.
-- The pencil icon is now a crayon with a rounded tip in your chosen colour.
+- Once you pick a colour, black included, the pencil icon becomes a crayon with a rounded tip in that colour.
 - Fine and Bold lines are much thinner than before.
 - Greed Mode no longer shows its name or wave number in the header; the icon at the side still shows the mode.
 

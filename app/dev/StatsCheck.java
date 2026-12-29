@@ -45,6 +45,8 @@ public final class StatsCheck {
         final List<Object[]> sprites = new ArrayList<>();   // region, x, y, zoom
         final List<Frame> frames = new ArrayList<>();
         final List<float[]> pencil = new ArrayList<>();     // x, y, w, h
+        final List<float[]> glyphs = new ArrayList<>();     // T213: tinted lettering: x, y, width, zoom, rgb, alpha
+        float group = 1;                                    // the last group's opacity
         boolean noSheet;
 
         Rec(File art) throws Exception { super(art); }
@@ -61,10 +63,14 @@ public final class StatsCheck {
         @Override public void spritePart(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha) {
             if (region.equals(Chances.SHEET)) frames.add(new Frame(sx, sy, x, y, zoom, alpha));
         }
+        @Override public void spritePartTint(String region, int sx, int sy, int sw, int sh, float x, float y, float zoom, float alpha, int rgb) {
+            glyphs.add(new float[]{x, y, sw * zoom, zoom, rgb, alpha});
+        }
+        @Override public void group(float alpha) { group = alpha; }
         @Override public void rect(float x, float y, float w, float h, int argb) {
             if (argb == Chances.PENCIL) pencil.add(new float[]{x, y, w, h});
         }
-        void clear() { texts.clear(); sprites.clear(); frames.clear(); pencil.clear(); }
+        void clear() { texts.clear(); sprites.clear(); frames.clear(); pencil.clear(); glyphs.clear(); group = 1; }
 
         /** The change numbers: the ones in a rise's or a fall's colour. */
         List<Text> changes() {
@@ -250,6 +256,7 @@ public final class StatsCheck {
         ok(c.size() == 3 && near(c.get(0).x + rec.width(Face.NUMBER, 39, "+5%") / 2, 346) && near(c.get(0).baseline, Face.NUMBER.baseline(434 - 20 - 3, 39, 39)), "a chance's change under its percent");
         ok(c.size() == 3 && near(c.get(1).x, 541) && near(c.get(2).x, 541) && c.get(2).size == 39 && (c.get(1).color & 0xFFFFFF) != (c.get(2).color & 0xFFFFFF), "a stat's beside its marks, rise and fall in their colours");
         ok(rec.frames.size() == 12, "one player's marks stay beside the number: " + rec.frames.size());
+        draw(u, with(st, "{\"devil\":0.38,\"angel\":0.33,\"planetarium\":0.21}"), 2180);   // past the time line notice's drop (T213)
         ok(u.wakeAt == 4000, "asks to be drawn when the fade starts: " + u.wakeAt);
         Json.J now = with(st, "{\"devil\":0.38,\"angel\":0.33,\"planetarium\":0.21}");
         draw(u, now, 4250);
@@ -335,10 +342,13 @@ public final class StatsCheck {
         }
     }
 
-    /** The stat icons on the time line: "region@x,zoom" for each. */
+    /** The stat icons on the time line: "region@x,zoom" for each (each drawn four times for its outline, then itself). */
     private static List<String> line() {
         List<String> v = new ArrayList<>();
-        for (Object[] o : rec.sprites) if (((String) o[0]).startsWith("stat") && (Float) o[2] > 900) v.add(o[0] + "@" + Math.round((Float) o[1]) + "," + Math.round((Float) o[3]));
+        int n = 0;
+        for (Object[] o : rec.sprites)
+            if (((String) o[0]).startsWith("stat") && (Float) o[2] > 900 && ++n % 5 == 0)
+                v.add(o[0] + "@" + Math.round((Float) o[1]) + "," + Math.round((Float) o[3]));
         return v;
     }
 
@@ -348,36 +358,82 @@ public final class StatsCheck {
         return b.toString().trim();
     }
 
-    /** T208: the time line's stat changes. */
+    /** The lettering zooms in one colour. */
+    private static String zooms(int color) {
+        java.util.TreeSet<Integer> z = new java.util.TreeSet<>();
+        for (float[] g : rec.glyphs) if ((int) g[4] == (color & 0xFFFFFF)) z.add((int) g[3]);
+        return z.toString();
+    }
+
+    /** The first stat icon's top on the time line. */
+    private static float iconY() {
+        for (Object[] o : rec.sprites) if (((String) o[0]).startsWith("stat") && (Float) o[2] > 900) return (Float) o[2];
+        return -1;
+    }
+
+    /** The time's opacity, or -1 while it isn't drawn. */
+    private static float clock() {
+        for (float[] g : rec.glyphs) if ((int) g[4] == (Style.CLOCK_INK & 0xFFFFFF)) return g[5];
+        return -1;
+    }
+
+    /** T208, T213: the time line's stat changes. */
     private static void notice() throws Exception {
         Ui u = ui("map");
         draw(u, with(mock(), CH), 1000);
-        ok(line().isEmpty() && u.timeArea == Hud.TIME_AREA, "time line: no notice on a run's first read");
+        ok(line().isEmpty() && u.timeArea == Hud.TIME_AREA && clock() == 1, "time line: no notice on a run's first read");
         double[] st = mock();
         st[2] = 10.8;
         Json.J s = with(st, "{\"devil\":0.5,\"angel\":0.33,\"planetarium\":0.21}");
         draw(u, s, 2000);
-        ok(names().equals("damage") && line().get(0).endsWith(",4") && u.timeArea == Hud.TIME_AREA, "one change at 4x, no chance, long press kept: " + line());
-        draw(u, s, 4600);
-        ok(line().isEmpty(), "the time is back after 2.5 s");
+        ok(names().equals("damage") && line().get(0).endsWith(",4") && u.timeArea == Hud.TIME_AREA && clock() == -1, "one change, no chance, long press kept: " + line());
+        ok(zooms(Style.NOTICE_TOTAL).equals("[4]") && zooms(Style.NOTICE_UP).equals("[3]") && zooms(Style.NOTICE_DOWN).equals("[]"),
+                "one: total 4x, green change 3x: " + zooms(Style.NOTICE_TOTAL) + zooms(Style.NOTICE_UP));
+        float lifted = iconY();
+        ok(u.wakeAt == 2180, "a frame asked for when it drops: " + u.wakeAt);
+        draw(u, s, 2180);
+        ok(iconY() == lifted + 8 && line().get(0).endsWith(",4"), "8 px high for 180 ms, then down, the same size");
+        draw(u, s, 6000);
+        ok(!line().isEmpty() && rec.group == 1, "solid for 4 s");
+        draw(u, s, 6400);
+        ok(Math.abs(rec.group - 0.5f) < 0.01f, "half faded at 4.4 s: " + rec.group);
+        draw(u, s, 6800);
+        ok(line().isEmpty() && clock() == 0 && u.wakeAt < Long.MAX_VALUE, "gone at 4.8 s, the time starting back: " + clock());
+        draw(u, s, 6950);
+        ok(Math.abs(clock() - 0.5f) < 0.01f, "the time half back: " + clock());
+        draw(u, s, 7100);
+        ok(clock() == 1, "and back after 0.3 s");
+
         st[2] = 11.8; st[1] = 3.91; st[0] = 0.9; st[5] = 1;
         s = with(st, CH);
-        draw(u, s, 5000);
-        ok(names().equals("speed tears damage") && line().get(0).endsWith(",3"), "four at once: three, at 3x: " + line());
-        draw(u, s, 7600);
-        ok(names().equals("luck"), "then the rest: " + names());
-        draw(u, s, 10200);
+        draw(u, s, 8000);
+        ok(names().equals("speed tears") && line().get(0).endsWith(",4") && zooms(Style.NOTICE_TOTAL).equals("[4]") && zooms(Style.NOTICE_UP).equals("[2]"),
+                "four at once: two, total 4x and change 2x: " + line() + zooms(Style.NOTICE_UP));
+        lifted = iconY();
+        draw(u, s, 8180);
+        ok(iconY() == lifted + 8, "two drop from 8 px high too");
+        draw(u, s, 12800);
+        ok(names().equals("damage luck"), "then the next two: " + names());
+        draw(u, s, 17600);
         ok(line().isEmpty(), "and the time again");
+
+        // a newer change restarts the time; the total is the value now, also after waiting
         st[2] = 12;
-        draw(u, with(st, CH), 11000);
+        draw(u, with(st, CH), 20000);
+        st[2] = 13;
+        draw(u, with(st, CH), 23000);
+        draw(u, with(st, CH), 27000);
+        ok(names().equals("damage") && rec.group == 1, "restarted by a newer change");
+        st[2] = 14;
+        draw(u, with(st, CH), 30000);
         Json.J other = with(mock(), CH);
         set(other.get("players").at(0), "type", 4.0);
-        draw(u, other, 11100);
-        ok(line().isEmpty(), "a change of character drops the notice");
+        draw(u, other, 30100);
+        ok(line().isEmpty() && clock() == 1, "a change of character drops the notice");
         // continue: the run goes away and comes back with other values
-        draw(u, null, 12000);
-        draw(u, with(st, CH), 20000);
-        draw(u, with(st, CH), 25000);
+        draw(u, null, 31000);
+        draw(u, with(st, CH), 40000);
+        draw(u, with(st, CH), 45000);
         ok(line().isEmpty(), "none on a continue: " + names());
 
         // Jacob & Esau: Jacob's only
@@ -396,28 +452,34 @@ public final class StatsCheck {
         Json.J gs = with(mock(), CH);
         set(gs.get("run"), "difficulty", 2.0);
         draw(g, gs, 1000);
-        set(gs.get("players").at(0).get("stats"), "damage", 11.0);
+        set(gs.get("players").at(0).get("stats"), "damage", 3.0);
         draw(g, gs, 2000);
-        ok(names().equals("damage"), "a notice in Greed: " + names());
+        ok(names().equals("damage") && zooms(Style.NOTICE_DOWN).equals("[3]") && zooms(Style.NOTICE_UP).equals("[]"), "a fall in red, in Greed too: " + names());
         set(gs.get("floor"), "curses", 1.0);
         g.openCurseInfo(0);
         draw(g, gs, 2100);
         ok(g.infoOpen() && line().isEmpty(), "none while the Map's info line is up: " + names());
 
-        // a three-change line stays inside 700 px
+        // two wide entries: two-digit totals and changes stay on the parchment, outlines included
         BitmapFont f = BitmapFont.parse(rec.bytes("data/clockfont.fnt"), "clockfont");
         String[] keys = {"speed", "tears", "damage", "range", "shotSpeed", "luck"};
+        boolean fits = true;
         float widest = 0;
-        for (int a = 0; a < 4; a++)
-            for (int big = 0; big < 3; big++) {   // one of them in double figures, the others under 10
-                Map<String, Double> three = new java.util.LinkedHashMap<>();
-                for (int k = 0; k < 3; k++) three.put(keys[a + k], k == big ? -8888.0 : -888.0);
-                widest = Math.max(widest, TimeNotice.width(rec, f, three, TimeNotice.zoom(rec, f, three)));
+        for (String a : keys)
+            for (String b : keys) {
+                if (a.equals(b)) continue;
+                for (double change : new double[]{150, -8888}) {
+                    Map<String, Double> two = new java.util.LinkedHashMap<>(), totals = new java.util.HashMap<>();
+                    two.put(a, change); two.put(b, change);
+                    totals.put(a, 2375.0); totals.put(b, a.equals("luck") ? -8888.0 : 8888.0);
+                    int z = TimeNotice.zoom(rec, f, two, totals);
+                    float w = TimeNotice.width(rec, f, two, totals, z);
+                    widest = Math.max(widest, w);
+                    float left = (Hud.SHEET_LEFT + Hud.SHEET_RIGHT - w) / 2 - z, right = (Hud.SHEET_LEFT + Hud.SHEET_RIGHT + w) / 2 + z;
+                    fits &= w <= TimeNotice.MAX_W && left > Hud.SHEET_LEFT && right < Hud.SHEET_RIGHT && z >= 3;
+                }
             }
-        ok(widest <= TimeNotice.MAX_W, "three changes, one of them -88.88, are no wider than 700: " + widest);
-        Map<String, Double> all = new java.util.LinkedHashMap<>();
-        for (int k = 0; k < 3; k++) all.put(keys[k], -8888.0);
-        System.out.println("  note three changes all of -88.88: " + TimeNotice.width(rec, f, all, TimeNotice.zoom(rec, f, all)));
+        ok(fits, "two wide entries are no wider than 790 and inside the parchment: " + widest);
     }
 
     private static void settings() throws Exception {

@@ -362,6 +362,8 @@ public final class Ink {
 
     /** The colour new lines are drawn in, and the picker's hue (0 to 11) and cell. */
     public int color = Style.INK_1;
+    /** T212: a colour has been picked, black included; until then the draw icon is the plain pencil. */
+    public boolean picked;
     int hue = 1, cellI = 15, cellJ = 2;
     /** The popup is open, on this layer key; Rainbow Baby was drawn by the last frame (so he keeps his touches). */
     boolean popup, babyShown;
@@ -418,7 +420,9 @@ public final class Ink {
         if (picking == Palette.HUE) hue = Palette.hueAt(x);
         else if (picking == Palette.SQUARE) { cellI = Palette.cellI(x); cellJ = Palette.cellJ(y); }
         else { on = picking == Palette.BAR ? Palette.part(x, y) == Palette.BAR : Palette.crayonAt(x, y) == crayon; return; }
-        color = Palette.cell(hue, cellI, cellJ);
+        int c = Palette.cell(hue, cellI, cellJ);
+        if (picking == Palette.SQUARE || c != color) picked = true;   // T212
+        color = c;
         tool = PENCIL;
     }
 
@@ -628,11 +632,11 @@ public final class Ink {
 
     /** The finger went up: off the picker's square, or a tap on its colour bar or a crayon, that picks and closes it. */
     public void end() {
-        boolean picked = popup && (picking == Palette.SQUARE || (picking == Palette.BAR || picking == Palette.CRAYONS) && on);
-        if (picked && picking == Palette.CRAYONS) color = Palette.COLOURS[crayon];
+        boolean done = popup && (picking == Palette.SQUARE || (picking == Palette.BAR || picking == Palette.CRAYONS) && on);
+        if (done && picking == Palette.CRAYONS) color = Palette.COLOURS[crayon];
         down = false;
         picking = 0;
-        if (picked) { tool = PENCIL; closePopup(); }
+        if (done) { picked = true; tool = PENCIL; closePopup(); }
     }
 
     /** The touch was cancelled: nothing is picked by it. */

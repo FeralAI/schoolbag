@@ -1347,3 +1347,22 @@ Sean's picks, Dec 28, after T209. Mock-ups: `../schoolbag-art/tools/mockups/3dsp
 - **Acceptance:** dev checks updated to the new boxes, widths and hit targets; stills (hearts left out) of draw mode closed, open, open with the tallest active, paused in draw mode, the waiting page, and a few lines of each weight; `tools/check.sh app` passes; CHANGELOG under `## 0.9.0` in player words (fold T209's bullet into it); thor-queue lines.
 
 - T211 README redesign `done` (full text: docs/tickets-0.4-archive.md)
+
+### T212 App: draw icon stays the plain pencil until a colour is picked `built` (builder, Sonnet medium; app, dev checks, docs)
+Sean, Dec 28, playtest of 0.9.0 test.200: the draw icon should be uncoloured by default, as before T210, even though drawing starts black. Only picking a colour in the picker (black included) changes it.
+- Until a pick: the draw icon is the original art, as before T209 (`draw_pencil3ds`; with the eraser selected `draw_pencil3ds_dark`, or the dimmed lit one without that art). No crayon shape, no coloured tip.
+- After a pick (a crayon preset, lifting from the square, tapping the colour bar, or the hue strip if it changes the chosen colour): the T210 crayon in that colour, black included. Dim crayon with the eraser, as now.
+- Opening and closing the picker without choosing leaves it as it was. Picking is what counts, not the colour's value (a black pick must show the crayon).
+- "Picked" lasts exactly as long as the chosen colour does (today: black again at app start). Picker presets and marks don't change.
+- `core/Hud.drawEraseIcons`, `core/Ink`, `core/Palette`. `Render`'s `color=` counts as a pick.
+- Acceptance: a dev check for unpicked, picked black, picked red, and picker closed without a choice; stills (hearts left out) of unpicked and picked black; `tools/check.sh app` passes; CHANGELOG under `## 0.9.0` in player words (adjust T210's crayon bullet so it stays true); a `docs/thor-queue.md` line. Don't commit or push.
+
+### T213 App: stat notification shows the new total, two at a time, with the game's timing `built` (builder, Sonnet medium; app, dev checks, docs)
+Sean, Dec 28, after T208 on test.200: changes must last longer and be easier to notice. Picked mock-up C, two at most: `../schoolbag-art/tools/mockups/3dsplus/stat-notice-2026-12-28/` (`out/stat-notice-C-two.png`, `out/stat-notice-flow.gif`; patch `scripts/mockup.diff`, `totals()` with `-Dmock=C`). Match its sizes and places; write it cleanly, don't paste the patch.
+- Each entry: stat icon, new total (`%.2f`, white), signed change (green `3FD435` up, red `FF3B30` down), clock font, black `101010` one-font-pixel outline (tint 0 means "no tint"), icons outlined too. Colours go in `Style`.
+- At most two at once; more wait their turn (today three). Notice text is never larger than the time line's 4x (Sean, Dec 28). Zooms: one entry 4x total, 3x change; two entries 4x total, 2x change, gap 6x zoom; shrink a step while wider than 790 px (3x totals use 2x change). Nothing touches the parchment's edges, including two two-digit totals (range).
+- Timing: 4 s solid, then 0.8 s fade. A newer change restarts it, as now.
+- Entry: one or two changes sit 8 px high for 180 ms, then drop (no larger zoom). No other motion.
+- Exit: after the fade, the time fades in over about 0.3 s. Where there is no time (Greed), nothing extra.
+- Total is the current value even if the same stat changed again while waiting. Unchanged from T208: which stats, Jacob only, no notice on new run/switch/continue, Map info line, long-press area.
+- Acceptance: dev check for width with two wide entries, two-at-a-time queue and timing; stills (hearts left out) of one up, one down, two, two range-sized, and three (queued); `Render` can show an aged notice; `tools/check.sh app` passes; CHANGELOG under `## 0.9.0` in player words (adjust T208's bullet); `docs/thor-queue.md` lines. Don't commit or push.

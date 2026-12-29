@@ -671,7 +671,7 @@ public final class Hud {
         if (p.size(pre + "Overlay" + max) != null) p.sprite(pre + "Overlay" + max, x, y, zoom, alpha);
     }
 
-    /** The run's time, centred across the sheet at its bottom (T60), or a stat change for a moment (T208). Greed Mode shows no time. */
+    /** The run's time, centred across the sheet at its bottom (T60), or a stat change for a moment (T208, T213). Greed Mode shows no time. */
     private void clockOnSheet(Json.J s) {
         // T128: the time line's long-press area (the whole width of the sheet), also where the clock is not drawn
         ui.timeArea = TIME_AREA;
@@ -683,7 +683,7 @@ public final class Hud {
         BitmapFont cf = clockFont();
         if (cf != null && cf.has(t)) {
             float cx = (SHEET_LEFT + SHEET_RIGHT) / 2f - cf.width(t, CLOCK_ZOOM, 0) / 2f;
-            cf.draw(p, t, cx, CLOCK_BM_TOP, CLOCK_ZOOM, 0, 1f, Style.CLOCK_INK & 0xFFFFFF);
+            cf.draw(p, t, cx, CLOCK_BM_TOP, CLOCK_ZOOM, 0, ui.notice.clockAlpha(this), Style.CLOCK_INK & 0xFFFFFF);
             return;
         }
         // a bundle without clockfont (an old one): the Team Meat 16 face, which comes within 3 points of the bitmap font's ink box (T71)
@@ -1203,9 +1203,12 @@ public final class Hud {
         Ink ink = ui.ink;
         float ex = ERASER_LEFT, px = PENCIL_LEFT;
         boolean pencil = ink.tool == Ink.PENCIL;
-        // T210: the crayon; an art bundle from before the dark pencil has the lit one dimmed
-        if (p.size("draw_pencil3ds_dark") != null) Palette.icon(p, ink.color, pencil, px, DRAW_Y, DRAW_ZOOM);
-        else { p.save(); if (!pencil) p.brightness(TAB_DIM); Palette.icon(p, ink.color, true, px, DRAW_Y, DRAW_ZOOM); p.restore(); }
+        // T212: the art's pencil until a colour is picked, then T210's crayon; a bundle from before the dark pencil has the lit one dimmed
+        boolean lit = pencil || p.size("draw_pencil3ds_dark") == null;
+        if (!pencil && lit) { p.save(); p.brightness(TAB_DIM); }
+        if (ink.picked) Palette.icon(p, ink.color, lit, px, DRAW_Y, DRAW_ZOOM);
+        else p.sprite(lit ? "draw_pencil3ds" : "draw_pencil3ds_dark", px, DRAW_Y, DRAW_ZOOM, 1f);
+        if (!pencil && lit) p.restore();
         p.sprite(pencil ? "draw_eraser3ds_dark" : "draw_eraser3ds", ex, DRAW_Y, DRAW_ZOOM, 1f);
         if (onPage ? ink.drawOut : ink.drawIn) {
             float x0 = (pencil ? px : ex) + (16 * DRAW_ZOOM - (3 * PIP_OUTER + 2 * PIP_GAP)) / 2, y0 = DRAW_Y - PIP_UP;

@@ -25,8 +25,8 @@ public final class Style {
     public static final int INK_1 = 0xFF372B2D;
     /** The big "Time:" line on the sheet (the mock-up's (70, 58, 56)). */
     public static final int CLOCK_INK = 0xFF463A38;
-    /** T208: a stat going down, on the time line (up is in CLOCK_INK). */
-    public static final int CLOCK_DOWN = 0xFF8E2A22;
+    /** T213: the stat notice on the time line: its total, a rise, a fall and their outline (not 0: that tint means none). */
+    public static final int NOTICE_TOTAL = 0xFFFFFFFF, NOTICE_UP = 0xFF3FD435, NOTICE_DOWN = 0xFFFF3B30, NOTICE_EDGE = 0xFF101010;
     /** Body text and secondary words (the app's own; the game has no dark step here): 5.6 / 4.9. */
     public static final int INK_2 = 0xFF4A403C;
     /** Line art and secondary marks (the game's menu grey): 2.9 / 2.5. Not for body text. */

@@ -71,8 +71,9 @@ import java.util.Map;
  *   keyup=<ms>        ...and let go that long ago (after keyheld)
  *   change=<key>:<n>,...  T135: those stats just went up by n (down if negative), so their change shows: speed:0.1, planetarium:0.03
  *                     (Esau's own: tears/1:0.5)
+ *   age=<ms>          T213: with change=, how old the change is (0: the notice's first, lifted frame; 4400 fading; 5000 the next two)
  *   decals=<hex>[~]|off  T103: the floor's ground decals on, with that seed (the roll Ui.decals would make), or off (the default)
- *   color=RRGGBB      T187: the chosen colour (with draw=1); strokes drawn by these arguments take it
+ *   color=RRGGBB      T187: the chosen colour (with draw=1), picked (T212: the icon is the crayon); strokes drawn by these arguments take it
  *   popup=1           T187: the colour picker open (with draw=1; color= is left as it says)
  *   popupms=<ms>      T209: with popup=1, how long ago it was opened (default 1000: faded in; 100 is the page going, 200 the picker coming)
  *   strokes=ay        T187: the draw-colour mock-up's marks (red, one black; color= then applies to nothing else);
@@ -338,7 +339,9 @@ public final class Render {
                         : before.get("players").at(k[0].endsWith("/1") ? 1 : 0).get("stats")).raw();
                 m.put(key, ((Number) m.get(key)).doubleValue() - Double.parseDouble(k[1]));
             }
-            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), before, ui, new Words(w, items), now - 400);
+            Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), before, ui, new Words(w, items), now - Long.parseLong(opt.getOrDefault("age", "0")) - 400);
+            if (opt.containsKey("age"))   // T213: the change noticed that long before the frame saved
+                Hud.draw(new DesktopPainter(art, new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB).createGraphics()), state, ui, new Words(w, items), now - Long.parseLong(opt.get("age")));
         }
         if (state != null && "1".equals(opt.get("pause"))) {   // T88: the game's pause menu up, the Gamekid icon already faded in (a frame 300 ms before)
             ((Map<String, Object>) state.raw()).put("pauseMenu", Boolean.TRUE);
@@ -354,7 +357,7 @@ public final class Render {
             ink.inRun = inRun; ink.page = ui.tab;
             if ("1".equals(opt.get("draw"))) { if (inRun) ink.drawIn = true; else ink.drawOut = true; }
             if (opt.containsKey("pen")) ink.pen = java.util.Arrays.asList("fine", "bold", "shade").indexOf(opt.get("pen"));
-            if (opt.containsKey("color")) ink.color = 0xFF000000 | Integer.parseInt(opt.get("color"), 16);
+            if (opt.containsKey("color")) { ink.color = 0xFF000000 | Integer.parseInt(opt.get("color"), 16); ink.picked = true; }
             if (opt.containsKey("strokes") && opt.get("strokes").startsWith("ay")) {
                 if (inRun) ink.drawIn = true; else ink.drawOut = true;
                 ay(ink, "ayz".equals(opt.get("strokes")));

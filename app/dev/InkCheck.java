@@ -361,6 +361,32 @@ public final class InkCheck {
         }
         ok(tipped, "five crayons centred on x 340 to 900, y 858, each tip in its colour");
 
+        // T212: the plain pencil until a colour is picked, black included
+        ui = pencil(run, seed);
+        frame(ui, run);
+        ok(plain("draw_pencil3ds"), "no pick: the art's pencil, no crayon");
+        ui.tap(ERASER_X, ICON_Y); frame(ui, run);
+        ok(plain("draw_pencil3ds_dark"), "no pick, eraser out: the dark pencil");
+        ui.tap(PENCIL_X, ICON_Y);
+        open(ui, run);
+        ui.tap(BABY[0], BABY[1]); show(ui, run);
+        ok(!ui.ink.picked && plain("draw_pencil3ds"), "the picker opened and closed without a choice: still the pencil");
+        pick(ui, run, BLACK_CRAYON);
+        ok(ui.ink.color == Style.INK_1 && crayonIcon(Style.INK_1), "black picked: the crayon, tip in black");
+        ui = pencil(run, seed);
+        pick(ui, run, RED_CRAYON);
+        ok(crayonIcon(Style.BLOT_RED), "red picked: the crayon, tip in red");
+        ui = pencil(run, seed);
+        open(ui, run);
+        touch(ui, new float[]{904, 500});
+        show(ui, run);
+        ok(ui.ink.color == Style.INK_1 && crayonIcon(Style.INK_1), "a tap on the colour bar picks too, black as it is");
+        ui = pencil(run, seed);
+        open(ui, run);
+        touch(ui, new float[]{hueX(8), HUE_Y});
+        show(ui, run);
+        ok(ui.ink.color != Style.INK_1 && crayonIcon(ui.ink.color), "the hue strip changes the colour: the crayon");
+
         // T210: Rainbow Baby
         ui = pencil(run, seed);
         frame(ui, run);
@@ -584,6 +610,21 @@ public final class InkCheck {
         ui.ink.second(x + 150, y, 40);
         ui.ink.end();
         return ui.ink.release(120);
+    }
+
+    /** Whether the draw icon is the art's sprite alone, with no crayon's pixels in its place. */
+    static boolean plain(String region) { return p.sprites.contains(region) && iconPixels(0) == 0; }
+
+    /** Whether the draw icon is the crayon, with a tip in this colour. */
+    static boolean crayonIcon(int tip) { return !p.sprites.contains("draw_pencil3ds") && iconPixels(tip) > 10; }
+
+    /** The crayon's pixels in the draw icon's place, of one colour (0: any). */
+    static int iconPixels(int argb) {
+        int n = 0;
+        for (float[] r : p.rects)
+            if (r[2] == Hud.DRAW_ZOOM && r[3] == Hud.DRAW_ZOOM && r[0] >= Hud.PENCIL_LEFT - 3 * Hud.DRAW_ZOOM && r[0] < Hud.PENCIL_LEFT + 19 * Hud.DRAW_ZOOM
+                    && r[1] >= Hud.DRAW_Y - 3 * Hud.DRAW_ZOOM && (argb == 0 || (int) r[4] == argb)) n++;
+        return n;
     }
 
     /** A new app in a run (or on the waiting page), pencil out. */
