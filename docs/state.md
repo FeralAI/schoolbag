@@ -1,7 +1,7 @@
 # State (Dec 29 2026)
 Overwritten each session (`/handoff`). Device tests: `thor-queue.md`.
 ## Versions
-- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at **0.9.0, not released** (test build `v0.9.0-test.202` from cf89335, published Dec 28; built and checked on CI; pocket actives and the stat notice pass on the Thor, the rest not run there); 0.8.3 (T198) ships inside it.
+- App: 0.8.2 is the latest public release (Dec 28, from a4244e1); main is at **0.9.0, not released** (test build `v0.9.0-test.202` from cf89335, published Dec 28; built and checked on CI; pocket actives, the stat notice and the draw icon pass on the Thor, the rest not run there); 0.8.3 (T198) ships inside it.
 - Mod: **0.8.9 on the Workshop** (public), uploaded Dec 28, about 3:15 pm, from 6cb319c: boss bars wait for the intro (T205), no Settings icon between rooms (T206). Not yet run in the game.
 ## Just changed
 - T213 (app, bc2d8f4): the stat notice shows icon, new total and change, two at most, never above the time line's size, 4 s plus a 0.8 s fade. T212: the draw icon is the plain pencil until a colour is picked. `check.sh app` 40 passed (SpotCheck's timing limit failed first, passed on rerun), CI passed; no verifier. Stills in `schoolbag-art`.
