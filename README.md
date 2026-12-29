@@ -1,103 +1,117 @@
 <div align="center">
 
-<img src="docs/readme/icon.png" width="104" alt="">
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-banner.png" width="880" alt="Schoolbag: Isaac on two screens. Your stuff below, the game on top. Beside the title, a two-screen handheld in a Planetarium: the room over a starry sky on top, and Schoolbag's parchment below, reading Curse of the Lost.">
 
-# Schoolbag
+[**Install**](#install) &nbsp;·&nbsp; [**Features**](#on-the-bottom-screen) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md)
 
-**The Binding of Isaac: Repentance+ on two screens.**<br>
-Your items, map and notes on the bottom. Just the game on top.
+[![App](https://img.shields.io/github/v/release/seandettmann/schoolbag?label=app&style=flat&labelColor=4A403C&color=D9CBB5)](https://github.com/seandettmann/schoolbag/releases/latest)
+[![Mod](https://img.shields.io/badge/mod-Steam%20Workshop-D9CBB5?style=flat&labelColor=4A403C)](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075)
+[![License](https://img.shields.io/badge/license-GPL--3.0-D9CBB5?style=flat&labelColor=4A403C)](LICENSE)
 
-[![App](https://img.shields.io/github/v/release/seandettmann/schoolbag?label=app&style=for-the-badge&labelColor=372B2D&color=8C1C1C)](https://github.com/seandettmann/schoolbag/releases/latest)
-[![Mod](https://img.shields.io/badge/mod-Steam%20Workshop-8C1C1C?style=for-the-badge&labelColor=372B2D)](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075)
-[![License](https://img.shields.io/badge/license-GPL--3.0-8C1C1C?style=for-the-badge&labelColor=372B2D)](LICENSE)
-
-[**Install**](#install) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Roadmap**](ROADMAP.md) &nbsp;·&nbsp; [**Changelog**](CHANGELOG.md)
-
-<br>
-
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-hero.png" width="480" alt="A two-screen handheld. The Binding of Isaac's title screen is on top; below it, Schoolbag shows a drawing of a little house on parchment, with icons for Settings, Help, About, a pencil and an eraser.">
+<sub>Schoolbag moves the game's HUD to the bottom screen of Android handhelds like the AYN Thor, laid out like the New 3DS version's.</sub>
 
 </div>
-
-<br>
-
-Schoolbag is a dual-screen companion for Android handhelds like the AYN Thor.
-It moves the game's HUD to the bottom screen, laid out like the New 3DS
-version's, and leaves the top screen to the game.
 
 <div align="center">
-<br>
 
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-run.png" width="560" alt="Both screens in a run. On top, Eve on Dross II under the banner Petrified Poop, It feels lucky?, with two and a half red hearts, a black heart and two soul hearts in the corner. Below, the same floor on the Map, with her Razor Blade, coins, bombs, keys, the Justice card and the new trinket.">
-
-**On top:** your hearts, boss health bars, and the names of what you find.<br>
-**Below:** everything else.
-
-<br>
-
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-planetarium.png" width="560" alt="A screenshot of both screens in a Planetarium. On top, a glass floor over a starry sky, with three hearts in the corner. Below, the same stars behind the parchment, which reads Curse of the Lost.">
-
-<sub>A real screenshot: walking into a Planetarium.</sub>
+## On the bottom screen
 
 </div>
-
-## Features
 
 <table>
 <tr>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-map.png" alt="The Map tab: rooms on parchment, with icons for a slot machine, a chest and a pill left behind.">
-<h3>A map that remembers</h3>
-It follows you from room to room and marks what you left behind: items, chests, pills, beggars, machines and more.
+<td width="33%" align="center" valign="top">
+<h3>A chest left behind</h3>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-map.png" width="260" alt="The Map tab: rooms on parchment, with icons for a slot machine, a chest and a pill left behind.">
+<p>The map marks it, so you know where to walk back to.</p>
 </td>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-item.png" alt="My Stuff! with Tech X tapped, showing its name, item pool and description.">
-<h3>What does this do?</h3>
-Tap anything you've picked up to read what it does and which item pools it comes from.
+<td width="33%" align="center" valign="top">
+<h3>Something you've never seen</h3>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-item.png" width="260" alt="My Stuff! with Tech X tapped, showing its name, item pool and description.">
+<p>Tap it on My Stuff! and read what it does.</p>
 </td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-notes.png" alt="The Notes tab: devil, angel and Planetarium chances, six stats with tears up by 0.70, and the next goal.">
-<h3>Your run in numbers</h3>
-Deal chances, stats and your next completion mark. When a stat changes, you see by how much.
-</td>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-draw.png" alt="The Map with a gap between three rooms circled in red, and the word Bomb! with an arrow to it.">
-<h3>Notes to self</h3>
-Draw on any page with the pencil, in any colour, and rub it out with the eraser. Handy for guessing where the secret room is.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-reveal.png" alt="The Map just after the pill I can see forever!, with the secret and super secret rooms showing.">
-<h3>Always up to date</h3>
-The map changes the moment the game does. Here, a pill has just revealed the secret rooms.
-</td>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-actives.png" alt="Magdalene in a Sacrifice Room, with Yum Heart large, a second active small beside it, and two cards.">
-<h3>Everything you're carrying</h3>
-Both actives, both trinkets and both pocket items, with charge bars. The background matches the room you're in.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-floor.png" alt="The whole of an XL floor on the Map, with icons for the Compass, Treasure Map and Curse of the Labyrinth.">
-<h3>The whole floor</h3>
-Press Select to zoom out. Curses, map items and challenge goals show as small icons; tap one for its name.
-</td>
-<td width="50%" valign="top">
-<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-twins.png" alt="My Stuff! split down the middle, with Jacob's items on the left and Esau's on the right.">
-<h3>Jacob and Esau</h3>
-Their items sit side by side down here. Their hearts, actives and trinkets stay in the corners of the top screen.
+<td width="33%" align="center" valign="top">
+<h3>A deal on the table</h3>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-notes.png" width="260" alt="The Notes tab: devil, angel and Planetarium chances, six stats with tears up by 0.70, and the next goal.">
+<p>Check the chances and your stats before you decide.</p>
 </td>
 </tr>
 </table>
 
-<p align="center"><sub>Apart from the Planetarium, these are placeholder pictures until 1.0, not photos: made-up runs, played through the real mod.<br>The app's own code drew the bottom screens; the top ones are put together from the game's art.</sub></p>
+<table>
+<tr>
+<td width="25%" align="center" valign="top">
+<h4>A hunch about a wall</h4>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-draw.png" width="190" alt="The Map with a gap between three rooms circled in red, and the word Bomb! with an arrow to it.">
+<p>Mark it, then go bomb it.</p>
+</td>
+<td width="25%" align="center" valign="top">
+<h4>A pill shows everything</h4>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-reveal.png" width="190" alt="The Map just after the pill I can see forever!, with the secret and super secret rooms showing.">
+<p>The map updates at once.</p>
+</td>
+<td width="25%" align="center" valign="top">
+<h4>Curse of the Labyrinth</h4>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-floor.png" width="190" alt="The whole of an XL floor on the Map, with icons for the Compass, Treasure Map and Curse of the Labyrinth.">
+<p>Press Select to see it all.</p>
+</td>
+<td width="25%" align="center" valign="top">
+<h4>Too much to hold</h4>
+<img src="https://github.com/seandettmann/schoolbag/releases/latest/download/schoolbag-actives.png" width="190" alt="Magdalene in a Sacrifice Room, with Yum Heart large, a second active small beside it, and two cards.">
+<p>Everything has its own place.</p>
+</td>
+</tr>
+</table>
+
+<p align="center"><b>On top:</b> just the game, your hearts, boss bars and the names of what you find.</p>
+
+<div align="center">
+
+## Install
+
+</div>
+
+You need the game on Steam, and an Android handheld with two screens. It's made
+for and tested on the AYN Thor, playing through GameNative.
+
+1. **Mod:** subscribe on the
+   [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075),
+   then tick it in GameNative's **Manage Workshop**.
+2. **Launch option:** add `--luadebug` to the container's **Exec Arguments**.
+   Without it, the mod can only say "Schoolbag is offline".
+3. **App:** install the
+   [latest APK](https://github.com/seandettmann/schoolbag/releases/latest), or add
+   the repo to Obtainium.
+4. **Bottom screen:** in Cocoon, make Schoolbag Isaac's companion app. The app
+   connects by itself; Isaac takes a minute or two to start.
+
+> [!WARNING]
+> `--luadebug` gives **every** installed Lua mod access to your files and the
+> network. Only use it with mods you trust.
 
 <details>
-<summary><b>Everything on the bottom screen</b></summary>
+<summary><b>Good to know</b></summary>
+
+- **Updating the mod:** GameNative can keep an old copy. In **Manage Workshop**,
+  untick Schoolbag and save, then tick it and save again.
+- **Matching versions:** keep the app and the mod on the same middle number
+  (the 8 in 0.8.0). With an older mod, some things are missing.
+- **Other HUD mods:** turn off any mod that hides the game's HUD. It would keep
+  the HUD hidden when Schoolbag needs it back.
+- **Item descriptions:** with the game's HUD hidden, holding L3 or Left Shift
+  still turns them on or off, but the game's ON/OFF banner doesn't show. To see
+  it, set **Settings > Game HUD** to **On**.
+- **The controller** stays with the game. If the app ever says "Tap the top
+  screen to play", tap the top screen once.
+- **When the game's own HUD comes back:** in co-op, since the other players only
+  see the main screen; on Tainted Cain while his Bag of Crafting is full, so you
+  can see what it will make; and a few seconds after the app closes. You can also
+  keep it on by setting **Settings > Game HUD** to **On**.
+
+</details>
+
+<details>
+<summary><b>Every detail</b></summary>
 
 **On every tab:**
 
@@ -200,61 +214,8 @@ under their own, and Tainted Cain's bag contents sit at the bottom right.
 
 </details>
 
-## Install
-
-You need the game on Steam, and an Android handheld with two screens. It's made
-for and tested on the AYN Thor, playing through GameNative.
-
-1. **Get the mod.** Subscribe on the
-   [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3846036075),
-   then tick Schoolbag in GameNative's **Manage Workshop** for Isaac.
-2. **Add the launch option.** Put `--luadebug` in the game container's **Exec
-   Arguments**. Without it, the mod can only say "Schoolbag is offline".
-3. **Get the app.** Install the APK from the
-   [latest release](https://github.com/seandettmann/schoolbag/releases/latest), or
-   add this repo to Obtainium so you hear about updates.
-4. **Give it the bottom screen.** In Cocoon, make Schoolbag Isaac's companion app.
-5. **Play.** The app connects by itself. Isaac takes a minute or two to start.
-
-> [!WARNING]
-> `--luadebug` gives **every** Lua mod you have installed access to your files
-> and the network, not just Schoolbag. Only use it with mods you trust.
-
 <details>
-<summary><b>Good to know</b></summary>
-
-- **Updating the mod:** GameNative can keep an old copy. In **Manage Workshop**,
-  untick Schoolbag and save, then tick it and save again.
-- **Matching versions:** keep the app and the mod on the same middle number
-  (the 8 in 0.8.0). With an older mod, some things are missing.
-- **Other HUD mods:** turn off any mod that hides the game's HUD. It would keep
-  the HUD hidden when Schoolbag needs it back.
-- **Item descriptions:** with the game's HUD hidden, holding L3 or Left Shift
-  still turns them on or off, but the game's ON/OFF banner doesn't show. To see
-  it, set **Settings > Game HUD** to **On**.
-- **The controller** stays with the game. If the app ever says "Tap the top
-  screen to play", tap the top screen once.
-- **When the game's own HUD comes back:** in co-op, since the other players only
-  see the main screen; on Tainted Cain while his Bag of Crafting is full, so you
-  can see what it will make; and a few seconds after the app closes. You can also
-  keep it on by setting **Settings > Game HUD** to **On**.
-
-</details>
-
-## Status
-
-Schoolbag is on its way to 1.0. The mod and the app are checked before each
-release, but testing on a real Thor is still under way, and the newest features
-haven't all been tried there. If something looks wrong, please
-[open an issue](https://github.com/seandettmann/schoolbag/issues).
-
-The [roadmap](ROADMAP.md) has what's next, and the [changelog](CHANGELOG.md) has
-what changed.
-
-## Technical details
-
-<details>
-<summary>How the mod and app talk, save reading, HUD hiding, the controller and the layout</summary>
+<summary><b>How it works</b></summary>
 
 ### How the mod and the app talk
 
@@ -378,12 +339,11 @@ itself to the bottom one.
   [`docs/loading-drawings.md`](docs/loading-drawings.md).
 - **Help** has three pages: **Set up** (the Workshop mod, `--luadebug`, and
   Schoolbag as Isaac's companion app in Cocoon), **Controls** and **Problems**.
+
 </details>
 
-## For developers
-
 <details>
-<summary>Layout of the repo, the fake mod, tests and releases</summary>
+<summary><b>For developers</b></summary>
 
 ```
 app/                    the Android app (Java): core/ draws the HUD, the rest is the
@@ -408,7 +368,7 @@ tools/draw_preview.py   draws the Workshop image, mod/preview.png
 tools/draw_icon.py      draws the app icon's layers into app/icon/
 tools/draw_icon_options.py  mock-up round for a new icon (four options, drawn in code)
 tools/readme_shots.py   draws this page's pictures; readme_moment.lua plays the runs in them,
-                        readme_room.py draws the top screen, readme_handheld.* is the handheld
+                        readme_handheld.* is the handheld in the banner
 tools/mock_server.py    a fake mod with scenarios, for building the app without the game
 tests/                  runs the real mod against a stubbed game API, and checks the fake
 ```
@@ -499,7 +459,10 @@ workflow ("already out").
 
 </details>
 
-## Credits and game art
+<details>
+<summary><b>Credits and license</b></summary>
+
+### Credits and game art
 
 Schoolbag is an unofficial, fan-made dual-screen companion. It isn't made or
 endorsed by Edmund McMillen or Nicalis, and it needs your own copy of the
@@ -520,13 +483,13 @@ Boss health bars in the mod use
 wofsauge, with sprites by Blind and Ferry. Further credits are in
 [`mod/schoolbag/vendor/ebb/credits.txt`](mod/schoolbag/vendor/ebb/credits.txt).
 
-## Made with AI
+### Made with AI
 
 Most of Schoolbag's code, docs and design were written with Claude, Anthropic's
 AI model. No AI image generator was used: the app's art is the game's own, and
 the Workshop image and the app icon are doodles drawn in code.
 
-## License
+### License
 
 GPL-3.0 (see [`LICENSE`](LICENSE)). It covers Schoolbag's own code and docs. The game's art isn't in this repository and
 isn't covered by it: it belongs to Edmund McMillen and Nicalis.
@@ -534,3 +497,15 @@ isn't covered by it: it belongs to Edmund McMillen and Nicalis.
 The files under `mod/schoolbag/vendor/ebb` and
 `mod/schoolbag/resources/gfx/ui/schoolbag_ebb` are MIT-licensed, not GPL-3.0
 (see the LICENSE there).
+
+</details>
+
+<div align="center">
+
+<sub>Apart from the Planetarium, the pictures are placeholders from made-up runs until 1.0.</sub>
+
+<sub>On the way to 1.0 · <a href="https://github.com/seandettmann/schoolbag/issues">Report a problem</a><br>
+Testing on a real Thor is still under way, and the newest features haven't all been tried there.<br>
+Game art © Edmund McMillen and Nicalis.</sub>
+
+</div>
