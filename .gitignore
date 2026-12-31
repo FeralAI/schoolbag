@@ -5,6 +5,9 @@ extracted_resources/
 *.apk
 *.aab
 
+# The desktop window's build
+desktop/out/
+
 # Python / tooling
 __pycache__/
 *.pyc

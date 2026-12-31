@@ -19,7 +19,8 @@ import io.github.seandettmann.schoolbag.core.Language;
 
 /**
  * The platform-independent logic of the bottom screen: handles the mod's state
- * updates, timing and touch input. HudView hosts it on Android.
+ * updates, timing and touch input. HudView hosts it on Android, and desktop/ in
+ * a window.
  *
  * It asks to be drawn only when something changes (a new state, a tap, the run clock's
  * second) or when the frame just drawn asked to be drawn again for an
@@ -280,15 +281,15 @@ abstract class HudPresenter implements Poller.Listener {
         trackFloor(now);
     }
 
-    /** Call after drawing a frame. ns: how long it took. */
-    void endFrame(int w, int h, long now, long ns) {
+    /** Call after drawing a frame. ns: how long it took; from: the time the wait for the next frame counts from. */
+    void endFrame(int w, int h, long now, long ns, long from) {
         Poller pl = poller;
         if (pl != null) pl.slow = paused;
         ui.viewW = w;
         ui.viewH = h;
         ui.viewScale = scale;
         countFrame(now, ns);
-        schedule(now);
+        schedule(now, from);
     }
 
     /**
@@ -309,13 +310,13 @@ abstract class HudPresenter implements Poller.Listener {
     }
 
     /** The next time anything on screen needs drawing again, asked for once. */
-    private void schedule(long now) {
+    private void schedule(long now, long from) {
         long next = ui.wakeAt;                                        // an animation
         if (fade.fading(now)) next = Math.min(next, now + 33);        // one room's floor fading into another's
         if (!ui.launch.holding()) next = Math.min(next, (now / SHIFT_EVERY + 1) * SHIFT_EVERY); // the next pixel shift (T141: none while holding, two minutes at most)
         if (awake) next = Math.min(next, awakeUntil);                 // the screen allowed to sleep
         removeCallbacks(tick);
-        postDelayed(tick, Math.max(1, next - now));
+        postDelayed(tick, Math.max(1, next - from));
     }
 
     private void onTick() {

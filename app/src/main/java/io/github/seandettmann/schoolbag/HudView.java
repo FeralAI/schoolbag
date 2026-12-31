@@ -104,7 +104,7 @@ final class HudView extends View {
         canvas.scale(scale, scale);
         Hud.draw(painter, presenter.state, ui, presenter.words, now, false);
         canvas.restore();
-        presenter.endFrame(w, h, now, System.nanoTime() - t0);
+        presenter.endFrame(w, h, now, System.nanoTime() - t0, now);
     }
 
     /** The floor, fading from the last one (both layers at the same origin, never through black). */

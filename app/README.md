@@ -9,7 +9,8 @@ libraries.
   it, so it compiles and runs off the device too.
 - `src/main/java/.../`: the Android side: the full-screen view, the poller
   that reads the mod ten times a second, and drawing onto the Canvas.
-  `HudPresenter` handles the mod's answers, the timing and the touches.
+  `HudPresenter` handles the mod's answers, the timing and the touches, and is
+  shared with the desktop window (`../desktop/`).
 - `dev/`: draws any page into a PNG off the device, from the same art, for
   checking against the mock-ups:
 
