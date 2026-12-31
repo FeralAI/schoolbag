@@ -102,7 +102,7 @@ public final class Hud {
     /** The twins of this frame, or null (for the tabs). */
     Json.J[] twins() { return twins; }
 
-    /** A run is live in this state (the HUD's, not a page's). HudView uses it too, to tell what the floor behind shows. */
+    /** A run is live in this state (the HUD's, not a page's). HudPresenter uses it too, to tell what the floor behind shows. */
     public static boolean live(Json.J s, Ui ui) {
         return s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
     }

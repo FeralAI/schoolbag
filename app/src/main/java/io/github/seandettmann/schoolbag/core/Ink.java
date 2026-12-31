@@ -14,7 +14,7 @@ import java.util.Map;
  *
  * The layers: OUT is the waiting page's (out of a run); "map", "items" and "notes" are a run's, each its own, and a stroke shows
  * only on the page it was drawn on. A run's layers survive pause and resume (the state keeps arriving) and the F2 grace, and go
- * when the run ends (track and silence, which HudView calls where it ends the run) or a new run begins. OUT is never touched by a
+ * when the run ends (track and silence, which HudPresenter calls where it ends the run) or a new run begins. OUT is never touched by a
  * run starting or ending; it goes when the mod's `session` id changes (the game was closed and started again), and with the app's
  * own start (nothing is kept on disk). A mod that sends no session never clears it.
  *
@@ -547,7 +547,7 @@ public final class Ink {
     private String lastSeed = null, lastSession = null;
 
     /**
-     * What each answer from the mod says (HudView.apply): the `session` id (null from an older mod), whether a run is on and its seed.
+     * What each answer from the mod says (HudPresenter.apply): the `session` id (null from an older mod), whether a run is on and its seed.
      * A different session id than the last seen clears the waiting page's strokes (the first id seen is only noted: an app that
      * has just started has none). A run's end (inRun false after a run) or a different run (seed) clears the run's.
      */
@@ -564,7 +564,7 @@ public final class Ink {
         wasInRun = inRun;
     }
 
-    /** Silence from the mod (HudView.silence): after the grace the run is over and its strokes go; inside it they stay. */
+    /** Silence from the mod (HudPresenter.silence): after the grace the run is over and its strokes go; inside it they stay. */
     public void silence(long now, long lastAnswer) {
         if (wasInRun && RunFade.graceOver(now, lastAnswer)) { clearRun(); drawOut = false; wasInRun = false; }
     }
