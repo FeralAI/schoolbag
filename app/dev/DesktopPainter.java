@@ -334,7 +334,7 @@ public final class DesktopPainter implements Painter {
     @Override public void brightness(float factor) { bright *= factor; }
 
     // W2: a page's strokes, one image per layer, rebuilt when the layer's version changes
-    private final Map<io.github.seandettmann.schoolbag.core.Ink.Layer, Object[]> inks = new java.util.IdentityHashMap<>();
+    private final Map<io.github.seandettmann.schoolbag.core.Ink.Layer, Object[]> inks = new java.util.WeakHashMap<>();
 
     @Override public void ink(io.github.seandettmann.schoolbag.core.Ink.Layer layer, int shadeArgb, int grainArgb) {
         int[] b = layer.bounds();
