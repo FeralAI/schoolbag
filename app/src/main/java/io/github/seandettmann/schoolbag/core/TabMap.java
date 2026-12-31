@@ -173,7 +173,7 @@ final class TabMap {
         float areaH = twins ? TWIN_H : MAP_H, cy = twins ? TWIN_CY : MAP_CY;
         int ms = 3;
         for (int c = MAP_ZOOM; c >= 3; c--) {
-            if ((cols * PITCH_X + 1) * c <= MAP_W && (rows * PITCH_Y + 1) * c <= areaH) { ms = c; break; }
+            if ((cols * PITCH_X + 1) * c <= MAP_W + 2 * Hud.side && (rows * PITCH_Y + 1) * c <= areaH) { ms = c; break; }
         }
         float mapW = (cols * PITCH_X + 1) * ms, mapH = (rows * PITCH_Y + 1) * ms;
         return new float[]{ms, (float) Math.floor(MAP_CX - mapW / 2), (float) Math.floor(cy - mapH / 2)};
@@ -242,8 +242,8 @@ final class TabMap {
      */
     static void clip(Painter p) {
         float[] inner = ParchmentMask.interior(p);
-        if (inner == null) p.clip(AX0, MAP_CY - MAP_H / 2, MAP_W, MAP_H);
-        else p.clip(0, 0, Hud.W, MAP_CY + MAP_H / 2);
+        if (inner == null) p.clip(AX0 - Hud.side, MAP_CY - MAP_H / 2, MAP_W + 2 * Hud.side, MAP_H);
+        else p.clip(Hud.left, 0, Hud.right - Hud.left, MAP_CY + MAP_H / 2);
         p.clipRects(inner);
     }
 

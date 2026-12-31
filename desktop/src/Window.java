@@ -20,21 +20,18 @@ import io.github.seandettmann.schoolbag.core.Painter;
 /** The bottom screen as a window over a whole X screen: the page is drawn at its own size, and X scales it to fit. */
 public final class Window extends HudPresenter {
     private final Frame frame = new Frame("Schoolbag");
+    private final File art;
     // the page, and a floor (a painter keeps to the image it was made with)
-    private final BufferedImage page = new BufferedImage(Ink.W, Ink.H, BufferedImage.TYPE_INT_RGB);
-    private final BufferedImage ground = new BufferedImage(Ink.W + 2 * MARGIN, Ink.H + 2 * MARGIN, BufferedImage.TYPE_INT_RGB);
-    private final Graphics2D pageG = page.createGraphics(), groundG = ground.createGraphics();
-    private final Painter painter, groundPainter;
+    private BufferedImage page, ground;
+    private Graphics2D pageG, groundG;
+    private Painter painter, groundPainter;
     private final Map<String, BufferedImage> floors = new HashMap<>();
     private final Map<Runnable, Timer> timers = new HashMap<>();
     private VolatileImage sent;
     private boolean asked;
 
-    Window(File art) throws Exception {
-        // outside the package, so made by name, as the checks do
-        var painters = Class.forName("DesktopPainter").getConstructor(File.class, Graphics2D.class);
-        painter = (Painter) painters.newInstance(art, pageG);
-        groundPainter = (Painter) painters.newInstance(art, groundG);
+    Window(File art) {
+        this.art = art;
         frame.setUndecorated(true);
         frame.setFocusableWindowState(false);
         frame.setIgnoreRepaint(true);
@@ -75,10 +72,26 @@ public final class Window extends HudPresenter {
         post(() -> { asked = false; draw(); });
     }
 
+    /** Makes the images and their painters for a page of this width, if it isn't the one they are for. */
+    private void fit(int width) {
+        if (page != null && page.getWidth() == width) return;
+        page = new BufferedImage(width, Ink.H, BufferedImage.TYPE_INT_RGB);
+        ground = new BufferedImage(width + 2 * MARGIN, Ink.H + 2 * MARGIN, BufferedImage.TYPE_INT_RGB);
+        pageG = page.createGraphics();
+        groundG = ground.createGraphics();
+        floors.clear();
+        try {   // outside the package, so made by name, as the checks do
+            var painters = Class.forName("DesktopPainter").getConstructor(File.class, Graphics2D.class);
+            painter = (Painter) painters.newInstance(art, pageG);
+            groundPainter = (Painter) painters.newInstance(art, groundG);
+        } catch (ReflectiveOperationException e) { e.printStackTrace(); System.exit(1); }   // no art, or not all of it
+    }
+
     private void draw() {
         long t0 = System.nanoTime(), now = System.currentTimeMillis();
         int w = frame.getWidth(), h = frame.getHeight();
         beginFrame(w, h, now);
+        fit(Hud.right - Hud.left);
         Graphics2D g = pageG;
         String under = fade.previous(now);
         if (under != null) {
@@ -89,13 +102,13 @@ public final class Window extends HudPresenter {
         g.setComposite(AlphaComposite.SrcOver);
         floors.keySet().removeIf(k -> !k.equals(fade.current()) && !k.equals(under));
         AffineTransform still = g.getTransform();
-        g.translate(shift[0], shift[1]);
+        g.translate(shift[0] - Hud.left, shift[1]);
         Hud.draw(painter, state, ui, words, now, false);
         g.setTransform(still);
         if (gamma.active()) {
-            int[] px = page.getRGB(0, 0, Ink.W, Ink.H, null, 0, Ink.W);
+            int[] px = page.getRGB(0, 0, page.getWidth(), page.getHeight(), null, 0, page.getWidth());
             gamma.apply(px, px.length);
-            page.setRGB(0, 0, Ink.W, Ink.H, px, 0, Ink.W);
+            page.setRGB(0, 0, page.getWidth(), page.getHeight(), px, 0, page.getWidth());
         }
         show(w, h);
         endFrame(w, h, now, System.nanoTime() - t0, System.currentTimeMillis());   // drawing takes a good part of the wait
@@ -113,7 +126,7 @@ public final class Window extends HudPresenter {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setColor(Color.BLACK);   // beside the page, on a screen of another shape
         g.fillRect(0, 0, w, h);
-        g.drawImage(sent, Math.round(ox), Math.round(oy), Math.round(Ink.W * scale), Math.round(Ink.H * scale), null);
+        g.drawImage(sent, Math.round(ox + Hud.left * scale), Math.round(oy), Math.round(page.getWidth() * scale), Math.round(page.getHeight() * scale), null);
         g.dispose();
         frame.getBufferStrategy().show();
         Toolkit.getDefaultToolkit().sync();

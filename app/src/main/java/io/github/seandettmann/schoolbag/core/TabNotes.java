@@ -164,7 +164,7 @@ final class TabNotes {
         String only = n == 1 ? NextGoal.name(h.words(), unlocks, g.unlocks.get(0)) : null;
         boolean tappable = n == 2 || n == 1 && !fitsSmall(p, "Unlocks: " + only, end - nameX);
         if (ui.goalTap >= n || !tappable) ui.goalTap = -1;
-        if (ui.goalTap >= 0) ui.hit(Hud.SHEET_LEFT, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT, Hud.SHEET_BOTTOM - Hud.SHEET_TOP,
+        if (ui.goalTap >= 0) ui.hit(Hud.SHEET_LEFT - Hud.side, Hud.SHEET_TOP, Hud.SHEET_RIGHT - Hud.SHEET_LEFT + 2 * Hud.side, Hud.SHEET_BOTTOM - Hud.SHEET_TOP,
                 () -> ui.goalTap = -1);
         for (int k = 0; k < n; k++) {
             final int slot = k;

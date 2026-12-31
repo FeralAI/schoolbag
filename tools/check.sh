@@ -81,7 +81,7 @@ app_checks() {
     for c in WordInk LookFor Line Welcome Card Decals Doodle Drawings Passive Pools Spot Pockets Menu; do
         java_check "${c}Check" "$art"
     done
-    for c in Christmas Items Notes NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs; do
+    for c in Christmas Items Notes NextGoal Backdrops Stats FloorFade RunFade Challenge GameOver Stack Tabs Wide; do
         java_check "${c}Check" "$art" "$normal"
     done
     java_check TwinRowsCheck "$art" "$hearts"

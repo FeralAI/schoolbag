@@ -127,7 +127,7 @@ public interface Painter {
     default void endLayer() {}
 
     /**
-     * W2: a page's strokes (Ink.Layer.argb: each line in its own colour, the shade and its grain in these), 1240 x 1080 points. A painter keeps a copy of the layer (it changes only when the layer's version does) and blits it. Nothing by default.
+     * W2: a page's strokes (Ink.Layer.argb: each line in its own colour, the shade and its grain in these), over the whole page. A painter keeps a copy of the layer (it changes only when the layer's version does) and blits it. Nothing by default.
      */
     default void ink(Ink.Layer layer, int shadeArgb, int grainArgb) {}
 

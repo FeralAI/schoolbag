@@ -21,11 +21,13 @@ public final class ParchmentMask {
     private ParchmentMask() {}
 
     private static final Map<Painter, float[]> CACHE = new WeakHashMap<>();
+    private static int cachedSide;   // the Hud.side that CACHE was made for
     private static final float[] NONE = new float[0];
     private static final int ART_W = 256, ART_H = 240;
 
     /** The interior as clip rectangles on the screen, or null when the art isn't there (a bundle without it). */
     public static synchronized float[] interior(Painter p) {
+        if (cachedSide != Hud.side) { CACHE.clear(); cachedSide = Hud.side; }
         float[] hit = CACHE.get(p);
         if (hit == null) {
             boolean[][] in = art(p);
@@ -115,6 +117,10 @@ public final class ParchmentMask {
 
     private static float[] rect(int[] span, int endRow) {
         float z = Hud.SHEET_ZOOM;
-        return new float[]{Hud.SHEET_X + span[0] * z, Hud.SHEET_Y + span[2] * z, (span[1] - span[0]) * z, (endRow - span[2]) * z};
+        float x0 = Hud.SHEET_X + span[0] * z, x1 = Hud.SHEET_X + span[1] * z;
+        // on a wider page the parchment's halves are moved apart (Hud.sheetPart)
+        x0 += span[0] < Hud.SLIM_FROM ? -Hud.side : Hud.side;
+        x1 += span[1] <= Hud.SLIM_FROM ? -Hud.side : Hud.side;
+        return new float[]{x0, Hud.SHEET_Y + span[2] * z, x1 - x0, (endRow - span[2]) * z};
     }
 }

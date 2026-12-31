@@ -1,5 +1,6 @@
 import io.github.seandettmann.schoolbag.core.Christmas;
 import io.github.seandettmann.schoolbag.core.Face;
+import io.github.seandettmann.schoolbag.core.Hud;
 import io.github.seandettmann.schoolbag.core.Json;
 import io.github.seandettmann.schoolbag.core.Painter;
 
@@ -354,8 +355,8 @@ public final class DesktopPainter implements Painter {
 
     // a group kept only where the paper drawn in mask mode is (see Painter.layer)
     @Override public void layer() {
-        // the page's size on screen (Render draws into 1240 x 1080; the checks use the same)
-        BufferedImage img = new BufferedImage(1240, 1080, BufferedImage.TYPE_INT_ARGB);
+        // the page's size on screen (1240 x 1080 in Render and the checks)
+        BufferedImage img = new BufferedImage(Hud.right - Hud.left, 1080, BufferedImage.TYPE_INT_ARGB);
         Graphics2D lg = img.createGraphics();
         lg.setRenderingHints(g.getRenderingHints());
         lg.setTransform(g.getTransform());

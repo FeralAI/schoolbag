@@ -39,6 +39,7 @@ final class HudView extends View {
     // the floor behind the page, one bitmap per look (only the showing one, the one fading out and the default are kept)
     private final Map<String, Bitmap> floors = new HashMap<>();
     private float floorScale = -1;
+    private int floorWidth;
     private final Paint fadePaint = new Paint();
 
     HudView(Context c) {
@@ -96,7 +97,7 @@ final class HudView extends View {
         presenter.beginFrame(w, h, now);
         float scale = presenter.scale, x = presenter.ox + presenter.shift[0] * scale, y = presenter.oy + presenter.shift[1] * scale;
         canvas.drawColor(Backdrops.fill(Backdrops.mode(ui)));
-        drawFloor(canvas, x - HudPresenter.MARGIN * scale, y - HudPresenter.MARGIN * scale, now);
+        drawFloor(canvas, x + (Hud.left - HudPresenter.MARGIN) * scale, y - HudPresenter.MARGIN * scale, now);
         readBattery(now);
         painter.begin(canvas);
         canvas.save();
@@ -123,16 +124,17 @@ final class HudView extends View {
 
     /** A key's floor (Backdrops.key), drawn once at the screen's scale. */
     private Bitmap floor(String look) {
-        if (floorScale != presenter.scale) { floors.clear(); floorScale = presenter.scale; }
+        int width = Hud.right - Hud.left;
+        if (floorScale != presenter.scale || floorWidth != width) { floors.clear(); floorScale = presenter.scale; floorWidth = width; }
         Bitmap b = floors.get(look);
         if (b == null) {
-            int fw = Math.max(1, Math.round((1240 + 2 * HudPresenter.MARGIN) * presenter.scale));
+            int fw = Math.max(1, Math.round((width + 2 * HudPresenter.MARGIN) * presenter.scale));
             int fh = Math.max(1, Math.round((1080 + 2 * HudPresenter.MARGIN) * presenter.scale));
             b = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             c.scale(presenter.scale, presenter.scale);
             painter.begin(c);
-            Backdrops.draw(painter, look, 0, 0, 1240 + 2 * HudPresenter.MARGIN, 1080 + 2 * HudPresenter.MARGIN);
+            Backdrops.draw(painter, look, 0, 0, width + 2 * HudPresenter.MARGIN, 1080 + 2 * HudPresenter.MARGIN);
             floors.put(look, b);
         }
         return b;

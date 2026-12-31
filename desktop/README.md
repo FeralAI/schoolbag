@@ -29,8 +29,8 @@ The game needs the Schoolbag mod, and this as its Steam launch option (it adds `
     /path/to/isaac.sh %command%
 
 The window fills one X display, so the second screen has to be a display of its own (as with one gamescope per screen).
-The page keeps its shape: a screen of another one is black beside it. If the display isn't found by itself, only the
-game starts. Then name it in the launch option, for example display `:2`:
+The page is as wide as the screen, up to 16:9; on a taller shape there is black above and below. If the display isn't
+found by itself, only the game starts. Then name it in the launch option, for example display `:2`:
 
     SCHOOLBAG_DISPLAY=:2 /path/to/isaac.sh %command%
 

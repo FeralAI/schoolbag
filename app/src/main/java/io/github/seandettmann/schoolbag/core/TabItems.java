@@ -285,7 +285,7 @@ final class TabItems {
 
     /** A tap anywhere right of the divider closes the panel. */
     private static void closeOnTap(Ui ui) {
-        ui.hit(Hud.MX + PANEL_DIVIDER_X + 2, Hud.MY + PANEL_DIVIDER_TOP, Hud.SHEET_RIGHT - PANEL_DIVIDER_X - 2, PANEL_DIVIDER_H, () -> {
+        ui.hit(Hud.MX + PANEL_DIVIDER_X + 2, Hud.MY + PANEL_DIVIDER_TOP, Hud.SHEET_RIGHT + Hud.side - PANEL_DIVIDER_X - 2, PANEL_DIVIDER_H, () -> {
             ui.detail = false;
             ui.formOpen = -1;
             ui.itemsPage = -1;

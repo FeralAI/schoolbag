@@ -171,7 +171,7 @@ final class Pockets {
         boolean bar = hasBar(active);
         Map<String, Integer> cache = ZOOMS.get(p);
         if (cache == null) ZOOMS.put(p, cache = new HashMap<>());
-        String key = id + (bar ? "b" : "");
+        String key = id + (bar ? "b" : "") + Hud.side;
         Integer hit = cache.get(key);
         if (hit != null) return hit;
         int z = MAX_ZOOM;
@@ -188,13 +188,14 @@ final class Pockets {
         float x = right - b[2] * z;
         boolean[][] drawn = Hud.drawnMask(p, id, b);
         float[] edge = parchmentRight(p);
+        float nearer = Hud.side - (Hud.right - Hud.W);   // on a wider page the parchment ends this much nearer to the corner
         for (int j = 0; j < b[3]; j++) {
             int i = 0;
             while (i < b[2] && !drawn[j][i]) i++;
             if (i == b[2]) continue;
             float left = x + i * z, top = Hud.CORNER_TOP + j * z;
             for (int y = Math.max(0, (int) Math.floor(top - CLEAR)); y < Math.min(ROWS, (int) Math.ceil(top + z + CLEAR)); y++)
-                if (left - edge[y] < CLEAR) return false;
+                if (left - nearer - edge[y] < CLEAR) return false;
         }
         return true;
     }

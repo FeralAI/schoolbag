@@ -273,7 +273,8 @@ abstract class HudPresenter implements Poller.Listener {
     /** Call before drawing a frame of w x h pixels: sets the page's scale and position, and the floor to show (fade: current over previous). */
     void beginFrame(int w, int h, long now) {
         scale = Math.min(w / 1240f, h / 1080f);
-        ox = (w - 1240 * scale) / 2f;
+        Hud.fit(w, h);
+        ox = (w - (Hud.left + Hud.right) * scale) / 2f;
         oy = (h - 1080 * scale) / 2f;
         shift = SHIFT[(int) ((now / SHIFT_EVERY) % SHIFT.length)];
         if (live()) { ui.floorFade.track(state, now); ui.decals.track(state); } else ui.floorFade.reset();   // F1: before the floor, which fades with it
