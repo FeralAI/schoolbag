@@ -267,7 +267,7 @@ public final class Ui {
     /** The Next goal's tapped unlock (0 left, 1 right; only with two), or -1 for the block at rest (ticket N2). */
     public int goalTap = -1;
 
-    /** The Next goal's tap is kept across tab changes (Sean, Dec 12, N2b) and cleared when a new run starts: HudView, where it sees a new seed. */
+    /** The Next goal's tap is kept across tab changes (Sean, Dec 12, N2b) and cleared when a new run starts: HudPresenter, where it sees a new seed. */
     public void restNotes() {
         goalTap = -1;
     }

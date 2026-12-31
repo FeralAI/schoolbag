@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * W2: draw and erase. The player's strokes live here, in memory only, on one pixel layer per page, in the HUD's 1240 x 1080
+ * W2: draw and erase. The player's strokes live here, in memory only, on one pixel layer per page, in the HUD's
  * points (a layer pixel is a point, so every stroke is hard-stepped to whole pixels). Android-free: the app feeds it touches and
  * a Painter shows a layer (Painter.ink), so the off-device checks drive all of it.
  *
  * The layers: OUT is the waiting page's (out of a run); "map", "items" and "notes" are a run's, each its own, and a stroke shows
  * only on the page it was drawn on. A run's layers survive pause and resume (the state keeps arriving) and the F2 grace, and go
- * when the run ends (track and silence, which HudView calls where it ends the run) or a new run begins. OUT is never touched by a
+ * when the run ends (track and silence, which HudPresenter calls where it ends the run) or a new run begins. OUT is never touched by a
  * run starting or ending; it goes when the mod's `session` id changes (the game was closed and started again), and with the app's
  * own start (nothing is kept on disk). A mod that sends no session never clears it.
  *
@@ -126,6 +126,7 @@ public final class Ink {
 
     /** One page's strokes: a byte a point (0 none, 1 line, 3 shade, 4 the shade's grain), and each line point's colour. */
     public static final class Layer {
+        private int left = Hud.left, wide = Hud.right - Hud.left;   // the page's left edge and width, which px and rgb cover
         private byte[] px;
         private int[] rgb;   // where px is STROKE
         private final List<Stroke> history = new ArrayList<>();
@@ -138,19 +139,19 @@ public final class Ink {
         private int bx0 = Integer.MAX_VALUE, by0 = Integer.MAX_VALUE, bx1 = -1, by1 = -1;   // everything drawn since the last clear
 
         /** Nothing has been drawn since the last clear. */
-        public boolean isEmpty() { return px == null || bx1 < 0; }
+        public boolean isEmpty() { return px == null || by1 < 0; }
 
         /** The layer's code at a point: 0 none, 1 line, 3 shade, 4 grain. */
-        public int at(int x, int y) { return px == null || x < 0 || y < 0 || x >= W || y >= H ? 0 : px[y * W + x]; }
+        public int at(int x, int y) { return px == null || x < left || y < 0 || x >= left + wide || y >= H ? 0 : px[y * wide + x - left]; }
 
         /** A line's colour at a point, or 0 where there is no line. */
-        public int colorAt(int x, int y) { return at(x, y) == STROKE ? rgb[y * W + x] : 0; }
+        public int colorAt(int x, int y) { return at(x, y) == STROKE ? rgb[y * wide + x - left] : 0; }
 
         /** The colours of a rectangle (row after row, 0 where nothing is drawn), for a painter: the lines' own, and the shade's two. */
         public void argb(int x0, int y0, int w, int h, int shadeArgb, int grainArgb, int[] out) {
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++) {
-                    int i = (y0 + y) * W + x0 + x;
+                    int i = (y0 + y) * wide + x0 - left + x;
                     byte c = px == null ? NONE : px[i];
                     out[y * w + x] = c == STROKE ? rgb[i] : c == SHADED ? shadeArgb : c == GRAIN ? grainArgb : 0;
                 }
@@ -165,7 +166,7 @@ public final class Ink {
 
         /** What has changed since the last call, {x0, y0, x1, y1} inclusive, or null: for a painter that patches its copy. */
         public int[] takeDirty() {
-            if (dx1 < 0) return null;
+            if (dy1 < 0) return null;
             int[] r = {dx0, dy0, dx1, dy1};
             dx0 = dy0 = Integer.MAX_VALUE; dx1 = dy1 = -1;
             return r;
@@ -178,12 +179,25 @@ public final class Ink {
         public void copy(int x0, int y0, int w, int h, byte[] out) {
             for (int y = 0; y < h; y++) {
                 if (px == null) { java.util.Arrays.fill(out, y * w, y * w + w, (byte) 0); continue; }
-                System.arraycopy(px, (y0 + y) * W + x0, out, y * w, w);
+                System.arraycopy(px, (y0 + y) * wide + x0 - left, out, y * w, w);
             }
         }
 
         /** How many strokes an undo can take back. */
         public int strokes() { return history.size(); }
+
+        /** The left and right edges of the page the layer covers, for a painter's copy of it. */
+        public int[] page() { return new int[]{left, left + wide}; }
+
+        /** Draws the layer again if the page's width has changed. */
+        void fit() {
+            if (left == Hud.left && wide == Hud.right - Hud.left) return;
+            left = Hud.left;
+            wide = Hud.right - Hud.left;
+            px = null;
+            rgb = null;
+            replay();
+        }
 
         /** Draws the history again from nothing. */
         private void replay() {
@@ -222,7 +236,7 @@ public final class Ink {
             float k0 = v == null ? 1 : v.scale();
             int d = Math.max(2, Math.round((s.tool == ERASER ? s.how : WIDTHS[s.how]) * k0));
             int reach = d / 2 + 1;
-            if (Math.max(x0, x1) < -reach || Math.min(x0, x1) > W + reach || Math.max(y0, y1) < -reach || Math.min(y0, y1) > H + reach) return false;
+            if (Math.max(x0, x1) < left - reach || Math.min(x0, x1) > left + wide + reach || Math.max(y0, y1) < -reach || Math.min(y0, y1) > H + reach) return false;
             // a wide disc need not be stamped at every point: an edge a fraction of a point out, at a fraction of the work
             int n = (int) Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / (double) Math.max(1, d / 12));
             boolean changed = false;
@@ -240,7 +254,7 @@ public final class Ink {
         private boolean blocks(Stroke s, int i, int j, View v) {
             double ax = s.x(i), ay = s.y(i), bx = s.x(j), by = s.y(j), r = WIDTHS[s.how] / 2.0;
             // only the blocks that can be on screen
-            double sx0 = v == null ? 0 : v.a(0), sx1 = v == null ? W : v.a(W), sy0 = v == null ? 0 : v.b(0), sy1 = v == null ? H : v.b(H);
+            double sx0 = v == null ? left : v.a(left), sx1 = v == null ? left + wide : v.a(left + wide), sy0 = v == null ? 0 : v.b(0), sy1 = v == null ? H : v.b(H);
             int size = blockSize(s.how);   // T210: each stroke keeps its own
             double minA = Math.max(Math.min(ax, bx) - r, Math.min(sx0, sx1) - size), maxA = Math.min(Math.max(ax, bx) + r, Math.max(sx0, sx1) + size);
             double minB = Math.max(Math.min(ay, by) - r, sy0 - size), maxB = Math.min(Math.max(ay, by) + r, sy1 + size);
@@ -268,14 +282,14 @@ public final class Ink {
                 y0 = (int) Math.ceil(v.ay + q * size * k - 0.5);
                 y1 = (int) Math.ceil(v.ay + (q + 1) * size * k - 0.5);
             }
-            x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(W, x1); y1 = Math.min(H, y1);
+            x0 = Math.max(left, x0); y0 = Math.max(0, y0); x1 = Math.min(left + wide, x1); y1 = Math.min(H, y1);
             if (x0 >= x1 || y0 >= y1) return false;
-            if (px == null) px = new byte[W * H];
-            if (rgb == null) rgb = new int[W * H];
+            if (px == null) px = new byte[wide * H];
+            if (rgb == null) rgb = new int[wide * H];
             boolean changed = false;
             for (int y = y0; y < y1; y++)
                 for (int x = x0; x < x1; x++) {
-                    int i = y * W + x;
+                    int i = y * wide + x - left;
                     if (px[i] != STROKE || rgb[i] != color) { px[i] = STROKE; rgb[i] = color; changed = true; }
                 }
             if (changed) touched(x0, y0, x1 - 1, y1 - 1, false);
@@ -305,16 +319,16 @@ public final class Ink {
         private boolean disc(int cx, int cy, int d, byte code, View v) {
             boolean erase = code == NONE;
             double r = d / 2.0;
-            int x0 = W, x1 = -1, y0 = H, y1 = -1;
+            int x0 = left + wide, x1 = left - 1, y0 = H, y1 = -1;
             boolean changed = false;
             for (int y = Math.max(0, cy - (d + 1) / 2); y <= Math.min(H - 1, cy + (d + 1) / 2 - 1); y++) {
                 double dy = y + 0.5 - cy;
                 double half = Math.sqrt(Math.max(0, r * r - dy * dy));
-                int xa = Math.max(0, (int) Math.ceil(cx - half - 0.5)), xb = Math.min(W - 1, (int) Math.floor(cx + half - 0.5));
+                int xa = Math.max(left, (int) Math.ceil(cx - half - 0.5)), xb = Math.min(left + wide - 1, (int) Math.floor(cx + half - 0.5));
                 if (xa > xb) continue;
-                if (px == null) { if (erase) return false; px = new byte[W * H]; }
+                if (px == null) { if (erase) return false; px = new byte[wide * H]; }
                 for (int x = xa; x <= xb; x++) {
-                    int i = y * W + x;
+                    int i = y * wide + x - left;
                     byte was = px[i];
                     if (erase) px[i] = NONE;
                     else if (was == NONE) px[i] = (v == null ? grain(x, y) : grain((int) Math.floor(v.a(x + 0.5f)), (int) Math.floor(v.b(y + 0.5f)))) ? GRAIN : SHADED;
@@ -322,7 +336,7 @@ public final class Ink {
                 }
                 x0 = Math.min(x0, xa); x1 = Math.max(x1, xb); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
             }
-            if (x1 < 0) return false;
+            if (y1 < 0) return false;
             touched(x0, y0, x1, y1, erase);
             return changed;
         }
@@ -547,7 +561,7 @@ public final class Ink {
     private String lastSeed = null, lastSession = null;
 
     /**
-     * What each answer from the mod says (HudView.apply): the `session` id (null from an older mod), whether a run is on and its seed.
+     * What each answer from the mod says (HudPresenter.apply): the `session` id (null from an older mod), whether a run is on and its seed.
      * A different session id than the last seen clears the waiting page's strokes (the first id seen is only noted: an app that
      * has just started has none). A run's end (inRun false after a run) or a different run (seed) clears the run's.
      */
@@ -564,7 +578,7 @@ public final class Ink {
         wasInRun = inRun;
     }
 
-    /** Silence from the mod (HudView.silence): after the grace the run is over and its strokes go; inside it they stay. */
+    /** Silence from the mod (HudPresenter.silence): after the grace the run is over and its strokes go; inside it they stay. */
     public void silence(long now, long lastAnswer) {
         if (wasInRun && RunFade.graceOver(now, lastAnswer)) { clearRun(); drawOut = false; wasInRun = false; }
     }
@@ -582,7 +596,7 @@ public final class Ink {
 
     /** The tab icons and the draw and erase icons keep their taps in draw mode: from this x and y down (the tab column's hit boxes). */
     public static boolean onControls(float x, float y) {
-        return x >= Math.min(Hud.COL_CX - 75, Hud.PENCIL_LEFT) && y >= Hud.TAB_Y0 - Hud.TAB_STEP / 2f;
+        return x >= Math.min(Hud.COL_CX - 75, Hud.PENCIL_LEFT) + Hud.right - Hud.W && y >= Hud.TAB_Y0 - Hud.TAB_STEP / 2f;
     }
 
     /**
@@ -697,6 +711,7 @@ public final class Ink {
     public void paint(Painter p, String key) {
         Layer l = layers.get(key);
         if (l == null) return;
+        l.fit();
         if (isMap(key)) l.sync(view);
         if (l.isEmpty()) return;
         boolean clipped = isMap(key) && l.view != null;   // cut like the rooms

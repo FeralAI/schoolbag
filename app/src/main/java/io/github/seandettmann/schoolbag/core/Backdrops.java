@@ -41,6 +41,7 @@ public final class Backdrops {
     static final java.util.Set<String> DECAL_LOOKS = new java.util.HashSet<>(java.util.Arrays.asList(FLOOR_LOOKS));
     /** T103: stamps per full screen, and the art screen they are placed on (the parchment's area is kept clear). */
     static final int DECAL_W = 414, DECAL_H = 360;
+    private static final int DECAL_LEFT = 70, DECAL_RIGHT = DECAL_W - 100;   // none between these under the parchment
 
     /** Ends a look that is a floor's look under the curse room's wash. */
     static final String CURSED = "/curse";
@@ -256,7 +257,7 @@ public final class Backdrops {
         boolean dark = !PALE.equals(mode) && !(DYNAMIC.equals(mode) && DEFAULT.equals(look));
         if (!dark) {
             p.rect(x, y, w, h, Style.WALL_MEAN);
-            if (p.size("bd_wall") != null) p.sprite("bd_wall", x, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
+            if (p.size("bd_wall") != null) Hud.wall(p, "bd_wall", x - Hud.left, y, 4, 1f);   // 316 x 276 game pixels at 4x: the box
         } else {
             if (DIRT.equals(mode)) p.rect(x, y, w, h, Style.DIRT);
             boolean cursed = "curse".equals(look) || look.endsWith(CURSED);
@@ -277,8 +278,8 @@ public final class Backdrops {
             String region = "wd_" + rest.substring(plus + 1);
             int[] size = p.size(region);
             if (size == null) return;
-            if (dark) p.spritePartAdd(region, 0, 0, size[0], size[1], x, y, 4, Style.WALL_DOODLE_DARK, Style.DOODLE_LIGHT_ADD);
-            else p.sprite(region, x, y, 4, Style.WALL_DOODLE_PALE);
+            if (dark) p.spritePartAdd(region, 0, 0, size[0], size[1], x - Hud.left, y, 4, Style.WALL_DOODLE_DARK, Style.DOODLE_LIGHT_ADD);
+            else p.sprite(region, x - Hud.left, y, 4, Style.WALL_DOODLE_PALE);
         }
     }
 
@@ -299,7 +300,8 @@ public final class Backdrops {
     /**
      * T103: the floor's own bones, plants and rubble (art regions dc_<look>_<i>) stamped sparsely on the ground:
      * count places at random on the 414 x 360 art screen, none under the parchment, the same places for the
-     * same seed. A bundle without the regions draws none.
+     * same seed. On a wider page those beside the parchment move out with it, and those above and below spread. A bundle
+     * without the regions draws none.
      */
     static void stamp(Painter p, String base, int seed, int count, float x, float y, float w, float h) {
         int n = 0;
@@ -310,10 +312,13 @@ public final class Backdrops {
         int[][] at = new int[count][];
         for (int i = 0; i < count; ) {
             int ax = r.nextInt(DECAL_W), ay = r.nextInt(DECAL_H);
-            if (ax > 70 && ax < DECAL_W - 100 && ay > 80 && ay < DECAL_H - 75) continue;
+            if (ax > DECAL_LEFT && ax < DECAL_RIGHT && ay > 80 && ay < DECAL_H - 75) continue;
             at[i++] = new int[]{ax, ay};
         }
-        for (int[] a : at) p.sprite("dc_" + base + "_" + r.nextInt(n), ox + a[0] * 3, oy + a[1] * 3, 3, 1f);
+        for (int[] a : at) {
+            float across = (2f * a[0] - DECAL_LEFT - DECAL_RIGHT) / (DECAL_RIGHT - DECAL_LEFT);   // -1 at the parchment's left, 1 at its right
+            p.sprite("dc_" + base + "_" + r.nextInt(n), ox + a[0] * 3 + Hud.side * Math.max(-1, Math.min(1, across)), oy + a[1] * 3, 3, 1f);
+        }
     }
 
     /**

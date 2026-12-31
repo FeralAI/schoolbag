@@ -109,7 +109,7 @@ final class Pages {
         if (onPage < 1f) p.group(onPage);
         if (k == null) plain(h, true); else contents(h, k);
         if (onPage < 1f) p.endGroup();
-        if (k != null) icons(h);   // after the page, so its own taps come first
+        if (k != null) Hud.moved(p, h.ui(), Hud.right - Hud.W, () -> icons(h));   // after the page, so its own taps come first
     }
 
     /**
@@ -118,7 +118,7 @@ final class Pages {
      * (Sean, Nov 27 2026)
      */
     static void wall(Hud h, Hand.Kit k, float alpha) {
-        h.p().sprite("wel_bg", -k.margin * Z, -k.margin * Z, Z, alpha);
+        Hud.wall(h.p(), "wel_bg", -k.margin * Z, -k.margin * Z, Z, alpha);
     }
 
     /** F2: the page's contents (what is on the paper) at an opacity, as one piece. The wall and the sheet are not part of it. */
@@ -127,7 +127,7 @@ final class Pages {
         Hand.Kit k = Hand.kit(p);
         if (alpha < 1f) p.group(alpha);
         if (k == null) plain(h, false); else contents(h, k);
-        if (k != null) icons(h);
+        if (k != null) Hud.moved(p, h.ui(), Hud.right - Hud.W, () -> icons(h));
         if (alpha < 1f) p.endGroup();
     }
 
@@ -135,7 +135,7 @@ final class Pages {
     static void wall(Hud h, float alpha) {
         Hand.Kit k = Hand.kit(h.p());
         if (k != null) { wall(h, k, alpha); return; }
-        h.p().rect(-12, -12, Hud.W + 24, Hud.H + 24, (Style.WALL & 0xFFFFFF) | (Math.round(255 * alpha) << 24));
+        Hud.cover(h.p(), (Style.WALL & 0xFFFFFF) | (Math.round(255 * alpha) << 24));
     }
 
     private static void contents(Hud h, Hand.Kit k) {
@@ -157,7 +157,7 @@ final class Pages {
     /** Without the welcome art in the bundle: the wall's colour and Isaac's line. */
     private static void plain(Hud h, boolean wall) {
         Painter p = h.p();
-        if (wall) p.rect(-12, -12, Hud.W + 24, Hud.H + 24, Style.WALL);
+        if (wall) Hud.cover(p, Style.WALL);
         h.centered(Face.TITLE, 100, 100, "Schoolbag", 0, 380, Hud.W, Style.INK_1);
         Lines.Line l = deal(h);
         if (l != null) h.centered(Face.SMALL, 48, 56, l.text, 0, 500, Hud.W, Style.INK_1);

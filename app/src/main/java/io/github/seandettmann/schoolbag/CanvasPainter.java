@@ -139,16 +139,16 @@ final class CanvasPainter implements Painter {
         canvas.drawBitmap(b, src, dst, added);
     }
 
-    // W2: a page's strokes, kept as one bitmap per layer (1240 x 1080, the HUD's points) that only the changed rectangle of is rewritten;
+    // W2: a page's strokes, kept as one bitmap per layer (the page's size, in the HUD's points) that only the changed rectangle of is rewritten;
     // a layer cleared or drawn again (T155: an undo) is wiped and filled afresh. Blitted at the HUD's scale, no smoothing, like the sprites.
     private final Map<Ink.Layer, Object[]> inks = new java.util.WeakHashMap<>();
     private final Paint inkPaint = new Paint();
 
     @Override public void ink(Ink.Layer layer, int shadeArgb, int grainArgb) {
         Object[] c = inks.get(layer);
-        int[] r;
+        int[] r, page = layer.page();
         if (c == null || (Integer) c[1] != layer.generation) {
-            if (c == null) c = new Object[]{Bitmap.createBitmap(Ink.W, Ink.H, Bitmap.Config.ARGB_8888), layer.generation};
+            if (c == null || ((Bitmap) c[0]).getWidth() != page[1] - page[0]) c = new Object[]{Bitmap.createBitmap(page[1] - page[0], Ink.H, Bitmap.Config.ARGB_8888), layer.generation};
             else { ((Bitmap) c[0]).eraseColor(0); c[1] = layer.generation; }
             inks.put(layer, c);
             layer.takeDirty();
@@ -161,11 +161,11 @@ final class CanvasPainter implements Painter {
             int w = r[2] - r[0] + 1, h = r[3] - r[1] + 1;
             int[] argb = new int[w * h];
             layer.argb(r[0], r[1], w, h, shadeArgb, grainArgb, argb);
-            b.setPixels(argb, 0, w, r[0], r[1], w, h);
+            b.setPixels(argb, 0, w, r[0] - page[0], r[1], w, h);
         }
         inkPaint.setFilterBitmap(false);
         inkPaint.setAntiAlias(false);
-        canvas.drawBitmap(b, 0, 0, inkPaint);
+        canvas.drawBitmap(b, page[0], 0, inkPaint);
     }
 
     private final Paint tint = new Paint();

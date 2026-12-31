@@ -15,6 +15,54 @@ import java.util.Locale;
  */
 public final class Hud {
     static final int W = 1240, H = 1080;
+    /** The most a page can be wider than W, at each side. */
+    private static final int SIDE_MAX = 360;
+    /** The parchment's art sits a little left of the page's middle: on a wider page everything moves right by up to this much, to centre it. */
+    private static final int OFF_CENTRE = 12;
+    /** How much wider than W the page is at each side. The parchment grows by this much both ways. */
+    static int side = 0;
+    /** The page's left and right edges, in screen points. What is beside the parchment keeps its distance from them. */
+    public static int left = 0, right = W;
+
+    /** Fits the page to a w x h screen: the height stays H, and the width follows the screen's shape. */
+    public static void fit(int w, int h) {
+        side = Math.max(0, Math.min(SIDE_MAX, (int) ((w * (float) H / h - W) / 4) * 2));   // even: the parchment's pixels are 4 points
+        int moved = Math.min(OFF_CENTRE, side);
+        left = -side - moved;
+        right = W + side - moved;
+        TIME_AREA[0] = SHEET_LEFT - side;
+        TIME_AREA[2] = SHEET_RIGHT - SHEET_LEFT + 2 * side;
+    }
+
+    /** Draws something moved dx to the right, along with its tap areas. */
+    static void moved(Painter p, Ui ui, float dx, Runnable draw) {
+        if (dx == 0) { draw.run(); return; }
+        int first = ui.hits.size();
+        p.save();
+        p.translate(dx, 0);
+        draw.run();
+        p.restore();
+        for (int i = first; i < ui.hits.size(); i++) {
+            Ui.Hit h = ui.hits.get(i);
+            ui.hits.set(i, new Ui.Hit(h.x + dx, h.y, h.w, h.h, h.action));
+        }
+    }
+
+    /** A colour over the whole page, as far out as the wall: the pixel shift never bares the floor. */
+    static void cover(Painter p, int argb) { p.rect(left - 12, -12, right - left + 24, H + 24, argb); }
+
+    /** A wall's picture, as wide as W and its margins: on a wider page it goes on mirrored at both sides. */
+    static void wall(Painter p, String region, float x, float y, float zoom, float alpha) {
+        if (side > 0)
+            for (float edge : new float[]{x, x + p.size(region)[0] * zoom}) {
+                p.save();
+                p.flipX(edge);
+                p.sprite(region, x, y, zoom, alpha);
+                p.restore();
+            }
+        p.sprite(region, x, y, zoom, alpha);
+    }
+
     // colours and stroke weights live in Style (the look, in one place)
     // the tabs draw in screen coordinates (T60: the 3DS parchment is placed on the screen, not a box of its own)
     static final int MX = 0, MY = 0;
@@ -23,7 +71,7 @@ public final class Hud {
     // 25 points above the screen's), and slimmed by leaving out the plain art columns SLIM_FROM..+SLIM_COLS.
     // Its opaque part is x 160 to 1080, y 107 to 1055 on the screen; the Map area is centred on it across.
     static final int SHEET_X = 112, SHEET_Y = 15, SHEET_ZOOM = 4;
-    static final int STRETCH_FROM = 100, STRETCH_ROWS = 20, SLIM_FROM = 100, SLIM_COLS = 8;
+    static final int STRETCH_FROM = 100, STRETCH_ROWS = 20, SLIM_FROM = 100, SLIM_COLS = 8, PLAIN = 64;
     static final float SHEET_LEFT = SHEET_X + 12 * SHEET_ZOOM, SHEET_RIGHT = SHEET_X + (250 - SLIM_COLS) * SHEET_ZOOM;
     static final float SHEET_TOP = SHEET_Y + 23 * SHEET_ZOOM, SHEET_BOTTOM = SHEET_Y + (240 + STRETCH_ROWS) * SHEET_ZOOM;
     // where the Items and Notes tabs' content goes on it (the active item's corner, x < 345 and y < 305, is kept clear)
@@ -72,7 +120,7 @@ public final class Hud {
         h.frame(state);
         boolean baby = Palette.shows(ui, live(state, ui));   // T210
         ui.ink.frame(baby);
-        if (baby) Palette.draw(p, ui);   // over the page, its strokes and the map
+        if (baby) moved(p, ui, right - W, () -> Palette.draw(p, ui));   // over the page, its strokes and the map
         float picker = ui.ink.pickerAlpha();   // T209: also while it fades away after draw mode went off
         if (picker > 0f) Palette.picker(p, ui.ink, picker);
         if (ui.focusNoteUntil > nowMs) h.focusNote();
@@ -102,7 +150,7 @@ public final class Hud {
     /** The twins of this frame, or null (for the tabs). */
     Json.J[] twins() { return twins; }
 
-    /** A run is live in this state (the HUD's, not a page's). HudView uses it too, to tell what the floor behind shows. */
+    /** A run is live in this state (the HUD's, not a page's). HudPresenter uses it too, to tell what the floor behind shows. */
     public static boolean live(Json.J s, Ui ui) {
         return s != null && s.get("inRun").bool() && ui.outdated == null && s.get("players").size() > 0;
     }
@@ -121,7 +169,7 @@ public final class Hud {
         ui.ink.inRun = live; ui.ink.page = ui.tab; ui.ink.settled = rf.settled();   // W2: which layer a touch draws on, and whether it may
         Json.J show = live ? s : rf.held();   // the run on screen: the live one, or the one fading out
         g = Style.onGround(Backdrops.dark(show, ui), Backdrops.DIRT.equals(Backdrops.mode(ui))); // what Backdrops.key draws behind it
-        if (background) Backdrops.draw(p, Backdrops.key(show, ui), 0, 0, W, H);
+        if (background) Backdrops.draw(p, Backdrops.key(show, ui), left, 0, right - left, H);
         if (!live) ui.statsOf = null;   // T124: the next run's first read flashes no change
         if (live) ui.floorFade.track(s, now); else ui.floorFade.reset();   // F1 (the app has done this before the floor; the checks come through here)
         if (live) { ui.ink.mirrored = s.get("map").get("mirrored").bool(); ui.ink.floor(s); }   // T154
@@ -150,7 +198,7 @@ public final class Hud {
             ui.closeInfo();
         }
         float black = rf.blackAlpha();
-        if (black > 0f) p.rect(-12, -12, W + 24, H + 24, Style.fade(Style.BLACK, Math.round(255 * black)));   // as far out as the wall: the pixel shift never bares the floor
+        if (black > 0f) cover(p, Style.fade(Style.BLACK, Math.round(255 * black)));
         if (rf.wallAlpha() > 0f) Pages.wall(this, rf.wallAlpha());
         sheet(p);
         sheetDone = true;
@@ -175,7 +223,7 @@ public final class Hud {
         LaunchFade lf = ui.launch;
         ui.closeInfo();
         ui.ink.inRun = false; ui.ink.page = ui.tab; ui.ink.settled = false;
-        p.rect(-12, -12, W + 24, H + 24, Style.BLACK);
+        cover(p, Style.BLACK);
         float wall = lf.wallAlpha(now), front = lf.frontAlpha(now);
         if (wall > 0f) Pages.wall(this, wall);
         sheet(p);
@@ -228,15 +276,17 @@ public final class Hud {
             sheetDone = false;
         }
         activeBars.clear();
-        if (twins != null) headerTwins(s); else header(s, player);
-        pickups(player);
-        trinkets(player);
-        passiveIcons(s, player);
-        for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); // T79: the actives' bars, fading when the actives move
+        moved(p, ui, left, () -> {
+            if (twins != null) headerTwins(s); else header(s, player);
+            pickups(player);
+            trinkets(player);
+        });
+        moved(p, ui, right - W, () -> passiveIcons(s, player));
+        moved(p, ui, left, () -> { for (BarJob j : activeBars) charge(j.active, 0, 0, j.zoom, j.inkX, j.inkY, j.zoom, j.alpha); }); // T79: the actives' bars, fading when the actives move
         if (faded) p.group(onPage);
         ui.ink.paint(p, ui.ink.keyFor(ui.tab));   // W2: this page's strokes, over everything but the icon column
         if (faded) p.endGroup();
-        rightColumn(player);
+        moved(p, ui, right - W, () -> rightColumn(player));
         p.save();
         p.translate(MX, MY);
         clockOnSheet(s);
@@ -392,7 +442,8 @@ public final class Hud {
     public static void seed(long seed) { Pages.RNG = new java.util.Random(seed); }
     /**
      * The 3DS parchment: art columns and rows are cut into pieces (the plain band of rows repeated, the plain band
-     * of columns left out) and drawn at SHEET_ZOOM from SHEET_X, SHEET_Y. A bundle without it draws nothing.
+     * of columns left out) and drawn at SHEET_ZOOM from SHEET_X, SHEET_Y. On a wider page its halves move apart, with
+     * plain paper between them. A bundle without it draws nothing.
      */
     static void sheet(Painter p) {
         if (sheetDone) return;   // F2: a transition has drawn it
@@ -412,8 +463,13 @@ public final class Hud {
                 int left = Math.max(x0, c[0]), right = Math.min(x1, c[0] + c[1]), top = Math.max(y0, r[0]), bottom = Math.min(y1, r[0] + r[1]);
                 if (left >= right || top >= bottom) continue;
                 p.spritePart(region, left, top, right - left, bottom - top,
-                        SHEET_X + (c[2] + left - c[0]) * SHEET_ZOOM, SHEET_Y + (r[2] + top - r[0]) * SHEET_ZOOM, SHEET_ZOOM, 1f);
+                        SHEET_X + (c[2] + left - c[0]) * SHEET_ZOOM + (c[0] == 0 ? -side : side), SHEET_Y + (r[2] + top - r[0]) * SHEET_ZOOM, SHEET_ZOOM, 1f);
             }
+        if (x0 > SLIM_FROM || x1 <= SLIM_FROM) return;
+        // a wider page: the gap between the halves is filled with the art's plain columns, from SLIM_FROM and PLAIN at a time
+        for (int gap = 2 * side / SHEET_ZOOM, x = SHEET_X + SLIM_FROM * SHEET_ZOOM - side; gap > 0; gap -= PLAIN, x += PLAIN * SHEET_ZOOM)
+            for (int[] r : rows)
+                p.spritePart(region, SLIM_FROM, r[0], Math.min(gap, PLAIN), r[1], x, SHEET_Y + r[2] * SHEET_ZOOM, SHEET_ZOOM, 1f);
     }
 
 
@@ -696,7 +752,7 @@ public final class Hud {
     // the bitmap clock: its line's top (the mock-up's parchment bottom less 112) and zoom
     static final float CLOCK_BM_TOP = 942;
     static final int CLOCK_ZOOM = 4;
-    static final float[] TIME_AREA = {SHEET_LEFT, CLOCK_BM_TOP - 16, SHEET_RIGHT - SHEET_LEFT, 80};   // T128: the long-press area, x y w h
+    static final float[] TIME_AREA = {SHEET_LEFT, CLOCK_BM_TOP - 16, SHEET_RIGHT - SHEET_LEFT, 80};   // T128: the long-press area, x y w h; fit() keeps it as wide as the sheet
 
     /** The game's Team Meat 12 font from the bundle, read once; null if the bundle has none (an old one). */
     BitmapFont clockFont() {

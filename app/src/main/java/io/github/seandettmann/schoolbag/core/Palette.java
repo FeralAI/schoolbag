@@ -74,7 +74,11 @@ public final class Palette {
         return live || "none".equals(ui.settings);
     }
 
-    static boolean onBaby(float x, float y) { return x >= BABY_X0 && x < BABY_X1 && y >= BABY_Y0 && y < BABY_Y1; }
+    /** Whether a touch is on Rainbow Baby, who keeps his distance from the page's right edge. */
+    static boolean onBaby(float touchX, float y) {
+        float x = touchX - (Hud.right - Hud.W);
+        return x >= BABY_X0 && x < BABY_X1 && y >= BABY_Y0 && y < BABY_Y1;
+    }
 
     /** The picker's part at a point (the nearest box within REACH, or a crayon), or 0 for none. */
     static int part(float x, float y) {

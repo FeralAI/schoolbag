@@ -70,16 +70,16 @@ public final class MainActivity extends Activity {
         view.ui.firstDone = prefs.getBoolean("firstDone", false);
         view.ui.loadDecks(prefs.getString("lineDecks", ""));
         view.ui.loadPictures(prefs.getString("pictureDecks", ""));
-        view.language = language;
-        view.wordsLanguage = language.app();
-        view.words = App.words(getAssets(), view.wordsLanguage);
-        view.onChange = this::settingsChanged;
-        view.onLive = this::openLive;
-        view.onRunOver = this::closeLive;
+        view.presenter.language = language;
+        view.presenter.wordsLanguage = language.app();
+        view.presenter.words = App.words(getAssets(), view.presenter.wordsLanguage);
+        view.presenter.onChange = this::settingsChanged;
+        view.presenter.onLive = this::openLive;
+        view.presenter.onRunOver = this::closeLive;
         setContentView(view);
         view.ui.launch.start(System.currentTimeMillis());   // T141
         HudView hud = view;
-        loading = new LoadListener(LoadListener.PORT, () -> hud.post(hud::isaacLoaded));
+        loading = new LoadListener(LoadListener.PORT, () -> hud.post(hud.presenter::isaacLoaded));
         loading.start();
     }
 
@@ -198,7 +198,7 @@ public final class MainActivity extends Activity {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             handBackDue = false;
             handBack.gone();
-            view.focusGiven();
+            view.presenter.focusGiven();
         }
     }
 
@@ -248,7 +248,7 @@ public final class MainActivity extends Activity {
     private void handedBack(String line, boolean failed) {
         if (view == null) return;
         view.ui.controller = line;
-        if (failed && top) view.focusTaken();
+        if (failed && top) view.presenter.focusTaken();
         view.invalidate();
     }
 
@@ -279,10 +279,10 @@ public final class MainActivity extends Activity {
         super.onStart();
         if (view == null) return;
         view.ui.openedAt = System.currentTimeMillis();
-        view.appeared();
-        poller = new Poller(view, language, wordsSend);
+        view.presenter.appeared();
+        poller = new Poller(view.presenter, language, wordsSend);
         poller.keepHud = !view.ui.hideHud;
-        view.poller = poller;
+        view.presenter.poller = poller;
         poller.start();
     }
 
@@ -292,7 +292,7 @@ public final class MainActivity extends Activity {
         if (poller != null) poller.finish();
         poller = null;
         if (view != null) {
-            view.poller = null;
+            view.presenter.poller = null;
             prefs.edit()
                     .putBoolean("firstDone", view.ui.firstDone)
                     .putString("lineDecks", view.ui.saveDecks())

@@ -16,7 +16,7 @@ package io.github.seandettmann.schoolbag.core;
  *
  * The next state is ready when the run it shows has its floor and room (what the floor's look and the HUD need), or at
  * once when it is the page, and the page has no hold. There is no minimum hold either way (Sean, Dec 21): a start waits for its data, but never past HOLD_MAX from the black (a state that never gets its data still comes back, as
- * a HUD without its floor, as before W3). The 10 s grace is the caller's: HudView keeps the run live through a floor loading, so RunFade
+ * a HUD without its floor, as before W3). The 10 s grace is the caller's: HudPresenter keeps the run live through a floor loading, so RunFade
  * only ever sees a run end after GRACE of silence (or the mod's inRun false), and a game returning inside the grace
  * never starts a hold. A run coming back after the hold has begun is the next state of that hold (it waits for its data
  * like any other).
@@ -49,7 +49,7 @@ public final class RunFade {
     private boolean to;            // the side coming (set at the release)
     private long at = -1;
     private boolean live, ready;
-    /** The mod says a run is loading: black, waiting for it, with no state yet. Set by HudView. */
+    /** The mod says a run is loading: black, waiting for it, with no state yet. Set by HudPresenter. */
     public boolean loading;
     private boolean bare;          // loading with no state at the last call: nothing to come back to yet
     private Json.J held;           // the last live state, drawn while the HUD fades out and the floor goes black
@@ -63,7 +63,7 @@ public final class RunFade {
      */
     public void fromBlack(long now) { side = false; moving = true; t = OUT_MS; release = -1; to = false; at = now; held = null; }
 
-    /** Whether the silence since lastAnswer is long enough that the run has ended (HudView.silence). */
+    /** Whether the silence since lastAnswer is long enough that the run has ended (HudPresenter.silence). */
     public static boolean graceOver(long now, long lastAnswer) { return now - lastAnswer > GRACE; }
 
     /** A run's state has what its floor and HUD need: the room's type and the floor's stage. */

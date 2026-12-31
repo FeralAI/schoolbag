@@ -9,6 +9,8 @@ libraries.
   it, so it compiles and runs off the device too.
 - `src/main/java/.../`: the Android side: the full-screen view, the poller
   that reads the mod ten times a second, and drawing onto the Canvas.
+  `HudPresenter` handles the mod's answers, the timing and the touches, and is
+  shared with the desktop window (`../desktop/`).
 - `dev/`: draws any page into a PNG off the device, from the same art, for
   checking against the mock-ups:
 
@@ -34,6 +36,8 @@ libraries.
   covering the parchment's doodles.
   `...core.StatsCheck <art folder> <state.json>` checks the Notes tab's stats: the mark levels, their places
   for one player and for Jacob and Esau, and the change numbers; `Render` takes `change=<key>:<n>`.
+  `...core.WideCheck <art folder> <state.json>` checks the page on wider screens: it reaches the edges, what is beside the
+  parchment keeps its distance from them, and no tap area is off the page.
   `...core.MapMarksCheck` (no art folder needed) checks the layout of the
   marks on the Map's rooms: their slots for every room shape, mirrored or
   not, and that nothing is drawn outside its slot. `...core.DrawingsCheck
